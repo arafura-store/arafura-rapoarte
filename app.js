@@ -50,6 +50,7 @@ const PAGINI = [
   { cod: 'stocuri-negative',  titlu: 'Stocuri negative' },
   { cod: 'retururi',          titlu: 'Retururi spre depozit' },
   { cod: 'stoc',              titlu: 'Stoc' },
+  { cod: 'verificare-stocuri', titlu: 'Magazin vs. depozit' },
   { cod: 'activitate',        titlu: 'Activitate', doarAdmin: true },
 ];
 
@@ -584,6 +585,7 @@ async function routeaza() {
       case 'retururi':         await pagRetururi(filtre); break;
       case 'stoc':             await pagStoc(filtre); break;
       case 'fisa':             await pagFisa(param, filtre); break;
+      case 'verificare-stocuri': await pagVerificareStocuri(filtre); break;
       case 'activitate':       await pagActivitate(filtre); break;
       default:                 await pagPeScurt(); break;
     }
@@ -2171,6 +2173,366 @@ async function pagRetururi(filtre) {
   };
   reInit();
   stareListe.reInitLista = reInit;
+}
+
+// ============================================================================
+// VERIFICARE STOCURI (PLAN.md, VS-6): fişele magazinelor comparate cu fişa backoffice, pe lună
+// Citeşte ar_vs_luni, ar_vs_transferuri, ar_vs_bonuri, ar_vs_documente (numai citire); totul se filtrează şi se sortează în pagină.
+// ============================================================================
+
+// Textele pentru fiecare fel de diferenta la transferuri (PLAN.md, VS-23); un fel necunoscut se arata ca atare.
+const VS_FEL = {
+  primit_fara_plecare:     'primit mai mult decât a plecat',
+  receptie_lipsa_magazin:  'scos din tranzit, neintrat în magazin',
+  receptie_fara_tranzit:   'intrat în magazin fără ieşire din tranzit',
+  receptie_alta_cantitate: 'altă cantitate la recepţie',
+  tranzit_fara_plecare:    'intrat în tranzit fără plecare din depozit',
+  plecare_alta_cantitate:  'altă cantitate între depozit şi tranzit',
+  alt_document_tranzit:    'alt document în tranzit',
+  retur_neprimit:          'retur neprimit în depozit',
+  retur_fara_plecare:      'retur primit, fără ieşire din magazin',
+  retur_alta_cantitate:    'retur cu altă cantitate',
+  retur_alta_data:         'retur primit în altă zi',
+};
+const VS_BON = { lipsa_backoffice: 'lipsă în backoffice', lipsa_magazin: 'lipsă în magazin', diferit: 'diferit' };
+
+async function pagVerificareStocuri(filtre) {
+  const continut = document.getElementById('continut');
+  const titlu = '<h2 class="titlu-pagina">Magazin vs. depozit</h2>' +
+    '<p class="vs-nota">Verifică, pe documente, după fişele lunare: dacă marfa plecată din depozit a intrat în magazin ' +
+    '(şi retururile înapoi), dacă bonurile de casă din magazin sunt aceleaşi cu cele din backoffice şi ce alte ' +
+    'documente nu se potrivesc. Nu este inventar fizic.</p>';
+  const { data: luni, error: eroareLuni } = await stare.client.from('ar_vs_luni').select('*');
+  if (eroareLuni) throw eroareLuni;
+  if (!luni || !luni.length) {
+    continut.innerHTML = titlu + `<p class="mesaj">Nicio lună comparată încă. Compararea se face după ce fişele
+      magazinelor pentru o lună închisă sunt puse în Drive (ARAFURA-FISE-MAGAZINE).</p>`;
+    return;
+  }
+  const listaLuni = [...new Set(luni.map(r => r.luna))].sort().reverse();
+  const luna = listaLuni.includes(filtre.luna) ? filtre.luna : listaLuni[0];
+  const sumar = luni.filter(r => r.luna === luna).sort((a, b) => Number(a.cod_depozit) - Number(b.cod_depozit));
+  const g = sumar.some(r => r.cod_depozit === filtre.g) ? filtre.g : '';
+  const aten = [...new Set(sumar.flatMap(r => r.atentionari || []))];
+  const r0 = sumar[0];
+  const exp = sumar.map(r => r.export_magazin).filter(Boolean).sort();
+  const expMag = !exp.length ? '—' : exp[0] === exp[exp.length - 1] ? fmtDataOra(exp[0])
+    : 'între ' + fmtDataOra(exp[0]) + ' şi ' + fmtDataOra(exp[exp.length - 1]);
+  const numeLuna = d => new Date(d + 'T00:00:00').toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' });
+  const sus = `
+    ${titlu}
+    <p class="vs-nota">Comparat la ${fmtDataOra(r0.comparat_la)}, din fişele exportate la
+      ${fmtDataOra(r0.export_backoffice)} (backoffice) şi ${expMag} (magazine).</p>
+    ${aten.length ? `<div class="mesaj danger">${aten.map(a => 'Atenţie: ' + escapeHtml(a) + '.').join('<br>')}</div>` : ''}
+    <div class="filtre-vs">
+      <label>Luna <select id="vs-luna">${listaLuni.map(l =>
+        `<option value="${escapeHtml(l)}"${l === luna ? ' selected' : ''}>${escapeHtml(numeLuna(l))}</option>`).join('')}</select></label>
+      <label>Magazin <select id="vs-mag"><option value="">— toate —</option>${sumar.map(r =>
+        `<option value="${escapeHtml(r.cod_depozit)}"${r.cod_depozit === g ? ' selected' : ''}>${escapeHtml(gestiuneNumeFull(r.cod_depozit))}</option>`).join('')}</select></label>
+    </div>`;
+  const mergi = (l, m) => {
+    const qs = new URLSearchParams({ luna: l });
+    if (m) qs.set('g', m);
+    location.hash = '#/verificare-stocuri?' + qs.toString();
+  };
+  const leaga = () => {
+    document.getElementById('vs-luna').addEventListener('change', e => mergi(e.target.value, ''));
+    document.getElementById('vs-mag').addEventListener('change', e => mergi(luna, e.target.value));
+  };
+  if (sumar.some(r => r.versiune == null)) {
+    continut.innerHTML = sus + '<p class="mesaj">Luna aceasta a fost comparată după regula veche; se recompară la următoarea rulare.</p>';
+    leaga();
+    return;
+  }
+
+  const [trAll, bonAll, docAll] = await Promise.all([
+    fetchTot(() => stare.client.from('ar_vs_transferuri').select('*', { count: 'exact' }).eq('luna', luna).order('id')),
+    fetchTot(() => stare.client.from('ar_vs_bonuri').select('*', { count: 'exact' }).eq('luna', luna).order('id')),
+    fetchTot(() => stare.client.from('ar_vs_documente').select('*', { count: 'exact' }).eq('luna', luna).eq('bloc', 'alt').order('id')),
+  ]);
+  const peMag = r => !g || r.cod_depozit === g;
+  const vizSumar = sumar.filter(peMag);
+  const drum = trAll.filter(r => r.grupa === 'pe_drum' && peMag(r)).sort((a, b) =>
+    (Number(b.intarziat) - Number(a.intarziat)) ||
+    ((a.data_plecare ? 1 : 0) - (b.data_plecare ? 1 : 0)) ||
+    (Number(b.zile || 0) - Number(a.zile || 0)) ||
+    String(a.cod_depozit).localeCompare(String(b.cod_depozit)) || String(a.cod_art).localeCompare(String(b.cod_art)));
+  const difTr = trAll.filter(r => r.grupa === 'diferenta' && peMag(r));
+  const bonuri = bonAll.filter(peMag);
+  const alte = docAll.filter(peMag);
+  const suma = k => vizSumar.reduce((s, r) => s + Number(r[k] || 0), 0);
+  const nume = cod => escapeHtml(gestiuneNumeFull(cod));
+  const plecatLa = r => r.data_plecare ? fmtData(r.data_plecare) : 'dinainte de ' + fmtData(r.inainte_de);
+  const zileTxt = r => r.data_plecare ? fmtInt(r.zile) : 'peste ' + fmtInt(r.zile);
+  const fel = f => VS_FEL[f] || f || '';
+  const bonNepot = r => Number(r.bon_total) - Number(r.bon_potrivite);
+  let numaiRosii = false;
+
+  const randMag = r => `
+          <tr>
+            <td data-sv="${nume(r.cod_depozit)}">${nume(r.cod_depozit)}</td>
+            <td class="nr" data-sv="${Number(r.tranzit_initial_buc)}">${fmtNr(r.tranzit_initial_buc, 2)}</td>
+            <td class="nr" data-sv="${Number(r.tr_trimis_linii)}">${fmtInt(r.tr_trimis_linii)}</td>
+            <td class="nr" data-sv="${Number(r.tr_trimis_buc)}">${fmtNr(r.tr_trimis_buc, 2)}</td>
+            <td class="nr" data-sv="${Number(r.tr_primit_linii)}">${fmtInt(r.tr_primit_linii)}</td>
+            <td class="nr" data-sv="${Number(r.tr_primit_buc)}">${fmtNr(r.tr_primit_buc, 2)}</td>
+            <td class="nr" data-sv="${Number(r.tr_pe_drum)}">${fmtInt(r.tr_pe_drum)}</td>
+            <td class="nr" data-sv="${Number(r.tr_pe_drum_buc)}"><strong>${fmtNr(r.tr_pe_drum_buc, 2)}</strong></td>
+            <td class="nr${Number(r.tr_pe_drum_intarziate) ? ' neg' : ''}" data-sv="${Number(r.tr_pe_drum_intarziate_buc)}">${fmtInt(r.tr_pe_drum_intarziate)} / ${fmtNr(r.tr_pe_drum_intarziate_buc, 2)}</td>
+            <td class="nr" data-sv="${Number(r.tr_diferente)}">${fmtInt(r.tr_diferente)}</td>
+            <td class="nr" data-sv="${Number(r.ret_linii)}">${fmtInt(r.ret_linii)}</td>
+            <td class="nr" data-sv="${Number(r.ret_potrivite)}">${fmtInt(r.ret_potrivite)}</td>
+            <td class="nr" data-sv="${Number(r.ret_diferente)}">${fmtInt(r.ret_diferente)}</td>
+          </tr>`;
+
+  // toate randurile se pun o singura data; comutatorul „numai cele rosii" ascunde restul (fara legari noi)
+  const listaDrum = () => {
+    const rows = drum;
+    if (!rows.length) return '<p class="mesaj">Nimic pe drum.</p>';
+    return `
+    <div class="tabel-wrap">
+      <table class="sort-client">
+        <thead><tr>
+          <th class="sort-sk" data-sk-type="text">Magazin</th>
+          <th class="sort-sk" data-sk-type="text">Document de plecare</th>
+          <th class="sort-sk" data-sk-type="text">Plecat la</th>
+          <th class="nr sort-sk" data-sk-type="nr">Zile</th>
+          <th class="sort-sk" data-sk-type="text">Cod</th>
+          <th class="sort-sk col-cod-bare" data-sk-type="text">Cod de bare</th>
+          <th class="sort-sk col-denumire" data-sk-type="text">Denumire</th>
+          <th class="nr sort-sk" data-sk-type="nr">Pe drum</th>
+          <th class="nr sort-sk" data-sk-type="nr">Valoare<br><small>la costul de acum</small></th>
+        </tr></thead>
+        <tbody>${rows.map(r => `
+          <tr class="clickabil${r.intarziat ? ' vs-rosu' : ' vs-nerosu'}" data-cod="${escapeHtml(r.cod_art)}">
+            <td data-sv="${nume(r.cod_depozit)}">${nume(r.cod_depozit)}</td>
+            <td>${escapeHtml(r.nr_doc || '—')}</td>
+            <td data-sv="${escapeHtml(r.data_plecare || r.inainte_de || '')}">${escapeHtml(plecatLa(r))}</td>
+            <td class="nr" data-sv="${Number(r.zile || 0)}">${escapeHtml(zileTxt(r))}</td>
+            <td><code>${escapeHtml(r.cod_art)}</code></td>
+            <td class="col-cod-bare mic">${escapeHtml(r.cod_bare || '')}</td>
+            <td class="col-denumire">${escapeHtml(r.nume_art || '')}</td>
+            <td class="nr" data-sv="${Number(r.dif)}"><strong>${fmtNr(r.dif, 2)}</strong></td>
+            <td class="nr" data-sv="${Number(r.valoare || 0)}">${r.cost == null ? '<span class="vs-nota">fără cost</span>' : fmtBani(r.valoare)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  };
+
+  continut.innerHTML = `
+    ${sus}
+
+    <h3>1. Transferuri depozit ↔ magazin — ${escapeHtml(numeLuna(luna))}</h3>
+    <div class="tabel-wrap">
+      <table class="sort-client">
+        <thead><tr>
+          <th class="sort-sk" data-sk-type="text">Magazin</th>
+          <th class="nr sort-sk" data-sk-type="nr">Pe drum la începutul lunii<br><small>buc</small></th>
+          <th class="nr sort-sk" data-sk-type="nr">Plecat din depozit<br><small>linii</small></th>
+          <th class="nr sort-sk" data-sk-type="nr">Plecat din depozit<br><small>buc</small></th>
+          <th class="nr sort-sk" data-sk-type="nr">Primit în magazin<br><small>linii</small></th>
+          <th class="nr sort-sk" data-sk-type="nr">Primit în magazin<br><small>buc</small></th>
+          <th class="nr sort-sk" data-sk-type="nr">Pe drum la sfârşitul lunii<br><small>rânduri</small></th>
+          <th class="nr sort-sk" data-sk-type="nr">Pe drum la sfârşitul lunii<br><small>buc</small></th>
+          <th class="nr sort-sk" data-sk-type="nr">Din care roşii<br><small>rânduri / buc</small></th>
+          <th class="nr sort-sk" data-sk-type="nr">Diferenţe</th>
+          <th class="nr sort-sk" data-sk-type="nr">Retururi trimise</th>
+          <th class="nr sort-sk" data-sk-type="nr">Retururi primite la fel</th>
+          <th class="nr sort-sk" data-sk-type="nr">Retururi nepotrivite</th>
+        </tr></thead>
+        <tbody>${vizSumar.map(randMag).join('')}</tbody>
+        <tfoot><tr class="rand-total">
+          <td><strong>Total</strong></td>
+          <td class="nr"><strong>${fmtNr(suma('tranzit_initial_buc'), 2)}</strong></td>
+          <td class="nr"><strong>${fmtInt(suma('tr_trimis_linii'))}</strong></td>
+          <td class="nr"><strong>${fmtNr(suma('tr_trimis_buc'), 2)}</strong></td>
+          <td class="nr"><strong>${fmtInt(suma('tr_primit_linii'))}</strong></td>
+          <td class="nr"><strong>${fmtNr(suma('tr_primit_buc'), 2)}</strong></td>
+          <td class="nr"><strong>${fmtInt(suma('tr_pe_drum'))}</strong></td>
+          <td class="nr"><strong>${fmtNr(suma('tr_pe_drum_buc'), 2)}</strong></td>
+          <td class="nr${suma('tr_pe_drum_intarziate') ? ' neg' : ''}"><strong>${fmtInt(suma('tr_pe_drum_intarziate'))} / ${fmtNr(suma('tr_pe_drum_intarziate_buc'), 2)}</strong></td>
+          <td class="nr"><strong>${fmtInt(suma('tr_diferente'))}</strong></td>
+          <td class="nr"><strong>${fmtInt(suma('ret_linii'))}</strong></td>
+          <td class="nr"><strong>${fmtInt(suma('ret_potrivite'))}</strong></td>
+          <td class="nr"><strong>${fmtInt(suma('ret_diferente'))}</strong></td>
+        </tr></tfoot>
+      </table>
+    </div>
+
+    <h3>Pe drum la sfârşitul lunii${g ? ' — ' + nume(g) : ''} (<span id="vs-nr-drum">${fmtInt(drum.length)}</span>)</h3>
+    <div class="filtre-vs">
+      <label><input type="checkbox" id="vs-rosii"> numai cele roşii</label>
+      <button type="button" id="vs-descarca-drum" class="btn-mic">Descarcă lista</button>
+    </div>
+    <div id="vs-lista-drum">${listaDrum()}</div>
+    <p class="vs-nota">Zilele se numără până în ultima zi a lunii; ce a plecat în ultimele 3 zile nu e roşu şi se vede la luna următoare.</p>
+    <p class="vs-nota">Cantitatea pe drum pe fiecare produs e exactă. Documentul şi data plecării sunt socotite după regula «ce a plecat primul s-a primit primul», pentru că recepţia nu păstrează numărul plecării.</p>
+
+    <h3>Diferenţe la transferuri${g ? ' — ' + nume(g) : ''} (${fmtInt(difTr.length)})</h3>
+    ${difTr.length ? `
+    <div class="filtre-vs"><button type="button" id="vs-descarca-dif" class="btn-mic">Descarcă lista</button></div>
+    <div class="tabel-wrap">
+      <table class="sort-client">
+        <thead><tr>
+          <th class="sort-sk" data-sk-type="text">Magazin</th>
+          <th class="sort-sk" data-sk-type="text">Sens</th>
+          <th class="sort-sk" data-sk-type="text">Document</th>
+          <th class="sort-sk" data-sk-type="text">Dată</th>
+          <th class="sort-sk" data-sk-type="text">Cod</th>
+          <th class="sort-sk col-denumire" data-sk-type="text">Denumire</th>
+          <th class="nr sort-sk" data-sk-type="nr">Plecat</th>
+          <th class="nr sort-sk" data-sk-type="nr">Primit</th>
+          <th class="nr sort-sk" data-sk-type="nr">Diferenţă</th>
+          <th class="sort-sk" data-sk-type="text">Ce fel</th>
+        </tr></thead>
+        <tbody>${difTr.map(r => `
+          <tr class="clickabil" data-cod="${escapeHtml(r.cod_art)}">
+            <td data-sv="${nume(r.cod_depozit)}">${nume(r.cod_depozit)}</td>
+            <td>${r.sens === 'retur' ? 'retur' : 'spre magazin'}</td>
+            <td>${escapeHtml(r.nr_doc || '')}</td>
+            <td data-sv="${escapeHtml(r.data_primire || r.data_plecare || '')}">${fmtData(r.data_primire || r.data_plecare)}</td>
+            <td><code>${escapeHtml(r.cod_art)}</code></td>
+            <td class="col-denumire">${escapeHtml(r.nume_art || '')}</td>
+            <td class="nr" data-sv="${Number(r.cant_trimisa)}">${fmtNr(r.cant_trimisa, 2)}</td>
+            <td class="nr" data-sv="${Number(r.cant_primita)}">${fmtNr(r.cant_primita, 2)}</td>
+            <td class="nr" data-sv="${Number(r.dif)}"><strong>${fmtNr(r.dif, 2)}</strong></td>
+            <td class="mic">${escapeHtml(fel(r.fel))}${r.detaliu ? ' <small>(' + escapeHtml(r.detaliu) + ')</small>' : ''}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>` : '<p class="mesaj">Nicio diferenţă la transferuri.</p>'}
+
+    <h3>2. Bonuri de casă${g ? ' — ' + nume(g) : ''}</h3>
+    <p>Bonuri comparate: <strong>${fmtInt(suma('bon_total'))}</strong> · potrivite: <strong>${fmtInt(suma('bon_potrivite'))}</strong>
+      · nepotrivite: <strong class="${vizSumar.some(r => bonNepot(r)) ? 'vs-neg' : ''}">${fmtInt(vizSumar.reduce((s, r) => s + bonNepot(r), 0))}</strong></p>
+    ${bonuri.length ? `
+    <div class="filtre-vs"><button type="button" id="vs-descarca-bon" class="btn-mic">Descarcă lista</button></div>
+    <div class="tabel-wrap">
+      <table class="sort-client">
+        <thead><tr>
+          <th class="sort-sk" data-sk-type="text">Magazin</th>
+          <th class="sort-sk" data-sk-type="text">Nr. bon</th>
+          <th class="sort-sk" data-sk-type="text">Dată</th>
+          <th class="sort-sk" data-sk-type="text">Cod</th>
+          <th class="sort-sk col-denumire" data-sk-type="text">Denumire</th>
+          <th class="nr sort-sk" data-sk-type="nr">Cantitate magazin</th>
+          <th class="nr sort-sk" data-sk-type="nr">Cantitate birou</th>
+          <th class="sort-sk" data-sk-type="text">Ce fel</th>
+        </tr></thead>
+        <tbody>${bonuri.map(r => `
+          <tr class="clickabil" data-cod="${escapeHtml(r.cod_art)}">
+            <td data-sv="${nume(r.cod_depozit)}">${nume(r.cod_depozit)}</td>
+            <td>${escapeHtml(r.nr_bon)}</td>
+            <td data-sv="${escapeHtml(r.data || '')}">${fmtData(r.data)}</td>
+            <td><code>${escapeHtml(r.cod_art)}</code></td>
+            <td class="col-denumire">${escapeHtml(r.nume_art || '')}</td>
+            <td class="nr" data-sv="${Number(r.cant_magazin)}">${fmtNr(r.cant_magazin, 2)}</td>
+            <td class="nr" data-sv="${Number(r.cant_backoffice)}">${fmtNr(r.cant_backoffice, 2)}</td>
+            <td class="mic">${escapeHtml(VS_BON[r.fel] || r.fel)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>` : '<p class="mesaj">Toate bonurile se potrivesc.</p>'}
+
+    <h3>3. Alte documente care nu se potrivesc${g ? ' — ' + nume(g) : ''} (${fmtInt(alte.length)})</h3>
+    ${alte.length ? `
+    <div class="filtre-vs"><button type="button" id="vs-descarca-alt" class="btn-mic">Descarcă lista</button></div>
+    <div class="tabel-wrap">
+      <table class="sort-client">
+        <thead><tr>
+          <th class="sort-sk" data-sk-type="text">Magazin</th>
+          <th class="sort-sk" data-sk-type="text">Dată</th>
+          <th class="sort-sk" data-sk-type="text">Document</th>
+          <th class="sort-sk" data-sk-type="text">Nr.</th>
+          <th class="sort-sk" data-sk-type="text">Partener</th>
+          <th class="sort-sk" data-sk-type="text">Cod</th>
+          <th class="nr sort-sk" data-sk-type="nr">Intrări</th>
+          <th class="nr sort-sk" data-sk-type="nr">Ieşiri</th>
+          <th class="sort-sk" data-sk-type="text">Unde apare</th>
+        </tr></thead>
+        <tbody>${alte.map(r => `
+          <tr class="clickabil" data-cod="${escapeHtml(r.cod_art)}">
+            <td data-sv="${nume(r.cod_depozit)}">${nume(r.cod_depozit)}</td>
+            <td data-sv="${escapeHtml(r.data || '')}">${fmtData(r.data)}</td>
+            <td>${escapeHtml(r.tip_doc || '')}</td>
+            <td>${escapeHtml(r.nr_intern || '')}</td>
+            <td>${escapeHtml(r.partener || '')}</td>
+            <td><code>${escapeHtml(r.cod_art)}</code></td>
+            <td class="nr" data-sv="${Number(r.intrari)}">${fmtNr(r.intrari, 2)}</td>
+            <td class="nr" data-sv="${Number(r.iesiri)}">${fmtNr(r.iesiri, 2)}</td>
+            <td class="mic">${r.parte === 'magazin' ? 'numai în magazin' : 'numai în backoffice'}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>` : '<p class="mesaj">Niciun alt document nepotrivit.</p>'}
+    <p class="vs-nota">Compensările lui Lucian: ${fmtInt(suma('compensari'))} linii, net ${fmtNr(suma('compensari_net'), 2)} buc — nu sunt diferenţe.</p>
+  `;
+
+  leaga();
+  const fis = parte => 'magazin-vs-depozit-' + parte + '-' + luna.slice(0, 7) + (g ? '-' + gestiuneNume(g) : '');
+  document.getElementById('vs-rosii').addEventListener('change', e => {
+    numaiRosii = e.target.checked;
+    document.getElementById('vs-lista-drum').classList.toggle('vs-numai-rosii', numaiRosii);
+    document.getElementById('vs-nr-drum').textContent = fmtInt(numaiRosii ? drum.filter(r => r.intarziat).length : drum.length);
+  });
+  document.getElementById('vs-descarca-drum').addEventListener('click', () => {
+    descarcaCsv(fis('pe-drum') + (numaiRosii ? '-rosii' : ''), [
+      { titlu: 'Magazin',            val: r => gestiuneNumeFull(r.cod_depozit) },
+      { titlu: 'Document de plecare', val: r => r.nr_doc || '' },
+      { titlu: 'Plecat la',          val: r => plecatLa(r) },
+      { titlu: 'Zile',               val: r => zileTxt(r) },
+      { titlu: 'Cod',                val: 'cod_art' },
+      { titlu: 'Cod de bare',        val: 'cod_bare' },
+      { titlu: 'Denumire',           val: 'nume_art' },
+      { titlu: 'Pe drum (buc)',      val: r => Number(r.dif) },
+      { titlu: 'Cost (de acum)',     val: r => r.cost == null ? null : Number(r.cost) },
+      { titlu: 'Valoare',            val: r => r.valoare == null ? null : Number(r.valoare) },
+      { titlu: 'Roşu',               val: r => r.intarziat ? 'da' : '' },
+    ], numaiRosii ? drum.filter(r => r.intarziat) : drum);
+  });
+  document.getElementById('vs-descarca-dif')?.addEventListener('click', () => {
+    descarcaCsv(fis('diferente-transferuri'), [
+      { titlu: 'Magazin',    val: r => gestiuneNumeFull(r.cod_depozit) },
+      { titlu: 'Sens',       val: r => r.sens === 'retur' ? 'retur' : 'spre magazin' },
+      { titlu: 'Document',   val: r => r.nr_doc || '' },
+      { titlu: 'Dată',       val: r => fmtData(r.data_primire || r.data_plecare) },
+      { titlu: 'Cod',        val: 'cod_art' },
+      { titlu: 'Denumire',   val: 'nume_art' },
+      { titlu: 'Plecat',     val: r => Number(r.cant_trimisa) },
+      { titlu: 'Primit',     val: r => Number(r.cant_primita) },
+      { titlu: 'Diferenţă',  val: r => Number(r.dif) },
+      { titlu: 'Ce fel',     val: r => fel(r.fel) },
+      { titlu: 'Detaliu',    val: r => r.detaliu || '' },
+    ], difTr);
+  });
+  document.getElementById('vs-descarca-bon')?.addEventListener('click', () => {
+    descarcaCsv(fis('bonuri'), [
+      { titlu: 'Magazin',           val: r => gestiuneNumeFull(r.cod_depozit) },
+      { titlu: 'Nr. bon',           val: 'nr_bon' },
+      { titlu: 'Dată',              val: r => fmtData(r.data) },
+      { titlu: 'Cod',               val: 'cod_art' },
+      { titlu: 'Denumire',          val: 'nume_art' },
+      { titlu: 'Cantitate magazin', val: r => Number(r.cant_magazin) },
+      { titlu: 'Cantitate birou',   val: r => Number(r.cant_backoffice) },
+      { titlu: 'Ce fel',            val: r => VS_BON[r.fel] || r.fel },
+    ], bonuri);
+  });
+  document.getElementById('vs-descarca-alt')?.addEventListener('click', () => {
+    descarcaCsv(fis('alte-documente'), [
+      { titlu: 'Magazin',    val: r => gestiuneNumeFull(r.cod_depozit) },
+      { titlu: 'Dată',       val: r => fmtData(r.data) },
+      { titlu: 'Document',   val: 'tip_doc' },
+      { titlu: 'Nr.',        val: 'nr_intern' },
+      { titlu: 'Partener',   val: 'partener' },
+      { titlu: 'Cod',        val: 'cod_art' },
+      { titlu: 'Intrări',    val: r => Number(r.intrari) },
+      { titlu: 'Ieşiri',     val: r => Number(r.iesiri) },
+      { titlu: 'Unde apare', val: r => r.parte === 'magazin' ? 'numai în magazin' : 'numai în backoffice' },
+    ], alte);
+  });
+  activeazaFisaLink();
+  initSortClient();
 }
 
 // ============================================================================

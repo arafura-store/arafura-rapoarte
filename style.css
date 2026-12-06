@@ -705,3 +705,12 @@ tr.rand-plecare > td {
   .cartela .valoare { font-size: 18px; }
   th, td { padding: 6px 8px; font-size: 12px; }
 }
+
+/* Verificare stocuri (VS-6) */
+.filtre-vs { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 10px 0 14px; }
+.filtre-vs label { display: flex; flex-direction: column; font-size: 12px; color: var(--text-dim); gap: 3px; }
+.filtre-vs select { padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--text); }
+.vs-nota { font-size: 12px; color: var(--text-dim); }
+/* Magazin vs. depozit: rand „pe drum” de peste 3 zile (sau plecat inaintea lunii) */
+tr.vs-rosu td, .vs-neg { color: var(--danger); }
+.vs-numai-rosii tr.vs-nerosu { display: none; }
