@@ -529,6 +529,8 @@ async function routeaza() {
     // rută pe DOM-ul proaspăt din innerHTML (listenerii originali s-au pierdut).
     initSelecteCautabile(bar);
     atasareFiltreBarChange(bar);
+    // sortarea pe coloane: marcajul „deja legat" a venit odată cu HTML-ul, dar ascultătorii nu
+    continut.querySelectorAll('table[data-sort-init]').forEach(tb => delete tb.dataset.sortInit);
     if (typeof c.reInit === 'function') {
       try { c.reInit(); } catch (e) { console.error('[reInit lista]', e); }
     }
@@ -2329,6 +2331,7 @@ async function pagVerificareStocuri(filtre) {
   if (sumar.some(r => r.versiune == null)) {
     continut.innerHTML = sus + '<p class="mesaj">Luna aceasta a fost comparată după regula veche; se recompară la următoarea rulare.</p>';
     leaga();
+    stareListe.reInitLista = leaga;
     return;
   }
 
@@ -2556,70 +2559,79 @@ async function pagVerificareStocuri(filtre) {
     <p class="vs-nota">Compensările lui Lucian: ${fmtInt(suma('compensari'))} rânduri, net ${fmtNr(suma('compensari_net'), 2)} buc — nu sunt diferenţe.</p>
   `;
 
-  leaga();
-  const fis = parte => 'magazin-vs-depozit-' + parte + '-' + luna.slice(0, 7) + (g ? '-' + gestiuneNume(g) : '');
-  document.getElementById('vs-rosii').addEventListener('change', e => {
-    numaiRosii = e.target.checked;
-    document.getElementById('vs-lista-drum').classList.toggle('vs-numai-rosii', numaiRosii);
-    document.getElementById('vs-nr-drum').textContent = fmtInt(numaiRosii ? drum.filter(r => r.intarziat).length : drum.length);
-  });
-  document.getElementById('vs-descarca-drum').addEventListener('click', () => {
-    descarcaCsv(fis('pe-drum') + (numaiRosii ? '-rosii' : ''), [
-      { titlu: 'Magazin',            val: r => gestiuneNumeFull(r.cod_depozit) },
-      { titlu: 'Document de plecare', val: r => r.nr_doc || '' },
-      { titlu: 'Plecat la',          val: r => plecatLa(r) },
-      { titlu: 'Zile',               val: r => zileTxt(r) },
-      { titlu: 'Cod',                val: 'cod_art' },
-      { titlu: 'Cod de bare',        val: 'cod_bare' },
-      { titlu: 'Denumire',           val: 'nume_art' },
-      { titlu: 'Pe drum (buc)',      val: r => Number(r.dif) },
-      { titlu: 'Cost (de acum)',     val: r => r.cost == null ? null : Number(r.cost) },
-      { titlu: 'Valoare',            val: r => r.valoare == null ? null : Number(r.valoare) },
-      { titlu: 'Roşu',               val: r => r.intarziat ? 'da' : '' },
-    ], numaiRosii ? drum.filter(r => r.intarziat) : drum);
-  });
-  document.getElementById('vs-descarca-dif')?.addEventListener('click', () => {
-    descarcaCsv(fis('diferente-transferuri'), [
-      { titlu: 'Magazin',    val: r => gestiuneNumeFull(r.cod_depozit) },
-      { titlu: 'Sens',       val: r => r.sens === 'retur' ? 'retur' : 'spre magazin' },
-      { titlu: 'Document',   val: r => r.nr_doc || '' },
-      { titlu: 'Dată',       val: r => fmtData(r.data_primire || r.data_plecare) },
-      { titlu: 'Cod',        val: 'cod_art' },
-      { titlu: 'Denumire',   val: 'nume_art' },
-      { titlu: 'Plecat',     val: r => Number(r.cant_trimisa) },
-      { titlu: 'Primit',     val: r => Number(r.cant_primita) },
-      { titlu: 'Diferenţă',  val: r => Number(r.dif) },
-      { titlu: 'Ce fel',     val: r => fel(r.fel) },
-      { titlu: 'Detaliu',    val: r => r.detaliu || '' },
-    ], difTr);
-  });
-  document.getElementById('vs-descarca-bon')?.addEventListener('click', () => {
-    descarcaCsv(fis('bonuri'), [
-      { titlu: 'Magazin',           val: r => gestiuneNumeFull(r.cod_depozit) },
-      { titlu: 'Nr. bon',           val: 'nr_bon' },
-      { titlu: 'Dată',              val: r => fmtData(r.data) },
-      { titlu: 'Cod',               val: 'cod_art' },
-      { titlu: 'Denumire',          val: 'nume_art' },
-      { titlu: 'Cantitate magazin', val: r => Number(r.cant_magazin) },
-      { titlu: 'Cantitate birou',   val: r => Number(r.cant_backoffice) },
-      { titlu: 'Ce fel',            val: r => VS_BON[r.fel] || r.fel },
-    ], bonuri);
-  });
-  document.getElementById('vs-descarca-alt')?.addEventListener('click', () => {
-    descarcaCsv(fis('alte-documente'), [
-      { titlu: 'Magazin',    val: r => gestiuneNumeFull(r.cod_depozit) },
-      { titlu: 'Dată',       val: r => fmtData(r.data) },
-      { titlu: 'Document',   val: 'tip_doc' },
-      { titlu: 'Nr.',        val: 'nr_intern' },
-      { titlu: 'Partener',   val: 'partener' },
-      { titlu: 'Cod',        val: 'cod_art' },
-      { titlu: 'Intrări',    val: r => Number(r.intrari) },
-      { titlu: 'Ieşiri',     val: r => Number(r.iesiri) },
-      { titlu: 'Unde apare', val: r => r.parte === 'magazin' ? 'numai în magazin' : 'numai în backoffice' },
-    ], alte);
-  });
-  activeazaFisaLink();
-  initSortClient();
+  // PAS 6 C: aceiaşi ascultători şi după întoarcerea din fişă (HTML-ul se repune din cache)
+  const reInit = () => {
+    leaga();
+    // bifa „numai cele roşii": după repunere, starea se ia din clasa listei
+    const lista = document.getElementById('vs-lista-drum');
+    const bifa = document.getElementById('vs-rosii');
+    if (lista && bifa) { numaiRosii = lista.classList.contains('vs-numai-rosii'); bifa.checked = numaiRosii; }
+    const fis = parte => 'magazin-vs-depozit-' + parte + '-' + luna.slice(0, 7) + (g ? '-' + gestiuneNume(g) : '');
+    document.getElementById('vs-rosii').addEventListener('change', e => {
+      numaiRosii = e.target.checked;
+      document.getElementById('vs-lista-drum').classList.toggle('vs-numai-rosii', numaiRosii);
+      document.getElementById('vs-nr-drum').textContent = fmtInt(numaiRosii ? drum.filter(r => r.intarziat).length : drum.length);
+    });
+    document.getElementById('vs-descarca-drum').addEventListener('click', () => {
+      descarcaCsv(fis('pe-drum') + (numaiRosii ? '-rosii' : ''), [
+        { titlu: 'Magazin',            val: r => gestiuneNumeFull(r.cod_depozit) },
+        { titlu: 'Document de plecare', val: r => r.nr_doc || '' },
+        { titlu: 'Plecat la',          val: r => plecatLa(r) },
+        { titlu: 'Zile',               val: r => zileTxt(r) },
+        { titlu: 'Cod',                val: 'cod_art' },
+        { titlu: 'Cod de bare',        val: 'cod_bare' },
+        { titlu: 'Denumire',           val: 'nume_art' },
+        { titlu: 'Pe drum (buc)',      val: r => Number(r.dif) },
+        { titlu: 'Cost (de acum)',     val: r => r.cost == null ? null : Number(r.cost) },
+        { titlu: 'Valoare',            val: r => r.valoare == null ? null : Number(r.valoare) },
+        { titlu: 'Roşu',               val: r => r.intarziat ? 'da' : '' },
+      ], numaiRosii ? drum.filter(r => r.intarziat) : drum);
+    });
+    document.getElementById('vs-descarca-dif')?.addEventListener('click', () => {
+      descarcaCsv(fis('diferente-transferuri'), [
+        { titlu: 'Magazin',    val: r => gestiuneNumeFull(r.cod_depozit) },
+        { titlu: 'Sens',       val: r => r.sens === 'retur' ? 'retur' : 'spre magazin' },
+        { titlu: 'Document',   val: r => r.nr_doc || '' },
+        { titlu: 'Dată',       val: r => fmtData(r.data_primire || r.data_plecare) },
+        { titlu: 'Cod',        val: 'cod_art' },
+        { titlu: 'Denumire',   val: 'nume_art' },
+        { titlu: 'Plecat',     val: r => Number(r.cant_trimisa) },
+        { titlu: 'Primit',     val: r => Number(r.cant_primita) },
+        { titlu: 'Diferenţă',  val: r => Number(r.dif) },
+        { titlu: 'Ce fel',     val: r => fel(r.fel) },
+        { titlu: 'Detaliu',    val: r => r.detaliu || '' },
+      ], difTr);
+    });
+    document.getElementById('vs-descarca-bon')?.addEventListener('click', () => {
+      descarcaCsv(fis('bonuri'), [
+        { titlu: 'Magazin',           val: r => gestiuneNumeFull(r.cod_depozit) },
+        { titlu: 'Nr. bon',           val: 'nr_bon' },
+        { titlu: 'Dată',              val: r => fmtData(r.data) },
+        { titlu: 'Cod',               val: 'cod_art' },
+        { titlu: 'Denumire',          val: 'nume_art' },
+        { titlu: 'Cantitate magazin', val: r => Number(r.cant_magazin) },
+        { titlu: 'Cantitate birou',   val: r => Number(r.cant_backoffice) },
+        { titlu: 'Ce fel',            val: r => VS_BON[r.fel] || r.fel },
+      ], bonuri);
+    });
+    document.getElementById('vs-descarca-alt')?.addEventListener('click', () => {
+      descarcaCsv(fis('alte-documente'), [
+        { titlu: 'Magazin',    val: r => gestiuneNumeFull(r.cod_depozit) },
+        { titlu: 'Dată',       val: r => fmtData(r.data) },
+        { titlu: 'Document',   val: 'tip_doc' },
+        { titlu: 'Nr.',        val: 'nr_intern' },
+        { titlu: 'Partener',   val: 'partener' },
+        { titlu: 'Cod',        val: 'cod_art' },
+        { titlu: 'Intrări',    val: r => Number(r.intrari) },
+        { titlu: 'Ieşiri',     val: r => Number(r.iesiri) },
+        { titlu: 'Unde apare', val: r => r.parte === 'magazin' ? 'numai în magazin' : 'numai în backoffice' },
+      ], alte);
+    });
+    activeazaFisaLink();
+    initSortClient();
+  };
+  reInit();
+  stareListe.reInitLista = reInit;
 }
 
 // ============================================================================
