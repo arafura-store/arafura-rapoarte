@@ -2325,21 +2325,21 @@ async function pagVerificareStocuri(filtre) {
 
     <h3>1. Transferuri depozit ↔ magazin — ${escapeHtml(numeLuna(luna))}</h3>
     <div class="tabel-wrap">
-      <table class="sort-client">
+      <table class="sort-client vs-tabel-sus">
         <thead><tr>
           <th class="sort-sk" data-sk-type="text">Magazin</th>
-          <th class="nr sort-sk" data-sk-type="nr">Pe drum la începutul lunii<br><small>buc</small></th>
-          <th class="nr sort-sk" data-sk-type="nr">Plecat din depozit<br><small>linii</small></th>
-          <th class="nr sort-sk" data-sk-type="nr">Plecat din depozit<br><small>buc</small></th>
-          <th class="nr sort-sk" data-sk-type="nr">Primit în magazin<br><small>linii</small></th>
-          <th class="nr sort-sk" data-sk-type="nr">Primit în magazin<br><small>buc</small></th>
-          <th class="nr sort-sk" data-sk-type="nr">Pe drum la sfârşitul lunii<br><small>rânduri</small></th>
-          <th class="nr sort-sk" data-sk-type="nr">Pe drum la sfârşitul lunii<br><small>buc</small></th>
+          <th class="nr sort-sk" data-sk-type="nr">Pe drum la<br>începutul lunii<br><small>buc</small></th>
+          <th class="nr sort-sk" data-sk-type="nr">Plecat din<br>depozit<br><small>rânduri</small></th>
+          <th class="nr sort-sk" data-sk-type="nr">Plecat din<br>depozit<br><small>buc</small></th>
+          <th class="nr sort-sk" data-sk-type="nr">Primit în<br>magazin<br><small>rânduri</small></th>
+          <th class="nr sort-sk" data-sk-type="nr">Primit în<br>magazin<br><small>buc</small></th>
+          <th class="nr sort-sk" data-sk-type="nr">Pe drum la<br>sfârşitul lunii<br><small>rânduri</small></th>
+          <th class="nr sort-sk" data-sk-type="nr">Pe drum la<br>sfârşitul lunii<br><small>buc</small></th>
           <th class="nr sort-sk" data-sk-type="nr">Din care roşii<br><small>rânduri / buc</small></th>
           <th class="nr sort-sk" data-sk-type="nr">Diferenţe</th>
-          <th class="nr sort-sk" data-sk-type="nr">Retururi trimise</th>
-          <th class="nr sort-sk" data-sk-type="nr">Retururi primite la fel</th>
-          <th class="nr sort-sk" data-sk-type="nr">Retururi nepotrivite</th>
+          <th class="nr sort-sk" data-sk-type="nr">Retururi<br>trimise</th>
+          <th class="nr sort-sk" data-sk-type="nr">Retururi<br>primite la fel</th>
+          <th class="nr sort-sk" data-sk-type="nr">Retururi<br>nepotrivite</th>
         </tr></thead>
         <tbody>${vizSumar.map(randMag).join('')}</tbody>
         <tfoot><tr class="rand-total">
@@ -2466,7 +2466,7 @@ async function pagVerificareStocuri(filtre) {
         </tbody>
       </table>
     </div>` : '<p class="mesaj">Niciun alt document nepotrivit.</p>'}
-    <p class="vs-nota">Compensările lui Lucian: ${fmtInt(suma('compensari'))} linii, net ${fmtNr(suma('compensari_net'), 2)} buc — nu sunt diferenţe.</p>
+    <p class="vs-nota">Compensările lui Lucian: ${fmtInt(suma('compensari'))} rânduri, net ${fmtNr(suma('compensari_net'), 2)} buc — nu sunt diferenţe.</p>
   `;
 
   leaga();
