@@ -192,6 +192,7 @@ function stareBadge(stare) {
 function titluPagina(cod) {
   // Alias istoric: pagina „Căutare produse" s-a redenumit „Stoc" (PAS 4).
   if (cod === 'cautare') return 'Stoc';
+  if (cod === 'fisa') return 'Fişa produsului';
   const p = PAGINI.find(x => x.cod === cod);
   return p ? p.titlu : (cod || 'pagină');
 }
@@ -247,6 +248,7 @@ function descriereActivitate(ev) {
     return 'a descărcat „' + fis + '"';
   }
   if (act === 'cautare' || det.q) return 'a căutat: ' + (det.q || '');
+  if (act === 'ajutor') return 'a deschis instrucţiunile pentru „' + (pag || 'pagină') + '"';
   return act + (pag ? ' („' + pag + '")' : '');
 }
 
@@ -496,6 +498,7 @@ function marcheazaMeniu(cod) {
 // ============================================================================
 
 async function routeaza() {
+  inchideInstructiuni();          // „Înapoi" al browserului cu fereastra de instrucţiuni deschisă
   const h = location.hash || '#/pe-scurt';
   const fara = h.replace(/^#\//, '');
   const [rutaBruta, qs] = fara.split('?');
@@ -589,6 +592,8 @@ async function routeaza() {
       case 'activitate':       await pagActivitate(filtre); break;
       default:                 await pagPeScurt(); break;
     }
+    // Instrucţiuni (PLAN.md, decizia 103): butonul „? Cum se foloseşte" lângă titlu, pus o singură dată aici.
+    puneButonInstructiuni(PAGINI.some(p => p.cod === ruta) || ruta === 'fisa' ? ruta : 'pe-scurt');
     // PAS 7 A: sub titlul paginii, inject banda cu sursele folosite.
     if (SURSE_PER_PAG[ruta]) {
       const continut = document.getElementById('continut');
@@ -608,6 +613,83 @@ async function routeaza() {
 }
 
 window.addEventListener('hashchange', routeaza);
+
+// ============================================================================
+// INSTRUCŢIUNI DE FOLOSIRE (PLAN.md, deciziile 100–110). Textele: instructiuni.js.
+// ============================================================================
+
+function instructiuniPentru(cod) {
+  const I = window.ARAFURA_INSTRUCTIUNI;
+  if (!I || !I.pagini || !Object.prototype.hasOwnProperty.call(I.pagini, cod)) return null;
+  const t = I.pagini[cod];
+  return (I.sectiuni || []).some(s => t[s.cheie] && String(t[s.cheie]).trim()) ? t : null;
+}
+
+function puneButonInstructiuni(cod) {
+  if (!instructiuniPentru(cod)) return;
+  if (typeof HTMLDialogElement === 'undefined' || !('showModal' in HTMLDialogElement.prototype)) return;
+  const continut = document.getElementById('continut');
+  const titlu = cod === 'fisa' ? continut.querySelector('.fisa-antet h2') : continut.querySelector('h2.titlu-pagina');
+  if (!titlu || titlu.querySelector('.btn-ajutor')) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'btn-ajutor';
+  b.dataset.ajutor = cod;
+  b.textContent = '? Cum se foloseşte';
+  titlu.appendChild(b);
+}
+
+function fereastraInstructiuni() {
+  let d = document.getElementById('fereastra-ajutor');
+  if (d) return d;
+  d = document.createElement('dialog');
+  d.id = 'fereastra-ajutor';
+  d.className = 'fereastra-ajutor';
+  d.setAttribute('aria-labelledby', 'ajutor-titlu');
+  d.innerHTML = `
+    <div class="ajutor-panou">
+      <div class="ajutor-antet">
+        <h2 id="ajutor-titlu"></h2>
+        <button type="button" class="ajutor-x" aria-label="Închide">×</button>
+      </div>
+      <div class="ajutor-corp"></div>
+      <div class="ajutor-subsol"><button type="button" class="btn-mic ajutor-inchide">Închide</button></div>
+    </div>`;
+  d.querySelector('.ajutor-x').addEventListener('click', () => d.close());
+  d.querySelector('.ajutor-inchide').addEventListener('click', () => d.close());
+  // fundal = apăsare ŞI ridicare pe <dialog> însuşi (nu pe panou), ca selectarea textului să nu închidă fereastra
+  let jos = null;
+  d.addEventListener('mousedown', e => { jos = e.target; });
+  d.addEventListener('click', e => { if (e.target === d && jos === d) d.close(); jos = null; });
+  d.addEventListener('close', () => document.documentElement.classList.remove('ajutor-deschis'));
+  document.body.appendChild(d);
+  return d;
+}
+
+function deschideInstructiuni(cod) {
+  const t = instructiuniPentru(cod);
+  if (!t) return;
+  const I = window.ARAFURA_INSTRUCTIUNI;
+  const d = fereastraInstructiuni();
+  d.querySelector('#ajutor-titlu').textContent = 'Cum se foloseşte: ' + (t.titlu || titluPagina(cod));
+  const parti = (I.sectiuni || []).filter(s => t[s.cheie] && String(t[s.cheie]).trim())
+    .map(s => '<section><h3></h3>' + t[s.cheie] + '</section>');
+  if (I.comun) parti.push('<section class="ajutor-comun"><h3></h3>' + I.comun + '</section>');
+  const corp = d.querySelector('.ajutor-corp');
+  corp.innerHTML = parti.join('');           // textele vin numai din instructiuni.js, scrise de noi
+  const titluri = (I.sectiuni || []).filter(s => t[s.cheie] && String(t[s.cheie]).trim()).map(s => s.titlu);
+  if (I.comun) titluri.push('Valabil pe toate paginile');
+  corp.querySelectorAll('section > h3').forEach((h, i) => { h.textContent = titluri[i] || ''; });
+  corp.scrollTop = 0;
+  document.documentElement.classList.add('ajutor-deschis');
+  d.showModal();
+  logActivitate(cod, 'ajutor');
+}
+
+function inchideInstructiuni() {
+  const d = document.getElementById('fereastra-ajutor');
+  if (d && d.open) d.close();
+}
 
 // ============================================================================
 // FILTRE COMUNE
@@ -2213,7 +2295,12 @@ async function pagVerificareStocuri(filtre) {
   const luna = listaLuni.includes(filtre.luna) ? filtre.luna : listaLuni[0];
   const sumar = luni.filter(r => r.luna === luna).sort((a, b) => Number(a.cod_depozit) - Number(b.cod_depozit));
   const g = sumar.some(r => r.cod_depozit === filtre.g) ? filtre.g : '';
-  const aten = [...new Set(sumar.flatMap(r => r.atentionari || []))];
+  // atentionarile care incep cu numele unui magazin („TOMIS 3: ...") tin de el; celelalte sunt pentru toata luna
+  // aceleasi nume ca MAGAZINE din arafura-erp-v2/etl_verificare.py
+  const NUME_VS = { '3': 'TOMIS 3', '12': 'MARVIMEX', '16': 'MEDGIDIA', '21': 'POARTA 6', '32': 'BABADAG', '64': 'NAVODARI' };
+  const alMagazinului = a => (Object.entries(NUME_VS).find(([, n]) => String(a).toUpperCase().startsWith(n + ':')) || [])[0];
+  const aten = [...new Set(sumar.flatMap(r => r.atentionari || []))]
+    .filter(a => { const c = alMagazinului(a); return !g || !c || c === g; });
   const r0 = sumar[0];
   const exp = sumar.map(r => r.export_magazin).filter(Boolean).sort();
   const expMag = !exp.length ? '—' : exp[0] === exp[exp.length - 1] ? fmtDataOra(exp[0])
@@ -3132,6 +3219,12 @@ async function pagActivitate(filtre) {
 async function init() {
   initClient();
 
+  // un singur ascultător pentru butoanele „? Cum se foloseşte" (merge şi după întoarcerea din fişă)
+  document.getElementById('continut').addEventListener('click', ev => {
+    const b = ev.target.closest('.btn-ajutor');
+    if (b) deschideInstructiuni(b.dataset.ajutor);
+  });
+
   document.getElementById('form-login').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const email = document.getElementById('login-email').value.trim().toLowerCase();
@@ -3144,6 +3237,7 @@ async function init() {
   });
 
   document.getElementById('btn-iesire').addEventListener('click', async () => {
+    inchideInstructiuni();
     await stare.client.auth.signOut();
     stare.utilizator = null;
     document.getElementById('aplicatie').style.display = 'none';

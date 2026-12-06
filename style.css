@@ -719,3 +719,42 @@ tr.vs-rosu td, .vs-neg { color: var(--danger); }
 .vs-tabel-sus th { white-space: nowrap; text-align: center; vertical-align: bottom; line-height: 1.3; }
 .vs-tabel-sus td.nr, .vs-tabel-sus th.nr { text-align: center; width: auto; }
 .vs-tabel-sus th:first-child, .vs-tabel-sus td:first-child { text-align: left; }
+
+/* ============ Instrucţiuni de folosire (PLAN.md, deciziile 100–110) ============ */
+.btn-ajutor {
+  margin-left: 12px; vertical-align: middle;
+  font: 500 13px/1.2 var(--font); color: var(--accent);
+  background: var(--card); border: 1px solid var(--accent); border-radius: 999px;
+  padding: 4px 12px; cursor: pointer; white-space: nowrap;
+}
+.btn-ajutor:hover { background: var(--accent); color: #fff; }
+.btn-ajutor:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fereastra-ajutor {
+  width: min(720px, 94vw); max-height: 86vh; padding: 0;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--card); color: var(--text); box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+}
+.fereastra-ajutor::backdrop { background: rgba(0,0,0,0.45); }
+.ajutor-panou { display: flex; flex-direction: column; max-height: 86vh; }
+.ajutor-antet { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 20px; border-bottom: 1px solid var(--border); }
+.ajutor-antet h2 { margin: 0; font-size: 18px; }
+.ajutor-x { font-size: 24px; line-height: 1; background: none; border: 0; color: var(--text-dim); cursor: pointer; padding: 2px 6px; }
+.ajutor-x:hover { color: var(--text); }
+.ajutor-corp { overflow-y: auto; overscroll-behavior: contain; padding: 6px 20px 14px; font-size: 14px; line-height: 1.55; }
+.ajutor-corp h3 { font-size: 15px; margin: 18px 0 6px; color: var(--accent); }
+.ajutor-corp ul, .ajutor-corp ol { padding-left: 20px; margin: 6px 0; }
+.ajutor-corp li { margin: 3px 0; }
+.ajutor-corp dl { margin: 6px 0; }
+.ajutor-corp dt { font-weight: 600; margin-top: 8px; }
+.ajutor-corp dd { margin: 2px 0 0 16px; }
+.ajutor-corp .ajutor-comun { border-top: 1px solid var(--border); margin-top: 16px; color: var(--text-dim); }
+.ajutor-subsol { padding: 10px 20px; border-top: 1px solid var(--border); text-align: right; }
+.aj-rosu { color: var(--danger); font-weight: 600; }
+.aj-portocaliu { color: var(--warn); font-weight: 600; }
+html.ajutor-deschis { overflow: hidden; }
+@media (max-width: 720px) {
+  .fereastra-ajutor { width: 98vw; max-height: 94vh; }
+  .ajutor-panou { max-height: 94vh; }
+  .btn-ajutor { display: inline-block; margin: 6px 0 0; }
+}
