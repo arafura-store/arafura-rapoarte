@@ -241,7 +241,7 @@
     st.laZi = rez.laZi || rez.la_zi || null;
     const ses = rez.sesiuni || [];
     if (ses.length === 0) {
-      $('sesiuni-eroare').textContent = 'Nicio numărare deschisă acum. Eugen o deschide; apoi apasă „Reîncearcă".';
+      $('sesiuni-eroare').textContent = 'Niciun inventar deschis acum. După ce Eugen îl deschide, apasă „Reîncearcă".';
       return;
     }
     for (const s of ses) {
