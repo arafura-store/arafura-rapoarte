@@ -1077,8 +1077,8 @@ async function pagInventarSesiune(id) {
     const deschisa = s.stare === 'deschisa';
     const scrollY = window.scrollY;
 
-    const tabel = (randuri, coloane, gol) => randuri.length === 0 ? `<p class="mic">${gol}</p>` : `
-      <div class="tabel-wrap"><table class="sort-client">
+    const tabel = (randuri, coloane, gol, cheie) => randuri.length === 0 ? `<p class="mic">${gol}</p>` : `
+      <div class="tabel-wrap"><table class="sort-client" data-inv="${cheie}">
         <thead><tr>${coloane.map(c => `<th class="sort-sk${c.nr ? ' nr' : ''}" data-sk-type="${c.nr ? 'nr' : 'text'}">${c.t}</th>`).join('')}</tr></thead>
         <tbody>${randuri.map(x => `<tr>${coloane.map(c => {
           const v = c.v(x);
@@ -1101,6 +1101,15 @@ async function pagInventarSesiune(id) {
       { t: 'Ultima scanare', v: x => x.ultima_scanare, f: v => fmtDataOra(v) },
     ];
 
+    // Ordinea aleasă pe coloane și derularea din tabele se păstrează la reîmprospătare.
+    const pastrat = {};
+    loc.querySelectorAll('table[data-inv]').forEach(tb => {
+      const ths = [...tb.querySelectorAll('thead th')];
+      const i = ths.findIndex(h => h.dataset.skDir);
+      const w = tb.closest('.tabel-wrap');
+      pastrat[tb.dataset.inv] = { col: i, dir: i >= 0 ? ths[i].dataset.skDir : '',
+                                  sus: w ? w.scrollTop : 0, stanga: w ? w.scrollLeft : 0 };
+    });
     loc.innerHTML = `
       <div class="inv-antet">
         <div><b>${escapeHtml(numeGestiune(s.cod_depozit))} — ${escapeHtml(s.categorie)}</b> · ziua ${fmtData(s.ziua)}
@@ -1128,29 +1137,39 @@ async function pagInventarSesiune(id) {
       </div>
 
       <h3>Scanate (${fmtInt(scanate.length)})</h3>
-      ${tabel(scanate, colProduse, 'Nimic scanat încă.')}
+      ${tabel(scanate, colProduse, 'Nimic scanat încă.', 'scanate')}
       <h3>Nescanate, cu stoc în program (${fmtInt(nescanate.length)})</h3>
-      ${tabel(nescanate, colProduse.slice(0, 8), 'Toate produsele cu stoc au fost scanate.')}
+      ${tabel(nescanate, colProduse.slice(0, 8), 'Toate produsele cu stoc au fost scanate.', 'nescanate')}
       <h3>Coduri necunoscute (${fmtInt((d.necunoscute || []).length)})</h3>
       ${tabel(d.necunoscute || [], [
         { t: 'Cod citit', v: x => x.cod_citit },
         { t: 'Bucăţi', v: x => x.cantitate, nr: true, f: v => fmtNr(v, 3) },
         { t: 'Notă', v: x => x.note },
-        { t: 'Ultima scanare', v: x => x.ultima_scanare, f: v => fmtDataOra(v) }], 'Niciun cod necunoscut.')}
+        { t: 'Ultima scanare', v: x => x.ultima_scanare, f: v => fmtDataOra(v) }], 'Niciun cod necunoscut.', 'necunoscute')}
       <h3>Din altă categorie — nu intră în diferenţe (${fmtInt((d.alta_categorie || []).length)})</h3>
       ${tabel(d.alta_categorie || [], [
         { t: 'Cod de bare', v: x => x.cod_bare }, { t: 'Cod intern', v: x => x.cod_art },
         { t: 'Denumire', v: x => x.nume_art }, { t: 'Familie', v: x => x.familie },
-        { t: 'Bucăţi', v: x => x.cantitate, nr: true, f: v => fmtNr(v, 3) }], 'Nimic.')}
+        { t: 'Bucăţi', v: x => x.cantitate, nr: true, f: v => fmtNr(v, 3) }], 'Nimic.', 'alta')}
       ${(d.fara_familie || []).length ? `
         <h3>În fişă, dar necunoscute la noi — familie necunoscută (${fmtInt(d.fara_familie.length)})</h3>
         ${tabel(d.fara_familie, [
           { t: 'Cod de bare', v: x => x.cod_bare }, { t: 'Cod intern', v: x => x.cod_art },
           { t: 'Denumire', v: x => x.nume_art },
           { t: 'Numărat', v: x => x.numarat, nr: true, f: v => fmtNr(v, 3) },
-          { t: 'Stoc scriptic', v: x => x.scriptic, nr: true, f: v => fmtNr(v, 3) }], '')}` : ''}`;
+          { t: 'Stoc scriptic', v: x => x.scriptic, nr: true, f: v => fmtNr(v, 3) }], '', 'fara_familie')}` : ''}`;
 
     initSortClient(loc);
+    loc.querySelectorAll('table[data-inv]').forEach(tb => {
+      const p = pastrat[tb.dataset.inv];
+      if (!p) return;
+      if (p.col >= 0) {
+        const th = tb.querySelectorAll('thead th')[p.col];
+        if (th) { th.dataset.skDir = p.dir === 'asc' ? 'desc' : 'asc'; th.click(); }   // click-ul întoarce sensul
+      }
+      const w = tb.closest('.tabel-wrap');
+      if (w) { w.scrollTop = p.sus; w.scrollLeft = p.stanga; }
+    });
     window.scrollTo(0, scrollY);
 
     const mesaj = t => { const m = document.getElementById('inv-mesaj'); if (m) m.textContent = t; };
