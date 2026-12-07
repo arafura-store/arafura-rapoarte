@@ -780,3 +780,4 @@ html.ajutor-deschis { overflow: hidden; }
 #inv-sesiune .mesaj { text-align: left; padding: 12px 16px; margin: 8px 0; }
 td.inv-minus { color: var(--danger); font-weight: 600; }
 td.inv-plus  { color: var(--warn); font-weight: 600; }
+.mesaj.inv-team { white-space: pre-line; }

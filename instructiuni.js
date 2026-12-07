@@ -245,12 +245,13 @@ window.ARAFURA_INSTRUCTIUNI = {
     'inventar': {
       laCe: `
         <p>Aici deschizi o numărare (sesiune), vezi în timp ce se numără ce s-a scanat şi la sfârşit descarci lista de diferenţe pentru reglare. Numărătorul lucrează pe pagina de numărare (adresa e scrisă sus), cu contul lui de numărare; el nu vede stocul.</p>
+        <p><strong>Regula de lucru:</strong></p>
         <ol>
-          <li><strong>Cu o zi înainte:</strong> anunţi magazinul şi blochezi vânzarea pe categoria care se numără.</li>
-          <li><strong>În ziua numărării:</strong> „Sesiune nouă" — magazinul, ce se numără, ziua. „De probă" = o poţi şterge după.</li>
-          <li>Balanţa magazinului (din backoffice, până ieri) se încarcă în sesiune; până atunci stocul scriptic e „ORIENTATIV".</li>
-          <li>Numărătorul scanează; tu vezi aici, la fiecare 10 secunde, ce a numărat.</li>
-          <li>La sfârşit: „Închide sesiunea", apoi „Descarcă lista".</li>
+          <li><strong>Cu o săptămână înainte:</strong> se hotărăsc magazinul şi categoria.</li>
+          <li><strong>Din lunea săptămânii inventarului</strong> nu se mai trimite NIMIC la magazin (nicio marfă, nicio categorie) până după importul în TEAM. Setul săptămânal se pune luni, ca de obicei.</li>
+          <li><strong>Cu o zi înainte:</strong> se anunţă magazinul.</li>
+          <li><strong>În ziua numărării:</strong> nu se vinde din categoria numărată până la sfârşitul numărării. Dimineaţa se scoate din backoffice balanţa pe TOATĂ firma, de la 1 ale lunii până ieri, cu numele <code>AAAA-LL-ZZ-FIRMA.xlsx</code> (data de ieri). „Sesiune nouă" — magazinul, ce se numără, ziua — FĂRĂ bifa „de probă". Balanţa se încarcă în sesiune (până atunci stocul e „ORIENTATIV"). Numărătorul scanează; tu vezi aici, la fiecare 10 secunde, ce a numărat.</li>
+          <li><strong>La sfârşit:</strong> „Închide sesiunea", apoi „Descarcă pentru TEAM". Fişierul se salvează pe calculatorul celui care lucrează în TEAM şi se importă de mână. Abia apoi se reia trimiterea de marfă la magazin.</li>
         </ol>`,
       cifre: `
         <dl>
@@ -260,14 +261,19 @@ window.ARAFURA_INSTRUCTIUNI = {
           <dt>Nescanate, cu stoc în program</dt><dd>produse din categoria numărată care au stoc în program, dar nu au fost scanate. Pot fi lipsă de pe raft sau uitate la numărare — se verifică înainte de reglare.</dd>
           <dt>Coduri necunoscute</dt><dd>coduri scanate care nu există la noi; numărătorul a putut lăsa două vorbe (titlu, preţ).</dd>
           <dt>Din altă categorie</dt><dd>produse scanate care nu sunt din categoria numărată; nu intră în diferenţe.</dd>
+          <dt>Produse noi scanate</dt><dd>produse din balanţă pe care baza noastră nu le cunoaşte încă, dar au fost numărate — intră în fişierul TEAM.</dd>
+          <dt>Produse noi NESCANATE</dt><dd>produse din balanţă necunoscute încă la noi şi nescanate — NU intră în fişierul TEAM; în TEAM rămân cu stocul vechi. Dacă s-a respectat pasul 2, lista e goală.</dd>
         </dl>`,
       filtre: `
-        <p>„Descarcă lista" dă fişierul pentru Excel cu toate produsele din categorie (numărate şi NESCANATE), cu diferenţa. Codurile se păstrează ca text (ISBN întreg). Al doilea buton dă codurile necunoscute şi produsele din altă categorie. Dacă fişierul are „ORIENTATIV" în nume, balanţa zilei nu fusese încărcată.</p>`,
+        <p>„Descarcă lista" dă fişierul pentru Excel cu toate produsele din categorie (numărate şi NESCANATE), cu diferenţa. Codurile se păstrează ca text (ISBN întreg). Al doilea buton dă codurile necunoscute şi produsele din altă categorie. Dacă fişierul are „ORIENTATIV" în nume, balanţa zilei nu fusese încărcată.</p>
+        <p>„Descarcă pentru TEAM" dă fişierul Excel care se importă în programul TEAM (forma primită de la TEAM). Intră: toată categoria din balanţă (nescanatele cu 0), produsele găsite în plus faţă de balanţă şi produsele noi scanate. NU intră: codurile necunoscute, produsele din altă categorie şi produsele noi nescanate. Se dă numai după ce balanţa e încărcată. Dacă sesiunea e încă deschisă, numele primeşte „-PROVIZORIU"; la o sesiune de probă, „-PROBA". Sub butoane apare un mesaj cu câte rânduri are fişierul şi ce n-a intrat.</p>`,
       atentie: `
         <ul>
           <li>Banda galbenă „ORIENTATIV": nu trimite lista la reglare până nu e încărcată balanţa zilei.</li>
           <li>Multe NESCANATE: întreabă numărătorul dacă a terminat toate rafturile (vitrină, magazie) înainte să închizi.</li>
           <li>O sesiune închisă din greşeală se redeschide; numărătorul poate continua.</li>
+          <li>Nu importa în TEAM un fişier cu „-PROVIZORIU" sau „-PROBA" în nume.</li>
+          <li>„Produse noi NESCANATE" mai mare ca 0: verifică-le la raft înainte de import.</li>
         </ul>`,
     },
     'verificare-stocuri': {

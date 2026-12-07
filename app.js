@@ -973,6 +973,24 @@ function invText(s) { return '="' + String(s ?? '').replaceAll('"', '') + '"'; }
 // text liber (denumire, notă) care ar începe cu = + - @ ar fi citit de Excel ca formulă
 function invSigur(s) { const t = String(s ?? ''); return /^[=+\-@]/.test(t) ? "'" + t : t; }
 let inventarGeneratie = 0;
+// Fișierul pentru TEAM (INT-7): inventar-team.js se încarcă abia la primul click.
+function incarcaInventarTeam() {
+  if (window.InventarTeam) return Promise.resolve(window.InventarTeam);
+  return new Promise((ok, nu) => {
+    const sc = document.createElement('script');
+    sc.src = 'inventar/inventar-team.js';
+    sc.onload = () => window.InventarTeam ? ok(window.InventarTeam) : nu(new Error('inventar-team.js nu s-a încărcat'));
+    sc.onerror = () => { sc.remove(); nu(new Error('nu pot încărca inventar-team.js (internet?)')); };
+    document.head.appendChild(sc);
+  });
+}
+function descarcaFisier(nume, blob) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nume;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+}
 
 async function pagInventar(filtre) {
   const continut = document.getElementById('continut');
@@ -1055,6 +1073,8 @@ async function pagInventarSesiune(id) {
 
   let ultim = null;
   let armat = null;
+  let mesajTeam = null;        // mesajul de control al fișierului TEAM; rămâne peste reîmprospătare
+  let teamInCurs = false;
   const generatie = ++inventarGeneratie;     // un răspuns întârziat nu desenează peste altă sesiune
 
   const deseneaza = async () => {
@@ -1101,6 +1121,14 @@ async function pagInventarSesiune(id) {
       { t: 'Ultima scanare', v: x => x.ultima_scanare, f: v => fmtDataOra(v) },
     ];
 
+    // Produsele din balanţă necunoscute la noi (decizia 175): scanate intră în fişierul TEAM, nescanate nu.
+    const noiScanate = (d.fara_familie || []).filter(x => Number(x.numarat) > 0);
+    const noiNescanate = (d.fara_familie || []).filter(x => !(Number(x.numarat) > 0) && Number(x.scriptic) !== 0);
+    const colNoi = [
+      { t: 'Cod de bare', v: x => x.cod_bare }, { t: 'Cod intern', v: x => x.cod_art },
+      { t: 'Denumire', v: x => x.nume_art },
+      { t: 'Numărat', v: x => x.numarat, nr: true, f: v => fmtNr(v, 3) },
+      { t: 'Stoc scriptic', v: x => x.scriptic, nr: true, f: v => fmtNr(v, 3) }];
     // Ordinea aleasă pe coloane și derularea din tabele se păstrează la reîmprospătare.
     const pastrat = {};
     loc.querySelectorAll('table[data-inv]').forEach(tb => {
@@ -1130,11 +1158,14 @@ async function pagInventarSesiune(id) {
       <div class="inv-butoane">
         <button id="inv-descarca">Descarcă lista (Excel)</button>
         <button id="inv-descarca-2" class="btn-secundar">Descarcă necunoscute + altă categorie</button>
+        <button id="inv-descarca-team" class="btn-secundar"${d.orientativ ? ' disabled title="Întâi se încarcă balanța de referință"' : (teamInCurs ? ' disabled' : '')}>Descarcă pentru TEAM</button>
         ${deschisa ? '<button id="inv-inchide" class="btn-secundar">Închide sesiunea</button>'
                    : '<button id="inv-redeschide" class="btn-secundar">Redeschide sesiunea</button>'}
         ${s.proba ? '<button id="inv-sterge" class="btn-secundar">Şterge proba</button>' : ''}
         <span id="inv-mesaj" class="mic"></span>
       </div>
+      ${d.orientativ ? '<p class="mic">Fișierul pentru TEAM: întâi se încarcă balanța de referință.</p>' : ''}
+      <div id="inv-mesaj-team" class="mesaj inv-team" hidden></div>
 
       <h3>Scanate (${fmtInt(scanate.length)})</h3>
       ${tabel(scanate, colProduse, 'Nimic scanat încă.', 'scanate')}
@@ -1151,13 +1182,13 @@ async function pagInventarSesiune(id) {
         { t: 'Cod de bare', v: x => x.cod_bare }, { t: 'Cod intern', v: x => x.cod_art },
         { t: 'Denumire', v: x => x.nume_art }, { t: 'Familie', v: x => x.familie },
         { t: 'Bucăţi', v: x => x.cantitate, nr: true, f: v => fmtNr(v, 3) }], 'Nimic.', 'alta')}
-      ${(d.fara_familie || []).length ? `
-        <h3>În fişă, dar necunoscute la noi — familie necunoscută (${fmtInt(d.fara_familie.length)})</h3>
-        ${tabel(d.fara_familie, [
-          { t: 'Cod de bare', v: x => x.cod_bare }, { t: 'Cod intern', v: x => x.cod_art },
-          { t: 'Denumire', v: x => x.nume_art },
-          { t: 'Numărat', v: x => x.numarat, nr: true, f: v => fmtNr(v, 3) },
-          { t: 'Stoc scriptic', v: x => x.scriptic, nr: true, f: v => fmtNr(v, 3) }], '', 'fara_familie')}` : ''}`;
+      ${noiScanate.length ? `
+        <h3>Produse noi scanate — intră în fişierul TEAM (${fmtInt(noiScanate.length)})</h3>
+        ${tabel(noiScanate, colNoi, '', 'noi_scanate')}` : ''}
+      ${noiNescanate.length ? `
+        <h3>Produse noi NESCANATE — nu intră în fişierul TEAM (${fmtInt(noiNescanate.length)})</h3>
+        <p class="mic">Produse din balanţă pe care baza noastră nu le cunoaşte încă. Dacă s-a respectat regula (nimic trimis la magazin din lunea săptămânii inventarului), lista e goală.</p>
+        ${tabel(noiNescanate, colNoi, '', 'noi_nescanate')}` : ''}`;
 
     initSortClient(loc);
     loc.querySelectorAll('table[data-inv]').forEach(tb => {
@@ -1226,7 +1257,7 @@ async function pagInventarSesiune(id) {
       const rows = [
         ...(ultim.necunoscute || []).map(x => ({ fel: 'cod necunoscut', cod: x.cod_citit, art: '', nume: x.note || '', fam: '', cant: Number(x.cantitate), scr: null })),
         ...(ultim.alta_categorie || []).map(x => ({ fel: 'alta categorie', cod: x.cod_bare, art: x.cod_art, nume: x.nume_art, fam: x.familie, cant: Number(x.cantitate), scr: null })),
-        ...(ultim.fara_familie || []).map(x => ({ fel: 'in fisa, necunoscut la noi', cod: x.cod_bare, art: x.cod_art, nume: x.nume_art, fam: '', cant: Number(x.numarat), scr: Number(x.scriptic) })),
+        ...(ultim.fara_familie || []).map(x => ({ fel: Number(x.numarat) > 0 ? 'produs nou, scanat (intra in fisierul TEAM)' : 'produs nou, NESCANAT', cod: x.cod_bare, art: x.cod_art, nume: x.nume_art, fam: '', cant: Number(x.numarat), scr: Number(x.scriptic) })),
       ];
       descarcaCsv(numeFisier + '-necunoscute', [
         { titlu: 'Ce e', val: 'fel' },
@@ -1239,6 +1270,68 @@ async function pagInventarSesiune(id) {
         { titlu: 'Diferenta', val: x => x.scr === null ? '' : Math.round((x.cant - x.scr) * 1000) / 1000 },
       ], rows);
     });
+
+    // Fişierul pentru programul TEAM (deciziile 164–172).
+    const arataTeam = () => {
+      const el = document.getElementById('inv-mesaj-team');
+      if (!el) return;
+      el.hidden = !mesajTeam;
+      el.className = 'mesaj inv-team' + (mesajTeam && mesajTeam.rau ? ' warn' : '');
+      el.textContent = mesajTeam ? mesajTeam.text : '';
+    };
+    arataTeam();
+    const descarcaTeam = async () => {
+      if (teamInCurs) return;
+      teamInCurs = true;
+      const b = document.getElementById('inv-descarca-team');
+      if (b) b.disabled = true;
+      try {
+        const T = await incarcaInventarTeam();
+        const { data: x, error: e } = await stare.client.rpc('ar_inv_export_team', { p_sesiune: id });
+        if (e) throw new Error((e.message || '').replace(/^inventar:\s*/, ''));
+        const randuri = T.randuriTeam(x);
+        const c = x.control || {};
+        if (!randuri.length) { mesajTeam = { text: 'Fişierul TEAM nu are niciun rând (nimic în balanţă pentru categoria sesiunii).', rau: true }; return; }
+        const nume = T.numeFisierTeam(x.sesiune, numeGestiune(x.sesiune.cod_depozit));
+        descarcaFisier(nume, new Blob([T.construiesteXlsx(randuri)],
+          { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+        logActivitate('inventar', 'descarca-team', { id, fisier: nume, randuri: randuri.length });
+        const n = v => fmtInt(Number(v || 0));
+        let t = 'Fişier TEAM (' + nume + '): ' + n(randuri.length) + ' rânduri — ' + n(c.scanate) + ' scanate, '
+          + n(c.nescanate) + ' nescanate (cu 0), ' + n(c.in_plus) + ' în plus faţă de balanţă, '
+          + n(c.noi_scanate) + ' produse noi scanate. NU au intrat: ' + n(c.necunoscute) + ' coduri necunoscute, '
+          + n(c.alta_categorie) + ' din altă categorie, ' + n(c.noi_nescanate)
+          + ' produse noi NESCANATE — vezi listele de jos şi al doilea fişier.';
+        if (Number(c.noi_nescanate)) t += '\nATENŢIE: ' + n(c.noi_nescanate) + ' produse noi nu au fost scanate; în TEAM rămân cu stocul vechi. Verifică-le la raft înainte de import.';
+        if (Number(c.scanate_in_afara)) t += '\nATENŢIE: ' + n(c.scanate_in_afara) + ' produse scanate nu au intrat în niciun rând (familie schimbată sau balanţă reîncărcată?). Nu importa fişierul până nu se lămureşte.';
+        const provizoriu = x.sesiune.stare !== 'inchisa';
+        if (provizoriu) t = 'PROVIZORIU — sesiunea e DESCHISĂ; ce nu s-a scanat încă iese cu 0.\n' + t;
+        mesajTeam = { text: t, rau: provizoriu || Number(c.noi_nescanate) > 0 || Number(c.scanate_in_afara) > 0 };
+      } catch (err) {
+        mesajTeam = { text: 'Fişierul TEAM nu s-a făcut: ' + (err && err.message ? err.message : err), rau: true };
+      } finally {
+        teamInCurs = false;
+        const bb = document.getElementById('inv-descarca-team');
+        if (bb) { bb.disabled = !!(ultim && ultim.orientativ); bb.textContent = 'Descarcă pentru TEAM'; }
+        arataTeam();
+      }
+    };
+    if (!d.orientativ) {
+      if (deschisa) {
+        // Avertizarea apare la PRIMUL click (decizia 167); al doilea click descarcă.
+        document.getElementById('inv-descarca-team').addEventListener('click', () => {
+          if (armat !== 'inv-descarca-team' && !teamInCurs) {
+            mesajTeam = { text: 'Sesiunea e DESCHISĂ — numărarea nu e gata; ce nu s-a scanat încă iese cu 0. Fişierul primeşte -PROVIZORIU în nume. Apasă din nou ca să descarci.', rau: true };
+            arataTeam();
+          }
+        });
+        cuArmare('inv-descarca-team', 'Descarcă pentru TEAM', async () => {
+          await descarcaTeam();
+        });
+      } else {
+        document.getElementById('inv-descarca-team').addEventListener('click', descarcaTeam);
+      }
+    }
   };
 
   const porneste = () => {
