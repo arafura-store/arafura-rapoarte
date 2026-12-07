@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>ARAFURA — Inventar</title>
+  <link rel="stylesheet" href="inventar.css">
+</head>
+<body>
+
+<!-- 1. Intrare -->
+<section id="ecran-intrare" class="ecran" hidden>
+  <form id="form-intrare" class="card">
+    <h1>ARAFURA — Inventar</h1>
+    <label>E-mail
+      <input type="email" id="intrare-email" autocomplete="username" required>
+    </label>
+    <label>Parolă
+      <input type="password" id="intrare-parola" autocomplete="current-password" required>
+    </label>
+    <button type="submit">Intră</button>
+    <p class="eroare" id="intrare-eroare"></p>
+  </form>
+</section>
+
+<!-- 2. Alegerea sesiunii -->
+<section id="ecran-sesiuni" class="ecran" hidden>
+  <div class="card">
+    <h1>Ce numeri azi?</h1>
+    <p id="sesiuni-cine" class="mic"></p>
+    <div id="sesiuni-lista"></div>
+    <p class="eroare" id="sesiuni-eroare"></p>
+    <div class="rand-butoane">
+      <button type="button" id="btn-reincearca" class="secundar">Reîncearcă</button>
+      <button type="button" id="btn-iesire-1" class="secundar">Ieșire</button>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Numărarea -->
+<section id="ecran-scanare" class="ecran" hidden>
+  <header class="bara">
+    <div>
+      <div id="bara-titlu" class="bara-titlu"></div>
+      <div id="bara-detalii" class="mic"></div>
+    </div>
+    <div class="bara-dreapta">
+      <span id="netrimise" class="netrimise" hidden></span>
+      <button type="button" id="btn-ajutor" class="secundar">Cum se numără</button>
+      <button type="button" id="btn-iesire-2" class="secundar">Ieșire</button>
+    </div>
+  </header>
+
+  <div id="banda" class="banda" hidden></div>
+  <div id="avertizari" class="avertizari" hidden></div>
+
+  <label class="eticheta-mare" for="camp-scanare">Scanează codul de bare</label>
+  <input id="camp-scanare" class="camp-mare" autocomplete="off" spellcheck="false" inputmode="text">
+
+  <div id="alegere" class="card" hidden>
+    <p><b>Mai multe produse au acest cod. Alege-l pe cel din mână:</b> scrie numărul lui și Enter, sau dă click pe el.</p>
+    <div id="alegere-lista"></div>
+    <input id="camp-alegere" class="camp-mare" autocomplete="off" inputmode="numeric" aria-label="Numărul produsului">
+  </div>
+
+  <div id="produs" class="card produs" hidden>
+    <div id="produs-nume" class="produs-nume"></div>
+    <table class="produs-date">
+      <tr><th>Cod de bare</th><td id="produs-bare"></td></tr>
+      <tr><th>Cod intern</th><td id="produs-cod"></td></tr>
+      <tr><th>Ultima intrare</th><td id="produs-intrare"></td></tr>
+      <tr><th>Ultima vânzare</th><td id="produs-vanzare"></td></tr>
+    </table>
+    <div id="produs-numarat" class="produs-numarat"></div>
+    <label id="eticheta-nota" class="eticheta" for="camp-nota" hidden>Două vorbe despre produs (titlu, preț) — nu e obligatoriu
+      <input id="camp-nota" class="camp" autocomplete="off" maxlength="200">
+    </label>
+    <label class="eticheta" for="camp-cantitate">Câte bucăți? (Enter = 1)</label>
+    <input id="camp-cantitate" class="camp-mare" autocomplete="off" inputmode="decimal">
+    <p id="cantitate-mesaj" class="eroare"></p>
+    <div class="rand-butoane">
+      <button type="button" id="btn-corecteaza" class="secundar">Corectează totalul</button>
+      <button type="button" id="btn-renunta" class="secundar">Renunță (nu număra)</button>
+    </div>
+  </div>
+
+  <div id="corectie" class="card" hidden>
+    <p>Totalul corect pentru <b id="corectie-nume"></b> (toate bucățile numărate azi, nu numai cele de acum):</p>
+    <input id="camp-corectie" class="camp-mare" autocomplete="off" inputmode="decimal">
+    <p id="corectie-mesaj" class="eroare"></p>
+    <div class="rand-butoane">
+      <button type="button" id="btn-corectie-ok">Salvează totalul</button>
+      <button type="button" id="btn-corectie-renunta" class="secundar">Renunță</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="rand-titlu">
+      <h2>Ultimele scanări</h2>
+      <button type="button" id="btn-sterge-ultima" class="secundar">Șterge ultima scanare</button>
+    </div>
+    <table class="ultimele">
+      <thead><tr><th>Ora</th><th>Cod</th><th>Produs</th><th>Buc.</th><th></th></tr></thead>
+      <tbody id="ultimele-lista"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Cum se numără -->
+<dialog id="fereastra-ajutor" class="fereastra">
+  <h2>Cum se numără</h2>
+  <ol>
+    <li>Cu o zi înainte magazinul e anunțat. În ziua numărării <b>nu se vinde</b> din categoria numărată și nu se fac recepții, transferuri sau retururi pe ea până termină numărarea.</li>
+    <li>Scanezi codul de bare al produsului. Pe ecran apar denumirea, codurile, ultima intrare și ultima vânzare.</li>
+    <li>Tastezi câte bucăți ai în mână și apeși <b>Enter</b>. Doar Enter = 1 bucată.</li>
+    <li>Ai mai multe bucăți la fel? Le poți scana pe rând, una câte una: fiecare scanare nouă trece produsul dinainte cu 1 bucată.</li>
+    <li>Același produs în alt loc (raft, vitrină, magazie)? Îl scanezi din nou: bucățile <b>se adună</b>.</li>
+    <li>Greșeală? „Șterge ultima scanare” o anulează pe ultima. „Corectează totalul” pune totalul corect pentru produsul de pe ecran.</li>
+    <li><b>Cod necunoscut</b> (mesaj roșu): scrie două vorbe (titlu, preț), tastează bucățile și Enter. Se păstrează pentru birou.</li>
+    <li><b>Nu e din categoria de azi</b> (mesaj portocaliu): pune produsul deoparte; dacă vrei, tastează bucățile — se notează separat, nu intră la numărat.</li>
+    <li><b>FĂRĂ INTERNET</b> (bandă roșie): scanarea NU s-a luat; scaneaz-o din nou când revine legătura. Ce s-a salvat deja pleacă singur; sus scrie câte sunt netrimise. Nu închide pagina cât sunt netrimise.</li>
+    <li>La sfârșit spune-i lui Eugen. Sesiunea o închide el.</li>
+  </ol>
+  <form method="dialog"><button>Am înțeles</button></form>
+</dialog>
+
+<!-- Supabase JS v2 de pe CDN (aceeași versiune ca rapoartele) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../config.js"></script>
+<script src="inventar-logica.js"></script>
+<script src="inventar.js"></script>
+</body>
+</html>

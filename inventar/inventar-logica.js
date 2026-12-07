@@ -1,0 +1,112 @@
+// Logica paginii de numărare (INVENTAR, prima versiune — PLAN.md, pasul INS-2).
+// Fără pagină și fără rețea: merge și în browser (window.InventarLogica), și în node (require).
+// - curataCod: textul citit de cititor, fără spații și caractere nevăzute;
+// - interpreteazaCantitate: ce înseamnă textul din câmpul de cantitate (decizia 153);
+// - creeazaCoada: rândurile netrimise, ținute pe laptop (decizia 162).
+(function (radacina, fabrica) {
+  'use strict';
+  const m = fabrica();
+  if (typeof module === 'object' && module.exports) module.exports = m;
+  else radacina.InventarLogica = m;
+}(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const CANTITATE_CONFIRMARE = 100; // peste: cere confirmare
+  const CANTITATE_MAXIMA = 999;     // peste: refuzată
+  const LUNGIME_COD = 7;            // de la atâtea caractere, textul e un cod, nu o cantitate
+
+  // Spații de orice fel, Enter, Tab, caractere de control și caractere nevăzute
+  // (zero-width, BOM, NBSP). Restul codului rămâne exact cum a venit.
+  const NEVAZUTE = /[\s\u0000-\u001F\u007F-\u009F\u00A0\u00AD\u200B-\u200F\u2028-\u202F\u2060\uFEFF]/g;
+
+  function curataCod(text) {
+    if (text === null || text === undefined) return '';
+    return String(text).replace(NEVAZUTE, '');
+  }
+
+  // Un text din câmpul de cantitate e „cod scanat" dacă are 7+ caractere,
+  // sau are și litere, și cifre (de exemplu un cod intern ca „30X1234").
+  // Un cuvânt scurt fără cifre („abc") e doar o cantitate greșită.
+  function pareCod(t) {
+    if (t.length >= LUNGIME_COD) return true;
+    return /[A-Za-z]/.test(t) && /[0-9]/.test(t) && t.length >= 4;
+  }
+
+  // Întoarce unul din:
+  //   { fel: 'cantitate', valoare: <număr>, confirmare: <true dacă > 100> }
+  //   { fel: 'cod_nou', cod }   — produsul dinainte se trece cu 1, codul nou se caută
+  //   { fel: 'refuz', motiv }
+  function interpreteazaCantitate(text) {
+    const t = curataCod(text);
+    if (t === '') return { fel: 'cantitate', valoare: 1, confirmare: false };
+    if (pareCod(t)) return { fel: 'cod_nou', cod: t };
+    if (!/^[0-9]+([.,][0-9]+)?$/.test(t)) {
+      return { fel: 'refuz', motiv: 'Scrie un număr de bucăți (de exemplu 1, 5, 12).' };
+    }
+    const valoare = Number(t.replace(',', '.'));
+    if (!(valoare > 0)) return { fel: 'refuz', motiv: 'Cantitatea trebuie să fie mai mare decât 0.' };
+    if (valoare > CANTITATE_MAXIMA) {
+      return { fel: 'refuz', motiv: 'Prea mult: cel mult ' + CANTITATE_MAXIMA + ' bucăți la o scanare.' };
+    }
+    return { fel: 'cantitate', valoare: valoare, confirmare: valoare > CANTITATE_CONFIRMARE };
+  }
+
+  // Identificator unic, făcut pe laptop: același rând trimis de două ori se ia o singură dată.
+  function genereazaId() {
+    const c = (typeof crypto !== 'undefined') ? crypto : null;
+    if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+    const b = new Uint8Array(16);
+    if (c && typeof c.getRandomValues === 'function') c.getRandomValues(b);
+    else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+
+  // Coada de netrimise. Fiecare rând are `id`; restul câmpurilor sunt ale paginii.
+  // textSalvat = ce a dat serializeaza() data trecută (din localStorage); stricat → coadă goală.
+  function creeazaCoada(textSalvat) {
+    let randuri = [];
+    if (textSalvat) {
+      try {
+        const v = JSON.parse(textSalvat);
+        if (Array.isArray(v)) randuri = v.filter(r => r && typeof r.id === 'string' && r.id);
+      } catch (e) { randuri = []; }
+    }
+    const gaseste = id => randuri.findIndex(r => r.id === id);
+
+    return {
+      // false dacă rândul nu are id sau e deja în coadă
+      adauga(rand) {
+        if (!rand || typeof rand.id !== 'string' || !rand.id) return false;
+        if (gaseste(rand.id) >= 0) return false;
+        randuri.push(Object.assign({}, rand, { incercari: 0 }));
+        return true;
+      },
+      // trimis cu bine → scos din coadă
+      confirma(id) {
+        const i = gaseste(id);
+        if (i < 0) return false;
+        randuri.splice(i, 1);
+        return true;
+      },
+      // trimiterea a eșuat → rămâne, cu o încercare în plus
+      esuat(id) {
+        const i = gaseste(id);
+        if (i < 0) return false;
+        randuri[i].incercari += 1;
+        return true;
+      },
+      // ce trebuie retrimis, în ordinea scanării (copii, ca pagina să nu strice coada)
+      deTrimis() { return randuri.map(r => Object.assign({}, r)); },
+      numar() { return randuri.length; },
+      serializeaza() { return JSON.stringify(randuri); },
+    };
+  }
+
+  return {
+    CANTITATE_CONFIRMARE, CANTITATE_MAXIMA, LUNGIME_COD,
+    curataCod, interpreteazaCantitate, genereazaId, creeazaCoada,
+  };
+}));

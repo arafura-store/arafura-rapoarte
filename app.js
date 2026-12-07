@@ -51,6 +51,7 @@ const PAGINI = [
   { cod: 'retururi',          titlu: 'Retururi spre depozit' },
   { cod: 'stoc',              titlu: 'Stoc' },
   { cod: 'verificare-stocuri', titlu: 'Magazin vs. depozit' },
+  { cod: 'inventar',          titlu: 'Inventar', doarAdmin: true },
   { cod: 'activitate',        titlu: 'Activitate', doarAdmin: true },
 ];
 
@@ -499,6 +500,7 @@ function marcheazaMeniu(cod) {
 
 async function routeaza() {
   inchideInstructiuni();          // „Înapoi" al browserului cu fereastra de instrucţiuni deschisă
+  opresteInventarTimer();         // pagina Inventar îşi cere singură datele la 10 s; la plecare se opreşte
   const h = location.hash || '#/pe-scurt';
   const fara = h.replace(/^#\//, '');
   const [rutaBruta, qs] = fara.split('?');
@@ -591,6 +593,7 @@ async function routeaza() {
       case 'stoc':             await pagStoc(filtre); break;
       case 'fisa':             await pagFisa(param, filtre); break;
       case 'verificare-stocuri': await pagVerificareStocuri(filtre); break;
+      case 'inventar':         await pagInventar(filtre); break;
       case 'activitate':       await pagActivitate(filtre); break;
       default:                 await pagPeScurt(); break;
     }
@@ -948,6 +951,290 @@ function aplicaSortare(q, filtre, implicit) {
   const dir = filtre.dir  || implicit?.dir || 'desc';
   if (col) return q.order(col, { ascending: dir === 'asc' });
   return q;
+}
+
+// ============================================================================
+// INVENTAR (PLAN.md, INVENTAR simplu, pasul INS-7; deciziile 147, 156, 159–161). Numai admin.
+// Lista sesiunilor (#/inventar) şi sesiunea în mers (#/inventar?s=ID), reîmprospătată la 10 secunde.
+// ============================================================================
+
+let inventarTimer = null;
+function opresteInventarTimer() {
+  if (inventarTimer) { clearInterval(inventarTimer); inventarTimer = null; }
+}
+
+const INV_CATEGORII = [
+  { eticheta: 'Carte (30X)',   categorie: 'Carte',          prefix: '30X' },
+  { eticheta: 'Tot magazinul', categorie: 'Tot magazinul',  prefix: '' },
+];
+
+function numeGestiune(cod) { return GEST_MAP[cod]?.nume || ('gestiunea ' + cod); }
+function invText(s) { return '="' + String(s ?? '').replaceAll('"', '') + '"'; }   // cod scris ca text în Excel
+// text liber (denumire, notă) care ar începe cu = + - @ ar fi citit de Excel ca formulă
+function invSigur(s) { const t = String(s ?? ''); return /^[=+\-@]/.test(t) ? "'" + t : t; }
+let inventarGeneratie = 0;
+
+async function pagInventar(filtre) {
+  const continut = document.getElementById('continut');
+  if (stare.utilizator.rol !== 'admin') {
+    continut.innerHTML = '<div class="mesaj danger">Doar administratorul.</div>';
+    return;
+  }
+  if (filtre.s) return pagInventarSesiune(Number(filtre.s));
+
+  const { data: ses, error } = await stare.client.rpc('ar_inv_sesiuni_admin');
+  if (error) throw error;
+  const azi = new Date();
+  const aziIso = azi.getFullYear() + '-' + String(azi.getMonth() + 1).padStart(2, '0') + '-' + String(azi.getDate()).padStart(2, '0');
+  const adresaNumarare = new URL('inventar/', location.href.split('#')[0]).href;
+
+  continut.innerHTML = `
+    <h2 class="titlu-pagina">Inventar</h2>
+    <p class="mic">Pagina de numărare (pe laptopul din magazin): <a href="${escapeHtml(adresaNumarare)}" target="_blank" rel="noopener">${escapeHtml(adresaNumarare)}</a></p>
+
+    <h3>Sesiune nouă</h3>
+    <form id="inv-nou" class="inv-form">
+      <label>Magazin
+        <select id="inv-mag">${GESTIUNI.map(g => `<option value="${escapeHtml(g.cod)}"${g.cod === '12' ? ' selected' : ''}>${escapeHtml(g.nume)}</option>`).join('')}</select>
+      </label>
+      <label>Ce se numără
+        <select id="inv-cat">${INV_CATEGORII.map((c, i) => `<option value="${i}">${escapeHtml(c.eticheta)}</option>`).join('')}</select>
+      </label>
+      <label>Ziua <input type="date" id="inv-zi" value="${aziIso}" required></label>
+      <label class="inv-bifa"><input type="checkbox" id="inv-proba"> de probă (se poate şterge)</label>
+      <button type="submit">Deschide sesiunea</button>
+      <span id="inv-nou-mesaj" class="mic"></span>
+    </form>
+
+    <h3>Sesiuni</h3>
+    ${(ses || []).length === 0 ? '<p class="mic">Nicio sesiune încă.</p>' : `
+    <div class="tabel-wrap">
+      <table>
+        <thead><tr><th>Nr.</th><th>Magazin</th><th>Ce se numără</th><th>Ziua</th><th>Stare</th>
+          <th>Fişa de referinţă</th><th class="nr">Scanări</th><th>Deschisă la</th></tr></thead>
+        <tbody>${ses.map(s => `
+          <tr class="clickabil" data-s="${Number(s.id)}">
+            <td>${Number(s.id)}</td>
+            <td>${escapeHtml(numeGestiune(s.cod_depozit))}</td>
+            <td>${escapeHtml(s.categorie)}${s.proba ? ' <span class="badge">probă</span>' : ''}</td>
+            <td>${fmtData(s.ziua)}</td>
+            <td><span class="badge ${s.stare === 'deschisa' ? 'ok' : ''}">${s.stare === 'deschisa' ? 'deschisă' : 'închisă'}</span></td>
+            <td class="mic">${s.ref_fisier ? escapeHtml(s.ref_fisier) + ' (' + fmtInt(s.ref_pozitii) + ' poz.)' : 'neîncărcată'}</td>
+            <td class="nr">${fmtInt(s.scanari)}</td>
+            <td class="mic">${fmtDataOra(s.creata_la)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`}`;
+
+  continut.querySelectorAll('tr[data-s]').forEach(tr =>
+    tr.addEventListener('click', () => { location.hash = '#/inventar?s=' + tr.dataset.s; }));
+  document.getElementById('inv-nou').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const c = INV_CATEGORII[Number(document.getElementById('inv-cat').value)] || INV_CATEGORII[0];
+    const msg = document.getElementById('inv-nou-mesaj');
+    msg.textContent = 'Se deschide…';
+    const { data: id, error: e } = await stare.client.rpc('ar_inv_creeaza_sesiune', {
+      p_cod_depozit: document.getElementById('inv-mag').value,
+      p_categorie: c.categorie, p_prefix: c.prefix,
+      p_ziua: document.getElementById('inv-zi').value,
+      p_proba: document.getElementById('inv-proba').checked,
+    });
+    if (e) { msg.textContent = 'Nu s-a deschis: ' + (e.message || e).replace(/^inventar:\s*/, ''); return; }
+    logActivitate('inventar', 'sesiune-noua', { id });
+    location.hash = '#/inventar?s=' + id;
+  });
+}
+
+async function pagInventarSesiune(id) {
+  const continut = document.getElementById('continut');
+  continut.innerHTML = `
+    <h2 class="titlu-pagina">Inventar</h2>
+    <p><a href="#/inventar">← toate sesiunile</a></p>
+    <div id="inv-sesiune"><div class="incarca">Se încarcă…</div></div>`;
+
+  let ultim = null;
+  let armat = null;
+  const generatie = ++inventarGeneratie;     // un răspuns întârziat nu desenează peste altă sesiune
+
+  const deseneaza = async () => {
+    let loc = document.getElementById('inv-sesiune');
+    if (!loc || generatie !== inventarGeneratie) { return; }
+    const { data: d, error } = await stare.client.rpc('ar_inv_stare', { p_sesiune: id });
+    loc = document.getElementById('inv-sesiune');
+    if (!loc || generatie !== inventarGeneratie) return;      // am plecat între timp
+    if (error) {
+      loc.innerHTML = '<div class="mesaj danger">' + escapeHtml((error.message || '').replace(/^inventar:\s*/, '')) + '</div>';
+      return;
+    }
+    ultim = d;
+    const s = d.sesiune;
+    const r = d.randuri || [];
+    const scanate = r.filter(x => x.stare === 'numarat');
+    const nescanate = r.filter(x => x.stare === 'NESCANAT');
+    const bucNum = scanate.reduce((a, x) => a + Number(x.numarat || 0), 0);
+    const cuDif = scanate.filter(x => Number(x.diferenta) !== 0).length;
+    const deschisa = s.stare === 'deschisa';
+    const scrollY = window.scrollY;
+
+    const tabel = (randuri, coloane, gol) => randuri.length === 0 ? `<p class="mic">${gol}</p>` : `
+      <div class="tabel-wrap"><table class="sort-client">
+        <thead><tr>${coloane.map(c => `<th class="sort-sk${c.nr ? ' nr' : ''}" data-sk-type="${c.nr ? 'nr' : 'text'}">${c.t}</th>`).join('')}</tr></thead>
+        <tbody>${randuri.map(x => `<tr>${coloane.map(c => {
+          const v = c.v(x);
+          const sv = c.nr ? Number(v ?? 0) : escapeHtml(v ?? '');
+          const af = c.f ? c.f(v, x) : escapeHtml(v ?? '');
+          return `<td class="${c.nr ? 'nr' : ''}${c.cls ? ' ' + c.cls(x) : ''}" data-sv="${sv}">${af}</td>`;
+        }).join('')}</tr>`).join('')}</tbody>
+      </table></div>`;
+
+    const colProduse = [
+      { t: 'Cod de bare', v: x => x.cod_bare },
+      { t: 'Cod intern', v: x => x.cod_art },
+      { t: 'Denumire', v: x => x.nume_art },
+      { t: 'Familie', v: x => x.familie },
+      { t: 'Furnizor', v: x => x.furnizor },
+      { t: 'Numărat', v: x => x.numarat, nr: true, f: v => fmtNr(v, 3) },
+      { t: 'Stoc scriptic', v: x => x.scriptic, nr: true, f: v => fmtNr(v, 3) },
+      { t: 'Diferenţa', v: x => x.diferenta, nr: true, f: v => (Number(v) > 0 ? '+' : '') + fmtNr(v, 3),
+        cls: x => Number(x.diferenta) < 0 ? 'inv-minus' : (Number(x.diferenta) > 0 ? 'inv-plus' : '') },
+      { t: 'Ultima scanare', v: x => x.ultima_scanare, f: v => fmtDataOra(v) },
+    ];
+
+    loc.innerHTML = `
+      <div class="inv-antet">
+        <div><b>${escapeHtml(numeGestiune(s.cod_depozit))} — ${escapeHtml(s.categorie)}</b> · ziua ${fmtData(s.ziua)}
+          · sesiunea nr. ${Number(s.id)} ${s.proba ? '<span class="badge">probă</span>' : ''}
+          · <span class="badge ${deschisa ? 'ok' : ''}">${deschisa ? 'deschisă' : 'închisă'}</span></div>
+        <div class="mic">Actualizat ${fmtDataOra(d.calculat_la)}${deschisa ? ' · se reîmprospătează singur la 10 secunde' : ''}</div>
+      </div>
+      ${d.orientativ
+        ? `<div class="mesaj warn"><b>ORIENTATIV:</b> fişa de referinţă nu e încărcată; stocul scriptic e cel din balanţa de luni (date la ${fmtData(d.la_zi)}). Diferenţele sunt provizorii.</div>`
+        : `<div class="mesaj">Stocul scriptic: din fişa <b>${escapeHtml(s.ref_fisier)}</b> (${fmtInt(s.ref_pozitii)} poziţii, încărcată ${fmtDataOra(s.ref_incarcat_la)}).</div>`}
+      <div class="inv-cifre">
+        <div><span>Produse numărate</span><b>${fmtInt(scanate.length)}</b></div>
+        <div><span>Bucăţi numărate</span><b>${fmtNr(bucNum, 3)}</b></div>
+        <div><span>Cu diferenţă</span><b>${fmtInt(cuDif)}</b></div>
+        <div><span>Nescanate cu stoc</span><b>${fmtInt(nescanate.length)}</b></div>
+        <div><span>Coduri necunoscute</span><b>${fmtInt((d.necunoscute || []).length)}</b></div>
+      </div>
+      <div class="inv-butoane">
+        <button id="inv-descarca">Descarcă lista (Excel)</button>
+        <button id="inv-descarca-2" class="btn-secundar">Descarcă necunoscute + altă categorie</button>
+        ${deschisa ? '<button id="inv-inchide" class="btn-secundar">Închide sesiunea</button>'
+                   : '<button id="inv-redeschide" class="btn-secundar">Redeschide sesiunea</button>'}
+        ${s.proba ? '<button id="inv-sterge" class="btn-secundar">Şterge proba</button>' : ''}
+        <span id="inv-mesaj" class="mic"></span>
+      </div>
+
+      <h3>Scanate (${fmtInt(scanate.length)})</h3>
+      ${tabel(scanate, colProduse, 'Nimic scanat încă.')}
+      <h3>Nescanate, cu stoc în program (${fmtInt(nescanate.length)})</h3>
+      ${tabel(nescanate, colProduse.slice(0, 8), 'Toate produsele cu stoc au fost scanate.')}
+      <h3>Coduri necunoscute (${fmtInt((d.necunoscute || []).length)})</h3>
+      ${tabel(d.necunoscute || [], [
+        { t: 'Cod citit', v: x => x.cod_citit },
+        { t: 'Bucăţi', v: x => x.cantitate, nr: true, f: v => fmtNr(v, 3) },
+        { t: 'Notă', v: x => x.note },
+        { t: 'Ultima scanare', v: x => x.ultima_scanare, f: v => fmtDataOra(v) }], 'Niciun cod necunoscut.')}
+      <h3>Din altă categorie — nu intră în diferenţe (${fmtInt((d.alta_categorie || []).length)})</h3>
+      ${tabel(d.alta_categorie || [], [
+        { t: 'Cod de bare', v: x => x.cod_bare }, { t: 'Cod intern', v: x => x.cod_art },
+        { t: 'Denumire', v: x => x.nume_art }, { t: 'Familie', v: x => x.familie },
+        { t: 'Bucăţi', v: x => x.cantitate, nr: true, f: v => fmtNr(v, 3) }], 'Nimic.')}
+      ${(d.fara_familie || []).length ? `
+        <h3>În fişă, dar necunoscute la noi — familie necunoscută (${fmtInt(d.fara_familie.length)})</h3>
+        ${tabel(d.fara_familie, [
+          { t: 'Cod de bare', v: x => x.cod_bare }, { t: 'Cod intern', v: x => x.cod_art },
+          { t: 'Denumire', v: x => x.nume_art },
+          { t: 'Numărat', v: x => x.numarat, nr: true, f: v => fmtNr(v, 3) },
+          { t: 'Stoc scriptic', v: x => x.scriptic, nr: true, f: v => fmtNr(v, 3) }], '')}` : ''}`;
+
+    initSortClient(loc);
+    window.scrollTo(0, scrollY);
+
+    const mesaj = t => { const m = document.getElementById('inv-mesaj'); if (m) m.textContent = t; };
+    const cuArmare = (btnId, text, fn) => {
+      const b = document.getElementById(btnId);
+      if (!b) return;
+      if (armat === btnId) { b.textContent = 'Sigur? Apasă din nou'; }
+      b.addEventListener('click', async () => {
+        if (armat !== btnId) {
+          armat = btnId; b.textContent = 'Sigur? Apasă din nou';
+          setTimeout(() => { if (armat === btnId) { armat = null; const bb = document.getElementById(btnId); if (bb) bb.textContent = text; } }, 6000);
+          return;
+        }
+        armat = null;
+        await fn();
+      });
+    };
+    const schimbaStare = async st => {
+      const { error: e } = await stare.client.rpc('ar_inv_seteaza_stare', { p_sesiune: id, p_stare: st });
+      if (e) { mesaj((e.message || '').replace(/^inventar:\s*/, '')); return; }
+      logActivitate('inventar', st === 'inchisa' ? 'inchide' : 'redeschide', { id });
+      await deseneaza();
+      porneste();
+    };
+    cuArmare('inv-inchide', 'Închide sesiunea', () => schimbaStare('inchisa'));
+    cuArmare('inv-redeschide', 'Redeschide sesiunea', () => schimbaStare('deschisa'));
+    cuArmare('inv-sterge', 'Şterge proba', async () => {
+      const { data: t, error: e } = await stare.client.rpc('ar_inv_sterge_proba', { p_sesiune: id });
+      if (e) { mesaj((e.message || '').replace(/^inventar:\s*/, '')); return; }
+      logActivitate('inventar', 'sterge-proba', { id, rezultat: t });
+      opresteInventarTimer();
+      location.hash = '#/inventar';
+    });
+
+    const numeFisier = 'inventar-' + numeGestiune(s.cod_depozit) + '-' + s.categorie + '-' + s.ziua + (d.orientativ ? '-ORIENTATIV' : '');
+    document.getElementById('inv-descarca').addEventListener('click', () => {
+      descarcaCsv(numeFisier, [
+        { titlu: 'Magazin', val: () => numeGestiune(s.cod_depozit) },
+        { titlu: 'Ziua', val: () => fmtData(s.ziua) },
+        { titlu: 'Cod intern', val: x => invText(x.cod_art) },
+        { titlu: 'Cod de bare', val: x => invText(x.cod_bare) },
+        { titlu: 'Denumire', val: x => invSigur(x.nume_art) },
+        { titlu: 'Familie', val: x => invSigur(x.familie) },
+        { titlu: 'Furnizor', val: x => invSigur(x.furnizor) },
+        { titlu: 'Stoc scriptic', val: x => Number(x.scriptic) },
+        { titlu: 'Numarat', val: x => Number(x.numarat) },
+        { titlu: 'Diferenta', val: x => Number(x.diferenta) },
+        { titlu: 'Stare', val: x => x.stare === 'NESCANAT' ? 'NESCANAT' : 'numarat' },
+        { titlu: 'Ultima intrare', val: x => fmtData(x.ultima_intrare) },
+        { titlu: 'Ultima vanzare', val: x => fmtData(x.ultima_vanzare) },
+      ], ultim.randuri || []);
+    });
+    document.getElementById('inv-descarca-2').addEventListener('click', () => {
+      const rows = [
+        ...(ultim.necunoscute || []).map(x => ({ fel: 'cod necunoscut', cod: x.cod_citit, art: '', nume: x.note || '', fam: '', cant: Number(x.cantitate), scr: null })),
+        ...(ultim.alta_categorie || []).map(x => ({ fel: 'alta categorie', cod: x.cod_bare, art: x.cod_art, nume: x.nume_art, fam: x.familie, cant: Number(x.cantitate), scr: null })),
+        ...(ultim.fara_familie || []).map(x => ({ fel: 'in fisa, necunoscut la noi', cod: x.cod_bare, art: x.cod_art, nume: x.nume_art, fam: '', cant: Number(x.numarat), scr: Number(x.scriptic) })),
+      ];
+      descarcaCsv(numeFisier + '-necunoscute', [
+        { titlu: 'Ce e', val: 'fel' },
+        { titlu: 'Cod de bare / cod citit', val: x => invText(x.cod) },
+        { titlu: 'Cod intern', val: x => x.art ? invText(x.art) : '' },
+        { titlu: 'Denumire / nota', val: x => invSigur(x.nume) },
+        { titlu: 'Familie', val: x => invSigur(x.fam) },
+        { titlu: 'Bucati numarate', val: 'cant' },
+        { titlu: 'Stoc scriptic', val: x => x.scr === null ? '' : x.scr },
+        { titlu: 'Diferenta', val: x => x.scr === null ? '' : Math.round((x.cant - x.scr) * 1000) / 1000 },
+      ], rows);
+    });
+  };
+
+  const porneste = () => {
+    opresteInventarTimer();
+    if (ultim && ultim.sesiune && ultim.sesiune.stare === 'deschisa') {
+      inventarTimer = setInterval(() => {
+        if (!document.getElementById('inv-sesiune') || document.hidden) return;
+        if (armat) return;                         // nu redesenăm cât aşteaptă al doilea click
+        deseneaza();
+      }, 10000);
+    }
+  };
+
+  await deseneaza();
+  porneste();
 }
 
 // ============================================================================

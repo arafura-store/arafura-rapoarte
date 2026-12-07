@@ -758,3 +758,25 @@ html.ajutor-deschis { overflow: hidden; }
   .ajutor-panou { max-height: 94vh; }
   .btn-ajutor { display: inline-block; margin: 6px 0 0; }
 }
+
+/* ======== INVENTAR (pagina admin, PLAN.md INS-7) ======== */
+.inv-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; padding: 12px;
+            background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+.inv-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-dim); }
+.inv-form label.inv-bifa { flex-direction: row; align-items: center; color: var(--text); }
+.inv-form select, .inv-form input[type="date"] { font: inherit; padding: 5px 8px; border: 1px solid var(--border);
+            border-radius: 6px; background: var(--card); color: var(--text); }
+.inv-form button, .inv-butoane button { font: inherit; padding: 6px 14px; border-radius: 6px; cursor: pointer;
+            border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+.inv-butoane button.btn-secundar { background: transparent; color: var(--text); border-color: var(--border); }
+.inv-butoane { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.inv-antet { margin-bottom: 10px; }
+.inv-cifre { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.inv-cifre div { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+            padding: 8px 14px; display: flex; flex-direction: column; min-width: 140px; }
+.inv-cifre span { font-size: 12px; color: var(--text-dim); }
+.inv-cifre b { font-size: 20px; }
+.mesaj.warn { color: var(--warn); text-align: left; padding: 12px 16px; }
+#inv-sesiune .mesaj { text-align: left; padding: 12px 16px; margin: 8px 0; }
+td.inv-minus { color: var(--danger); font-weight: 600; }
+td.inv-plus  { color: var(--warn); font-weight: 600; }

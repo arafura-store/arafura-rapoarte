@@ -242,6 +242,34 @@ window.ARAFURA_INSTRUCTIUNI = {
           <dt>De ce văd atât de puţine săptămâni?</dt><dd>Fişa arată ultimele 20 de rânduri, iar fiecare gestiune are rândul ei pentru fiecare săptămână: un produs vândut în 6 magazine acoperă doar 3–4 săptămâni.</dd>
         </dl>`,
     },
+    'inventar': {
+      laCe: `
+        <p>Aici deschizi o numărare (sesiune), vezi în timp ce se numără ce s-a scanat şi la sfârşit descarci lista de diferenţe pentru reglare. Numărătorul lucrează pe pagina de numărare (adresa e scrisă sus), cu contul lui de numărare; el nu vede stocul.</p>
+        <ol>
+          <li><strong>Cu o zi înainte:</strong> anunţi magazinul şi blochezi vânzarea pe categoria care se numără.</li>
+          <li><strong>În ziua numărării:</strong> „Sesiune nouă" — magazinul, ce se numără, ziua. „De probă" = o poţi şterge după.</li>
+          <li>Balanţa magazinului (din backoffice, până ieri) se încarcă în sesiune; până atunci stocul scriptic e „ORIENTATIV".</li>
+          <li>Numărătorul scanează; tu vezi aici, la fiecare 10 secunde, ce a numărat.</li>
+          <li>La sfârşit: „Închide sesiunea", apoi „Descarcă lista".</li>
+        </ol>`,
+      cifre: `
+        <dl>
+          <dt>Numărat</dt><dd>toate bucăţile scanate pentru produs (scanările se adună; corecţiile înlocuiesc totalul).</dd>
+          <dt>Stoc scriptic</dt><dd>stocul din program: din balanţa încărcată pentru sesiune sau, până atunci, din balanţa de luni (ORIENTATIV).</dd>
+          <dt>Diferenţa</dt><dd>numărat minus scriptic. Minus (roşu) = lipsă; plus = mai mult pe raft decât în program.</dd>
+          <dt>Nescanate, cu stoc în program</dt><dd>produse din categoria numărată care au stoc în program, dar nu au fost scanate. Pot fi lipsă de pe raft sau uitate la numărare — se verifică înainte de reglare.</dd>
+          <dt>Coduri necunoscute</dt><dd>coduri scanate care nu există la noi; numărătorul a putut lăsa două vorbe (titlu, preţ).</dd>
+          <dt>Din altă categorie</dt><dd>produse scanate care nu sunt din categoria numărată; nu intră în diferenţe.</dd>
+        </dl>`,
+      filtre: `
+        <p>„Descarcă lista" dă fişierul pentru Excel cu toate produsele din categorie (numărate şi NESCANATE), cu diferenţa. Codurile se păstrează ca text (ISBN întreg). Al doilea buton dă codurile necunoscute şi produsele din altă categorie. Dacă fişierul are „ORIENTATIV" în nume, balanţa zilei nu fusese încărcată.</p>`,
+      atentie: `
+        <ul>
+          <li>Banda galbenă „ORIENTATIV": nu trimite lista la reglare până nu e încărcată balanţa zilei.</li>
+          <li>Multe NESCANATE: întreabă numărătorul dacă a terminat toate rafturile (vitrină, magazie) înainte să închizi.</li>
+          <li>O sesiune închisă din greşeală se redeschide; numărătorul poate continua.</li>
+        </ul>`,
+    },
     'verificare-stocuri': {
       laCe: `
         <p>O dată pe lună, după ce luna s-a închis, pagina compară documentele din fişa fiecărui magazin cu cele din fişa de la birou (backoffice) şi îţi arată:</p>

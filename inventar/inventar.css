@@ -1,0 +1,63 @@
+/* ARAFURA — pagina de numărare. Litere mari, un singur ecran. */
+:root {
+  --bg: #f6f7f9; --card: #fff; --text: #1b1f23; --dim: #6b7280; --border: #d1d5db;
+  --accent: #0b6b3a; --rosu: #b91c1c; --portocaliu: #c2410c; --galben: #a16207; --verde: #15803d;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 18px; }
+[hidden] { display: none !important; }
+h1 { font-size: 1.6rem; margin: 0 0 1rem; }
+h2 { font-size: 1.2rem; margin: 0; }
+.ecran { max-width: 980px; margin: 0 auto; padding: 1rem; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; margin: 1rem 0; }
+#ecran-intrare .card, #ecran-sesiuni .card { max-width: 480px; margin: 4rem auto; }
+label { display: block; margin: .75rem 0; font-weight: 600; }
+input { font: inherit; }
+label input { display: block; width: 100%; margin-top: .3rem; padding: .6rem; border: 1px solid var(--border); border-radius: 6px; }
+button { font: inherit; padding: .6rem 1.1rem; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+button.secundar { background: #fff; color: var(--text); border-color: var(--border); }
+button:focus-visible, input:focus { outline: 3px solid #93c5fd; outline-offset: 1px; }
+.rand-butoane { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 1rem; }
+.mic { color: var(--dim); font-size: .9rem; }
+.eroare { color: var(--rosu); font-weight: 600; min-height: 1.2em; }
+.buton-sesiune { display: block; width: 100%; text-align: left; margin: .5rem 0; padding: .9rem 1rem; font-size: 1.1rem; }
+
+.bara { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+        border-bottom: 2px solid var(--accent); padding-bottom: .6rem; }
+.bara-titlu { font-size: 1.4rem; font-weight: 700; }
+.bara-dreapta { display: flex; gap: .5rem; align-items: center; }
+.netrimise { background: var(--rosu); color: #fff; font-weight: 700; padding: .3rem .7rem; border-radius: 6px; }
+
+.banda { margin: 1rem 0 0; padding: .8rem 1rem; border-radius: 8px; font-size: 1.25rem; font-weight: 700; color: #fff; }
+.banda.verde { background: var(--verde); }
+.banda.rosu { background: var(--rosu); }
+.banda.portocaliu { background: var(--portocaliu); }
+.banda.galben { background: var(--galben); }
+.banda.gri { background: #4b5563; }
+
+.eticheta-mare { display: block; margin: 1rem 0 .3rem; font-size: 1.1rem; }
+.eticheta { margin: .8rem 0 .3rem; }
+.camp-mare { width: 100%; font-size: 2rem; padding: .5rem .75rem; border: 2px solid var(--border); border-radius: 8px; font-family: var(--mono); }
+.camp { width: 100%; padding: .5rem; border: 1px solid var(--border); border-radius: 6px; }
+
+.produs { border-width: 3px; border-color: var(--accent); }
+.produs.produs-rosu { border-color: var(--rosu); }
+.produs.produs-portocaliu { border-color: var(--portocaliu); }
+.produs-nume { font-size: 1.6rem; font-weight: 700; margin-bottom: .5rem; }
+.produs-date th { text-align: left; color: var(--dim); font-weight: 500; padding: .15rem 1.5rem .15rem 0; }
+.produs-date td { font-family: var(--mono); font-size: 1.15rem; }
+.produs-numarat { font-size: 1.4rem; font-weight: 700; margin: .75rem 0; color: var(--galben); }
+
+.rand-titlu { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
+table.ultimele { width: 100%; border-collapse: collapse; font-size: .95rem; }
+table.ultimele th, table.ultimele td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--border); }
+table.ultimele td:nth-child(2) { font-family: var(--mono); }
+table.ultimele td:nth-child(4) { text-align: right; font-weight: 700; }
+table.ultimele tr.netrimis td { color: var(--rosu); }
+
+.fereastra { max-width: 720px; border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem 1.5rem; }
+.fereastra li { margin: .45rem 0; line-height: 1.4; }
+.avertizari { margin: .5rem 0 0; padding: .5rem 1rem; border: 2px solid var(--rosu); border-radius: 8px; background: #fef2f2; color: var(--rosu); font-weight: 600; max-height: 9rem; overflow: auto; }
+.avertizari p { margin: .2rem 0; }
