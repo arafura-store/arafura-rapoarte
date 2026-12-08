@@ -56,6 +56,8 @@ table.ultimele th, table.ultimele td { text-align: left; padding: .35rem .5rem; 
 table.ultimele td:nth-child(2) { font-family: var(--mono); }
 table.ultimele td:nth-child(4) { text-align: right; font-weight: 700; }
 table.ultimele tr.netrimis td { color: var(--rosu); }
+.ultimele-cutie { max-height: 60vh; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; }
+table.ultimele thead th { position: sticky; top: 0; background: var(--card); }
 
 .fereastra { max-width: 720px; border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem 1.5rem; }
 .fereastra li { margin: .45rem 0; line-height: 1.4; }

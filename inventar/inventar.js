@@ -560,7 +560,9 @@
       randuri.push({ ora: r.primit_la, cod: r.cod_citit, nume: r.nume_art || (r.cod_art ? r.cod_art : '—'),
                      cant: r.cantitate, fel: r.fel, nota: r.nota, netrimis: false });
     }
-    for (const r of randuri.slice(0, 20)) {
+    const titlu = $('titlu-ultimele');
+    if (titlu) titlu.textContent = 'Scanările mele (' + randuri.length + (randuri.length >= 1000 ? '+' : '') + ')';
+    for (const r of randuri.slice(0, 1000)) {
       const tr = document.createElement('tr');
       if (r.netrimis) tr.className = 'netrimis';
       const fel = r.netrimis ? 'netrimisă' : ({ scan: '', corectie: 'corecție (total nou)', necunoscut: 'necunoscut',
