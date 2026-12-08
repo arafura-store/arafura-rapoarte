@@ -1281,8 +1281,9 @@ async function pagInventarSesiune(id) {
         { titlu: 'Numarat', val: x => Number(x.numarat) },
         { titlu: 'Diferenta', val: x => Number(x.diferenta) },
         { titlu: 'Stare', val: x => x.stare === 'NESCANAT' ? 'NESCANAT' : 'numarat' },
-        { titlu: 'Ultima intrare', val: x => fmtData(x.ultima_intrare) },
-        { titlu: 'Ultima vanzare', val: x => fmtData(x.ultima_vanzare) },
+        // istoricul mișcărilor începe la 01.04.2024: gol = nicio mișcare de atunci (marfă veche), nu o lipsă din program
+        { titlu: 'Ultima intrare', val: x => x.ultima_intrare ? fmtData(x.ultima_intrare) : 'fara intrare din 04.2024' },
+        { titlu: 'Ultima vanzare', val: x => x.ultima_vanzare ? fmtData(x.ultima_vanzare) : 'fara vanzare din 04.2024' },
       ], ultim.randuri || []);
     });
     document.getElementById('inv-descarca-2').addEventListener('click', () => {
