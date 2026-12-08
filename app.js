@@ -984,6 +984,30 @@ function incarcaInventarTeam() {
     document.head.appendChild(sc);
   });
 }
+// Balanța de referință din pagină (INB-7, decizia 183): inventar-balanta.js se încarcă abia la primul click.
+function incarcaInventarBalanta() {
+  if (window.InventarBalanta) return Promise.resolve(window.InventarBalanta);
+  return new Promise((ok, nu) => {
+    const sc = document.createElement('script');
+    sc.src = 'inventar/inventar-balanta.js';
+    sc.onload = () => window.InventarBalanta ? ok(window.InventarBalanta) : nu(new Error('inventar-balanta.js nu s-a încărcat'));
+    sc.onerror = () => { sc.remove(); nu(new Error('nu pot încărca inventar-balanta.js (internet?)')); };
+    document.head.appendChild(sc);
+  });
+}
+// Refuzurile bazei la încărcarea balanței, spuse limpede (INB-7).
+function invMesajBalanta(err) {
+  const m = String((err && err.message) || err || '');
+  const t = m.replace(/^(inventar|ar_inv_incarca_referinta):\s*/, '');
+  if (err && err.code === '57014') return 'baza n-a terminat la timp; nu s-a încărcat nimic. Încearcă din nou peste un minut.';
+  if (/numai adminul/.test(t)) return 'numai un administrator poate încărca balanța. Ieși din cont și intră din nou.';
+  if (/e inchisa/.test(t)) return 'sesiunea e închisă — întâi apasă „Redeschide sesiunea”.';
+  if (/are deja balanta/.test(t)) return 'între timp s-a încărcat deja o balanță pe sesiunea asta. Alege din nou fișierul, cu „Înlocuiește balanța”.';
+  if (/fara cod de articol sau cu stoc necitit|fara cod_art sau fara stoc/.test(t)) return 'fișierul are rânduri fără cod de articol sau cu stocul necitit (o celulă cu eroare în „Stoc Final”). Scoate din nou balanța din backoffice.';
+  if (/coduri de articol repetate|duplicate key/.test(t)) return 'fișierul are același cod de articol de mai multe ori. Scoate din nou balanța din backoffice.';
+  if (/prea mare|prea multe randuri|randuri - balanta unui magazin/.test(t)) return 'balanța e prea mare pentru o singură gestiune — e fișierul potrivit?';
+  return t || 'eroare necunoscută';
+}
 function descarcaFisier(nume, blob) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -1075,6 +1099,11 @@ async function pagInventarSesiune(id) {
   let armat = null;
   let mesajTeam = null;        // mesajul de control al fișierului TEAM; rămâne peste reîmprospătare
   let teamInCurs = false;
+  // Încărcarea balanței din pagină (decizia 188): liber → citeste → rezumat → trimite → gata / refuz.
+  // Cât e în citeste / rezumat / trimite pagina NU se redesenează la 10 secunde.
+  let balanta = { faza: 'liber' };
+  let balantaPas = 0;          // un fișier ales din nou sau „Renunță” opresc citirea începută
+  const balantaLucreaza = () => ['citeste', 'rezumat', 'trimite'].includes(balanta.faza);
   const generatie = ++inventarGeneratie;     // un răspuns întârziat nu desenează peste altă sesiune
 
   const deseneaza = async () => {
@@ -1146,8 +1175,11 @@ async function pagInventarSesiune(id) {
         <div class="mic">Actualizat ${fmtDataOra(d.calculat_la)}${deschisa ? ' · se reîmprospătează singur la 10 secunde' : ''}</div>
       </div>
       ${d.orientativ
-        ? `<div class="mesaj warn"><b>ORIENTATIV:</b> fişa de referinţă nu e încărcată; stocul scriptic e cel din balanţa de luni (date la ${fmtData(d.la_zi)}). Diferenţele sunt provizorii.</div>`
-        : `<div class="mesaj">Stocul scriptic: din fişa <b>${escapeHtml(s.ref_fisier)}</b> (${fmtInt(s.ref_pozitii)} poziţii, încărcată ${fmtDataOra(s.ref_incarcat_la)}).</div>`}
+        ? `<div class="mesaj warn"><b>ORIENTATIV:</b> fişa de referinţă nu e încărcată; stocul scriptic e cel din balanţa de luni (date la ${fmtData(d.la_zi)}). Diferenţele sunt provizorii.
+             ${deschisa ? '<div class="inv-balanta-btn"><button id="inv-balanta-alege">Încarcă balanța</button></div>' : ''}</div>`
+        : `<div class="mesaj">Stocul scriptic: din fişa <b>${escapeHtml(s.ref_fisier)}</b> (${fmtInt(s.ref_pozitii)} poziţii, încărcată ${fmtDataOra(s.ref_incarcat_la)}).
+             ${deschisa ? '<button id="inv-balanta-alege" class="btn-secundar btn-inv-mic">Înlocuiește balanța</button>' : ''}</div>`}
+      <div id="inv-balanta"></div>
       <div class="inv-cifre">
         <div><span>Produse numărate</span><b>${fmtInt(scanate.length)}</b></div>
         <div><span>Bucăţi numărate</span><b>${fmtNr(bucNum, 3)}</b></div>
@@ -1271,6 +1303,159 @@ async function pagInventarSesiune(id) {
       ], rows);
     });
 
+    // Balanța de referință încărcată din pagină (INB-7; deciziile 185, 187, 188).
+    const arataBalanta = () => {
+      const el = document.getElementById('inv-balanta');
+      if (!el) return;
+      const b = balanta;
+      const alegeBtn = document.getElementById('inv-balanta-alege');
+      if (alegeBtn) alegeBtn.disabled = b.faza === 'citeste' || b.faza === 'trimite';
+      if (b.faza === 'liber') { el.innerHTML = ''; return; }
+      if (b.faza === 'citeste') {
+        el.innerHTML = `<div class="mesaj inv-balanta">${escapeHtml(b.text || 'Citesc fișierul…')}</div>`;
+        return;
+      }
+      if (b.faza === 'refuz') {
+        el.innerHTML = `<div class="mesaj danger inv-balanta"><b>Fișierul NU se încarcă:</b> ${escapeHtml(b.text)}
+          <div class="mic">Fișierul trebuie să fie balanța din backoffice, în forma de luni, de la 1 ale lunii până ieri, cu numele AAAA-LL-ZZ-FIRMA.xlsx (data de ieri). Dacă numele are „(1)” la sfârșit, redenumește fișierul.</div>
+          <div class="inv-butoane"><button id="inv-balanta-inchide" class="btn-secundar">Închide mesajul</button></div></div>`;
+      } else if (b.faza === 'gata') {
+        el.innerHTML = `<div class="mesaj inv-balanta inv-balanta-ok">${escapeHtml(b.text)}
+          <div class="inv-butoane"><button id="inv-balanta-inchide" class="btn-secundar">Închide mesajul</button></div></div>`;
+      } else if (b.faza === 'retea') {
+        el.innerHTML = `<div class="mesaj danger inv-balanta">${escapeHtml(b.text)}
+          <div class="inv-butoane"><button id="inv-balanta-inchide" class="btn-secundar">Închide mesajul</button></div></div>`;
+      } else {                                   // rezumat / trimite
+        const r = b.rez, c = r.control || {}, n = v => fmtInt(Number(v || 0));
+        const alte = Object.keys(c.alte_gestiuni_ignorate || {}).length;
+        el.innerHTML = `<div class="mesaj inv-balanta">
+          ${b.avertRetea && b.faza === 'rezumat' ? `<div class="inv-balanta-atentie"><b>${escapeHtml(b.avertRetea)}</b></div>` : ''}
+          <div><b>Rezumatul balanței — verifică înainte de „Confirmă”:</b></div>
+          <div>Fișier <b>${escapeHtml(r.fisier)}</b> · perioada ${fmtData(r.de)} – ${fmtData(r.la)} · gestiunea ${escapeHtml(r.codDepozit)} (${escapeHtml(numeGestiune(r.codDepozit))}) · numărarea din ${fmtData(r.ziua)}</div>
+          <div>În fișier: ${n(c.randuri_fisier)} rânduri; ale altor gestiuni (ignorate): ${n(c.randuri_ignorate)} din ${n(c.gestiuni_ignorate || alte)} gestiuni; fără cod de articol: ${n(c.fara_cod_articol)}</div>
+          <div>Ale magazinului: ${n(c.randuri_magazin)} rânduri; produse: <b>${n(c.articole)}</b> (pe mai multe rânduri: ${n(c.pe_mai_multe_randuri)})</div>
+          <div>Bucăți: <b>${fmtNr(c.bucati, 3)}</b>; cu stoc zero: ${n(c.stoc_zero)}; negative: ${n(c.negative)}; fără cod de bare: ${n(c.fara_cod_bare)}; stoc necitit (socotit 0): ${Number(c.stoc_necitit) > 0 ? '<b>' + n(c.stoc_necitit) + '</b>' : '0'}</div>
+          ${(r.atentionari || []).map(a => `<div class="inv-balanta-atentie">ATENȚIE: ${escapeHtml(a)}</div>`).join('')}
+          ${b.inlocuieste ? `<div class="inv-balanta-atentie"><b>ÎNLOCUIEȘTE balanța de acum: ${escapeHtml(b.vechi.fisier || '?')} (${n(b.vechi.pozitii)} poziții, încărcată la ${fmtDataOra(b.vechi.la)}). Scanările făcute rămân.</b></div>` : ''}
+          <div class="inv-butoane">
+            <button id="inv-balanta-confirma"${b.faza === 'trimite' ? ' disabled' : ''}>${b.faza === 'trimite' ? 'Se încarcă…' : 'Confirmă — încarcă balanța'}</button>
+            <button id="inv-balanta-renunta" class="btn-secundar"${b.faza === 'trimite' ? ' disabled' : ''}>Renunță</button>
+          </div></div>`;
+      }
+      const inchide = document.getElementById('inv-balanta-inchide');
+      if (inchide) inchide.addEventListener('click', () => { balanta = { faza: 'liber' }; arataBalanta(); });
+      const renunta = document.getElementById('inv-balanta-renunta');
+      if (renunta) renunta.addEventListener('click', () => {
+        if (balanta.faza !== 'rezumat') return;
+        balantaPas++; balanta = { faza: 'liber' }; arataBalanta();       // rândurile citite se aruncă
+      });
+      const confirma = document.getElementById('inv-balanta-confirma');
+      if (confirma) confirma.addEventListener('click', trimiteBalanta);
+    };
+
+    const citesteFisierBalanta = async (fisier) => {
+      const pas = ++balantaPas;
+      const inca = () => pas === balantaPas && generatie === inventarGeneratie;
+      const refuz = t => { if (!inca()) return; balanta = { faza: 'refuz', text: t }; arataBalanta(); };
+      balanta = { faza: 'citeste', text: 'Verific sesiunea și numele fișierului…' };
+      arataBalanta();
+      try {
+        // starea proaspătă a sesiunii (gestiunea, ziua, are deja balanță?)
+        const { data: st, error: e } = await stare.client.rpc('ar_inv_stare', { p_sesiune: id });
+        if (!inca()) return;
+        if (e) return refuz(invMesajBalanta(e));
+        if (!st || !st.sesiune) return refuz('nu găsesc sesiunea — reîncarcă pagina și încearcă din nou.');
+        const ses = st.sesiune;
+        if (ses.stare !== 'deschisa') return refuz('sesiunea e închisă — întâi apasă „Redeschide sesiunea”.');
+        const B = await incarcaInventarBalanta();
+        if (!inca()) return;
+        try { B.verificaNumele(fisier.name, String(ses.cod_depozit)); }       // refuz pe loc, fără citire
+        catch (x) { return refuz(x && x.message ? x.message : String(x)); }
+        balanta = { faza: 'citeste', text: 'Citesc fișierul… (poate dura până la un minut)' };
+        arataBalanta();
+        if (fisier.size > 50 * 1024 * 1024) return refuz('fișierul e prea mare (peste 50 MB) pentru o balanță.');
+        const octeti = new Uint8Array(await fisier.arrayBuffer());
+        if (!inca()) return;
+        const rez = await B.citesteBalanta(octeti, fisier.name, { cod_depozit: ses.cod_depozit, ziua: ses.ziua }, {
+          laProgres: nr => {
+            if (!inca()) return;
+            const el = document.querySelector('#inv-balanta .inv-balanta');
+            if (el) el.textContent = 'Citesc fișierul… ' + fmtInt(nr) + ' rânduri (poate dura până la un minut)';
+          },
+        });
+        if (!inca()) return;
+        if ((rez.randuri || []).some(r => !Number.isFinite(Number(r.stoc))))
+          return refuz('o celulă cu eroare în coloana «Stoc Final» (de ex. #N/A) — repar-o în Excel sau scoate din nou balanța.');
+        let amprenta = null;                                   // decizia 187: SHA-256, nu MD5
+        try {
+          if (window.crypto && crypto.subtle) {
+            const h = new Uint8Array(await crypto.subtle.digest('SHA-256', octeti));
+            amprenta = 'sha256:' + Array.from(h, x => x.toString(16).padStart(2, '0')).join('');
+          }
+        } catch (x) { amprenta = null; }
+        if (!inca()) return;
+        balanta = {
+          faza: 'rezumat', rez, amprenta,
+          inlocuieste: !!ses.ref_incarcat_la,
+          vechi: { fisier: ses.ref_fisier, pozitii: ses.ref_pozitii, la: ses.ref_incarcat_la },
+        };
+        arataBalanta();
+      } catch (x) {
+        if (x && x.name === 'Refuz') refuz(x.message);
+        else refuz('nu pot citi fișierul — închide-l în Excel (dacă e deschis) și încearcă din nou. Dacă tot nu merge, cere fișierul din nou din backoffice.');
+      }
+    };
+
+    const trimiteBalanta = async () => {
+      if (balanta.faza !== 'rezumat') return;                  // două click-uri repezi = un singur apel
+      const b = balanta;
+      balanta = Object.assign({}, b, { faza: 'trimite' });
+      arataBalanta();
+      const pas = balantaPas;
+      const control = Object.assign({}, b.rez.control, { atentionari: b.rez.atentionari || [] });
+      let rasp;
+      try {
+        rasp = await stare.client.rpc('ar_inv_incarca_balanta', {
+          p_sesiune: id, p_fisier: b.rez.fisier, p_amprenta: b.amprenta, p_la: b.rez.la,
+          p_randuri: b.rez.randuri, p_control: control, p_inlocuieste: !!b.inlocuieste,
+        });
+      } catch (x) {
+        rasp = { error: { message: String(x && x.message || x), retea: true } };
+      }
+      if (pas !== balantaPas || generatie !== inventarGeneratie) return;
+      const e = rasp.error;
+      if (e) {
+        const retea = e.retea || (!e.code && /fetch|network|abort|timeout|load failed/i.test(e.message || '')) || !e.code;
+        const definitiv = e.code === 'P0001' || e.code === '57014' || /^(inventar|ar_inv_incarca_referinta):/.test(e.message || '');
+        if (retea && !definitiv) {
+          // decizia 188 / AT-8: rezumatul rămâne; „Confirmă” din nou e sigur (dacă se încărcase, serverul refuză cu „are deja balanța”)
+          balanta = Object.assign({}, b, { faza: 'rezumat', avertRetea: 'Nu am primit răspuns de la bază. Verifică internetul și apasă din nou „Confirmă”. Dacă între timp s-a încărcat, vei vedea mesajul „sesiunea are deja balanța” — atunci e în regulă.' });
+        } else {
+          balanta = { faza: 'refuz', text: invMesajBalanta(e) };
+        }
+        await deseneaza();
+        return;
+      }
+      const x = rasp.data || {};
+      const m = /(\d+) pozitii, (\d+) in categorie, (\d+) fara familie/.exec(x.mesaj || '');
+      const text = m
+        ? 'Balanța s-a încărcat: ' + fmtInt(Number(m[1])) + ' poziții, ' + fmtInt(Number(m[2])) + ' în categorie, ' + fmtInt(Number(m[3])) + ' produse noi.'
+        : 'Balanța s-a încărcat: ' + fmtInt(Number(x.pozitii || 0)) + ' poziții.';
+      balanta = { faza: 'gata', text: text + (x.inlocuit ? ' (a înlocuit balanța de dinainte; scanările au rămas)' : '') };
+      logActivitate('inventar', 'incarca-balanta', { id, fisier: b.rez.fisier, pozitii: x.pozitii, inlocuit: !!x.inlocuit });
+      await deseneaza();
+    };
+
+    const alege = document.getElementById('inv-balanta-alege');
+    if (alege) alege.addEventListener('click', () => {
+      if (balanta.faza === 'citeste' || balanta.faza === 'trimite') return;
+      const inp = document.createElement('input');             // câmpul de fișier stă în afara blocului redesenat
+      inp.type = 'file'; inp.accept = '.xlsx';
+      inp.addEventListener('change', () => { if (inp.files && inp.files[0]) citesteFisierBalanta(inp.files[0]); });
+      inp.click();
+    });
+    arataBalanta();
+
     // Fişierul pentru programul TEAM (deciziile 164–172).
     const arataTeam = () => {
       const el = document.getElementById('inv-mesaj-team');
@@ -1340,6 +1525,7 @@ async function pagInventarSesiune(id) {
       inventarTimer = setInterval(() => {
         if (!document.getElementById('inv-sesiune') || document.hidden) return;
         if (armat) return;                         // nu redesenăm cât aşteaptă al doilea click
+        if (balantaLucreaza()) return;             // nici cât se citeşte / se arată / se trimite balanţa (decizia 188)
         deseneaza();
       }, 10000);
     }

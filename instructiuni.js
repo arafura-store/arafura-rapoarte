@@ -250,7 +250,7 @@ window.ARAFURA_INSTRUCTIUNI = {
           <li><strong>Cu o săptămână înainte:</strong> se hotărăsc magazinul şi categoria.</li>
           <li><strong>Din lunea săptămânii inventarului</strong> nu se mai trimite NIMIC la magazin (nicio marfă, nicio categorie) până după importul în TEAM. Setul săptămânal se pune luni, ca de obicei.</li>
           <li><strong>Cu o zi înainte:</strong> se anunţă magazinul.</li>
-          <li><strong>În ziua numărării:</strong> nu se vinde din categoria numărată până la sfârşitul numărării. Dimineaţa se scoate din backoffice balanţa pe TOATĂ firma, de la 1 ale lunii până ieri, cu numele <code>AAAA-LL-ZZ-FIRMA.xlsx</code> (data de ieri). „Sesiune nouă" — magazinul, ce se numără, ziua — FĂRĂ bifa „de probă". Balanţa se încarcă în sesiune (până atunci stocul e „ORIENTATIV"). Numărătorul scanează; tu vezi aici, la fiecare 10 secunde, ce a numărat.</li>
+          <li><strong>În ziua numărării:</strong> nu se vinde din categoria numărată până la sfârşitul numărării. Dimineaţa se scoate din backoffice balanţa pe TOATĂ firma, de la 1 ale lunii până ieri, cu numele <code>AAAA-LL-ZZ-FIRMA.xlsx</code> (data de ieri). „Sesiune nouă" — magazinul, ce se numără, ziua — FĂRĂ bifa „de probă". Balanţa se încarcă de aici, cu butonul „Încarcă balanţa": alegi fişierul, citeşti rezumatul, apeşi „Confirmă" (până atunci stocul e „ORIENTATIV"). Numărătorul scanează; tu vezi aici, la fiecare 10 secunde, ce a numărat.</li>
           <li><strong>La sfârşit:</strong> „Închide sesiunea", apoi „Descarcă pentru TEAM". Fişierul se salvează pe calculatorul celui care lucrează în TEAM şi se importă de mână. Abia apoi se reia trimiterea de marfă la magazin.</li>
         </ol>`,
       cifre: `
@@ -274,6 +274,8 @@ window.ARAFURA_INSTRUCTIUNI = {
           <li>O sesiune închisă din greşeală se redeschide; numărătorul poate continua.</li>
           <li>Nu importa în TEAM un fişier cu „-PROVIZORIU" sau „-PROBA" în nume.</li>
           <li>„Produse noi NESCANATE" mai mare ca 0: verifică-le la raft înainte de import.</li>
+          <li>Citeşte rezumatul înainte de „Confirmă": magazinul, perioada (până ieri) şi numărul de produse.</li>
+          <li>„Înlocuieşte balanţa" schimbă stocul scriptic al sesiunii; scanările rămân.</li>
         </ul>`,
     },
     'verificare-stocuri': {

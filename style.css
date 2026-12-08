@@ -766,9 +766,9 @@ html.ajutor-deschis { overflow: hidden; }
 .inv-form label.inv-bifa { flex-direction: row; align-items: center; color: var(--text); }
 .inv-form select, .inv-form input[type="date"] { font: inherit; padding: 5px 8px; border: 1px solid var(--border);
             border-radius: 6px; background: var(--card); color: var(--text); }
-.inv-form button, .inv-butoane button { font: inherit; padding: 6px 14px; border-radius: 6px; cursor: pointer;
+.inv-form button, .inv-butoane button, #inv-balanta-alege { font: inherit; padding: 6px 14px; border-radius: 6px; cursor: pointer;
             border: 1px solid var(--accent); background: var(--accent); color: #fff; }
-.inv-butoane button.btn-secundar { background: transparent; color: var(--text); border-color: var(--border); }
+.inv-butoane button.btn-secundar, #inv-balanta-alege.btn-secundar { background: transparent; color: var(--text); border-color: var(--border); }
 .inv-butoane { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
 .inv-antet { margin-bottom: 10px; }
 .inv-cifre { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
@@ -781,3 +781,9 @@ html.ajutor-deschis { overflow: hidden; }
 td.inv-minus { color: var(--danger); font-weight: 600; }
 td.inv-plus  { color: var(--warn); font-weight: 600; }
 .mesaj.inv-team { white-space: pre-line; }
+.inv-balanta div { margin: 4px 0; }
+.inv-balanta-ok { color: var(--ok); }
+.inv-balanta-atentie { color: var(--danger); }
+.inv-balanta-btn { margin-top: 8px; }
+#inv-balanta-alege.btn-inv-mic { padding: 2px 10px; font-size: 13px; margin-left: 8px; }
+#inv-sesiune button:disabled { opacity: .5; cursor: default; }
