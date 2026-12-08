@@ -114,7 +114,7 @@
 <dialog id="fereastra-ajutor" class="fereastra">
   <h2>Cum se numără</h2>
   <ol>
-    <li>Din lunea săptămânii inventarului magazinul nu mai primește marfă. Cu o zi înainte magazinul e anunțat. În ziua numărării <b>nu se vinde</b> din categoria numărată și nu se fac recepții, transferuri sau retururi până termină numărarea.</li>
+    <li>Până în ziua dinaintea numărării magazinul recepționează tot ce a primit. În ziua numărării <b>nu se vinde</b> din categoria numărată și nu se fac recepții, transferuri sau retururi până termină numărarea. <b>Cutiile care sosesc în ziua numărării rămân închise, deoparte, și NU se scanează.</b></li>
     <li>Dimineața, înainte de prima scanare, se scoate din backoffice balanța pe <b>toată firma</b>, de la 1 ale lunii până ieri, cu numele <code>AAAA-LL-ZZ-FIRMA.xlsx</code> (data de ieri), în folderul de inventar din Drive.</li>
     <li>Scanezi codul de bare al produsului. Pe ecran apar denumirea, codurile, ultima intrare și ultima vânzare.</li>
     <li>Tastezi câte bucăți ai în mână și apeși <b>Enter</b>. Doar Enter = 1 bucată.</li>
@@ -124,7 +124,7 @@
     <li><b>Cod necunoscut</b> (mesaj roșu): scrie două vorbe (titlu, preț), tastează bucățile și Enter. Se păstrează pentru birou.</li>
     <li><b>Nu e din categoria de azi</b> (mesaj portocaliu): pune produsul deoparte; dacă vrei, tastează bucățile — se notează separat, nu intră la numărat.</li>
     <li><b>FĂRĂ INTERNET</b> (bandă roșie): scanarea NU s-a luat; scaneaz-o din nou când revine legătura. Ce s-a salvat deja pleacă singur; sus scrie câte sunt netrimise. Nu închide pagina cât sunt netrimise.</li>
-    <li>La sfârșit spune-i administratorului. Sesiunea o închide el și tot el dă fișierul pentru TEAM, care se importă de mână. Abia după import se trimite din nou marfă la magazin.</li>
+    <li>La sfârșit spune-i administratorului. Sesiunea o închide el și tot el dă fișierul pentru TEAM, care se importă de mână. Abia după import se recepționează cutiile sosite în ziua numărării.</li>
   </ol>
   <form method="dialog"><button>Am înțeles</button></form>
 </dialog>

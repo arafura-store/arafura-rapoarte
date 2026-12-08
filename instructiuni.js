@@ -245,14 +245,30 @@ window.ARAFURA_INSTRUCTIUNI = {
     'inventar': {
       laCe: `
         <p>Aici deschizi o numărare (sesiune), vezi în timp ce se numără ce s-a scanat şi la sfârşit descarci lista de diferenţe pentru reglare. Numărătorul lucrează pe pagina de numărare (adresa e scrisă sus), cu contul lui de numărare; el nu vede stocul.</p>
-        <p><strong>Regula de lucru:</strong></p>
+        <p><strong>Regula de lucru la magazine</strong> (Tomis 3, Marvimex, Medgidia, Poarta 6, Babadag, Năvodari):</p>
+        <p><em>De ştiut:</em> marfa trimisă din depozit trece prin gestiunea X („pe drum") şi intră în stocul magazinului abia când magazinul face recepţia. Retururile magazinului spre depozit nu trec prin X: ies din magazin în aceeaşi zi. Balanţa arată numai ce e în program — ce e în X NU e în stocul magazinului şi nici nu se numără.</p>
         <ol>
-          <li><strong>Cu o săptămână înainte:</strong> se hotărăsc magazinul şi categoria.</li>
-          <li><strong>Din lunea săptămânii inventarului</strong> nu se mai trimite NIMIC la magazin (nicio marfă, nicio categorie) până după importul în TEAM. Setul săptămânal se pune luni, ca de obicei.</li>
-          <li><strong>Cu o zi înainte:</strong> se anunţă magazinul.</li>
-          <li><strong>În ziua numărării:</strong> nu se vinde din categoria numărată până la sfârşitul numărării. Dimineaţa se scoate din backoffice balanţa pe TOATĂ firma, de la 1 ale lunii până ieri, cu numele <code>AAAA-LL-ZZ-FIRMA.xlsx</code> (data de ieri). „Sesiune nouă" — magazinul, ce se numără, ziua — FĂRĂ bifa „de probă". Balanţa se încarcă de aici, cu butonul „Încarcă balanţa": alegi fişierul, citeşti rezumatul, apeşi „Confirmă" (până atunci stocul e „ORIENTATIV"). Numărătorul scanează; tu vezi aici, la fiecare 10 secunde, ce a numărat.</li>
-          <li><strong>La sfârşit:</strong> „Închide sesiunea", apoi „Descarcă pentru TEAM". Fişierul se salvează pe calculatorul celui care lucrează în TEAM şi se importă de mână. Abia apoi se reia trimiterea de marfă la magazin.</li>
-        </ol>`,
+          <li><strong>Cu o săptămână înainte:</strong> se hotărăsc magazinul, categoria şi ziua; se anunţă magazinul.</li>
+          <li><strong>Până în ziua dinaintea numărării (inclusiv):</strong> se lucrează normal, depozitul poate trimite marfă. Tot ce ajunge fizic în magazin în aceste zile se <strong>recepţionează în aceeaşi zi</strong>; retururile spre depozit se fac cu document, iar marfa lor pleacă fizic.</li>
+          <li><strong>În ziua numărării, dimineaţa:</strong> se scoate din backoffice balanţa pe TOATĂ firma, de la 1 ale lunii până ieri inclusiv, cu numele <code>AAAA-LL-ZZ-FIRMA.xlsx</code> (data de ieri). „Sesiune nouă" — magazinul, ce se numără, ziua — FĂRĂ bifa „de probă". Butonul „Încarcă balanţa": alegi fişierul, citeşti rezumatul, apeşi „Confirmă" (până atunci stocul e „ORIENTATIV").</li>
+          <li><strong>În ziua numărării, până la sfârşit:</strong> nu se vinde din categoria numărată (la „Tot magazinul" — nimic) şi nu se face niciun document pentru ea (recepţie, transfer, retur). Marfa care ajunge în ziua numărării rămâne <strong>în cutii închise, deoparte, NESCANATĂ</strong>. Numărătorul scanează; tu vezi aici, la fiecare 10 secunde, ce a numărat.</li>
+          <li><strong>La sfârşit:</strong> „Închide sesiunea", apoi „Descarcă pentru TEAM"; fişierul se importă de mână în TEAM. <strong>Abia după import</strong> se recepţionează marfa sosită în ziua numărării (dacă s-ar recepţiona înainte, importul pune stocul egal cu ce s-a numărat şi recepţia s-ar pierde).</li>
+        </ol>
+        <p><strong>Exemplu — inventar la Marvimex, joi:</strong></p>
+        <ul>
+          <li><strong>Luni:</strong> se pune setul săptămânal, ca de obicei (nu are legătură cu inventarul).</li>
+          <li><strong>Marţi:</strong> ajunge marfă la Marvimex → se recepţionează şi se pune pe raft. Intră în stocul Marvimex şi va fi în balanţa de joi. ✔</li>
+          <li><strong>Miercuri:</strong> depozitul trimite marfă spre Marvimex → stă în X. În balanţa de joi e la X, nu la Marvimex, deci nu încurcă. ✔</li>
+          <li><strong>Joi dimineaţă:</strong> balanţa pe firmă de la 01 până miercuri inclusiv (<code>…-FIRMA.xlsx</code> cu data de miercuri); se încarcă în sesiune; se opreşte vânzarea; se numără.</li>
+          <li><strong>Joi, în timpul numărării:</strong> ajung cutiile plecate miercuri → rămân închise, deoparte, nu se scanează şi nu se recepţionează. ✔</li>
+          <li><strong>Joi, după numărare:</strong> se închide sesiunea, se descarcă fişierul TEAM, se face importul; <strong>abia apoi</strong> se recepţionează cutiile de joi şi se reia vânzarea. ✔</li>
+        </ul>
+        <p><strong>La Showroom regula e alta</strong>, pentru că marfa ajunge acolo direct din depozit, fără gestiunea X (transferul intră în Showroom în aceeaşi zi, nu stă „pe drum"):</p>
+        <ul>
+          <li><strong>Până în ziua dinaintea numărării</strong> se lucrează normal: transferurile din aceste zile sunt în balanţă. Condiţia: tot ce s-a transferat spre Showroom trebuie să fie FIZIC acolo în dimineaţa numărării (altfel iese lipsă), iar retururile din Showroom să aibă documentul făcut înainte de scoaterea balanţei.</li>
+          <li><strong>În ziua numărării</strong>, din momentul în care se scoate balanţa şi până după importul în TEAM, NU se face niciun document pe Showroom: nici transfer, nici vânzare, nici retur. Ce s-ar face atunci nu e în balanţă şi ar ieşi ca diferenţă.</li>
+          <li>La „Tot magazinul" se scanează tot Showroom-ul: ce nu se scanează iese cu 0 în fişierul TEAM.</li>
+        </ul>`,
       cifre: `
         <dl>
           <dt>Numărat</dt><dd>toate bucăţile scanate pentru produs (scanările se adună; corecţiile înlocuiesc totalul).</dd>
@@ -262,7 +278,7 @@ window.ARAFURA_INSTRUCTIUNI = {
           <dt>Coduri necunoscute</dt><dd>coduri scanate care nu există la noi; numărătorul a putut lăsa două vorbe (titlu, preţ).</dd>
           <dt>Din altă categorie</dt><dd>produse scanate care nu sunt din categoria numărată; nu intră în diferenţe.</dd>
           <dt>Produse noi scanate</dt><dd>produse din balanţă pe care baza noastră nu le cunoaşte încă, dar au fost numărate — intră în fişierul TEAM.</dd>
-          <dt>Produse noi NESCANATE</dt><dd>produse din balanţă necunoscute încă la noi şi nescanate — NU intră în fişierul TEAM; în TEAM rămân cu stocul vechi. Dacă s-a respectat pasul 2, lista e goală.</dd>
+          <dt>Produse noi NESCANATE</dt><dd>produse din balanţă necunoscute încă la noi şi nescanate — NU intră în fişierul TEAM; în TEAM rămân cu stocul vechi. De obicei lista e goală.</dd>
         </dl>`,
       filtre: `
         <p>„Descarcă lista" dă fişierul pentru Excel cu toate produsele din categorie (numărate şi NESCANATE), cu diferenţa. Codurile se păstrează ca text (ISBN întreg). Al doilea buton dă codurile necunoscute şi produsele din altă categorie. Dacă fişierul are „ORIENTATIV" în nume, balanţa zilei nu fusese încărcată.</p>
