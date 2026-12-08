@@ -2889,14 +2889,22 @@ async function pagVerificareStocuri(filtre) {
   const aten = [...new Set(sumar.flatMap(r => r.atentionari || []))]
     .filter(a => { const c = alMagazinului(a); return !g || !c || c === g; });
   const r0 = sumar[0];
-  const exp = sumar.map(r => r.export_magazin).filter(Boolean).sort();
-  const expMag = !exp.length ? '—' : exp[0] === exp[exp.length - 1] ? fmtDataOra(exp[0])
-    : 'între ' + fmtDataOra(exp[0]) + ' şi ' + fmtDataOra(exp[exp.length - 1]);
+  const peLa = v => { const t = fmtDataOra(v); if (!t) return '(necunoscut)'; const i = t.indexOf(' '); return i < 0 ? t : 'pe ' + t.slice(0, i) + ', la ' + t.slice(i + 1); };
+  // perioada documentelor din fișe = luna întreagă (etl_verificare.py refuză fișele care nu spun exact luna)
+  const perZi = new Date(luna + 'T00:00:00');
+  const perDe = fmtData(luna + 'T00:00:00');
+  const perLa = fmtData(new Date(perZi.getFullYear(), perZi.getMonth() + 1, 0));
+  const rMag = g ? sumar.find(r => r.cod_depozit === g) : null;
   const numeLuna = d => new Date(d + 'T00:00:00').toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' });
   const sus = `
     ${titlu}
-    <p class="vs-nota">Comparat la ${fmtDataOra(r0.comparat_la)}, din fişele exportate la
-      ${fmtDataOra(r0.export_backoffice)} (backoffice) şi ${expMag} (magazine).</p>
+    <p class="vs-nota">Verificarea a rulat ${peLa(r0.comparat_la)}. A folosit:<br>
+      • fişa backoffice${r0.fisier_backoffice ? ' (' + escapeHtml(r0.fisier_backoffice) + ')' : ''}, cu documentele <b>de la ${perDe} până la ${perLa}</b>, scoasă ${peLa(r0.export_backoffice)};<br>
+      ${rMag
+        ? `• fişa magazinului${rMag.fisier_magazin ? ' (' + escapeHtml(rMag.fisier_magazin) + ')' : ''}, cu documentele <b>de la ${perDe} până la ${perLa}</b>, scoasă ${peLa(rMag.export_magazin)}.<br>`
+        : `• fişele magazinelor, cu documentele <b>de la ${perDe} până la ${perLa}</b>:<br>
+      ${sumar.map(r => `&nbsp;&nbsp;– ${escapeHtml(gestiuneNumeFull(r.cod_depozit))}${r.fisier_magazin ? ' (' + escapeHtml(r.fisier_magazin) + ')' : ''} — scoasă ${peLa(r.export_magazin)};<br>`).join('')}`}
+      Ce s-a întâmplat după aceste momente nu apare aici; pentru date noi trebuie scoase fişe noi.</p>
     ${aten.length ? `<div class="mesaj danger">${aten.map(a => 'Atenţie: ' + escapeHtml(a) + '.').join('<br>')}</div>` : ''}
     <div class="filtre-vs">
       <label>Luna <select id="vs-luna">${listaLuni.map(l =>
