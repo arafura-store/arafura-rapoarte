@@ -105,6 +105,9 @@ function fmtData(d) {
   const ll = String(date.getMonth() + 1).padStart(2, '0');
   return `${zz}.${ll}.${date.getFullYear()}`;
 }
+// Istoricul mișcărilor începe la 01.04.2024: o dată goală înseamnă „nicio mișcare de atunci”, nu o lipsă din program.
+const FARA_INTRARE = 'fără intrare din 04.2024';
+const FARA_VANZARE = 'fără vânzare din 04.2024';
 function fmtDataOra(d) {
   if (!d) return '';
   const date = new Date(d);
@@ -1282,8 +1285,8 @@ async function pagInventarSesiune(id) {
         { titlu: 'Diferenta', val: x => Number(x.diferenta) },
         { titlu: 'Stare', val: x => x.stare === 'NESCANAT' ? 'NESCANAT' : 'numarat' },
         // istoricul mișcărilor începe la 01.04.2024: gol = nicio mișcare de atunci (marfă veche), nu o lipsă din program
-        { titlu: 'Ultima intrare', val: x => x.ultima_intrare ? fmtData(x.ultima_intrare) : 'fara intrare din 04.2024' },
-        { titlu: 'Ultima vanzare', val: x => x.ultima_vanzare ? fmtData(x.ultima_vanzare) : 'fara vanzare din 04.2024' },
+        { titlu: 'Ultima intrare', val: x => x.ultima_intrare ? fmtData(x.ultima_intrare) : FARA_INTRARE },
+        { titlu: 'Ultima vanzare', val: x => x.ultima_vanzare ? fmtData(x.ultima_vanzare) : FARA_VANZARE },
       ], ultim.randuri || []);
     });
     document.getElementById('inv-descarca-2').addEventListener('click', () => {
@@ -2081,11 +2084,11 @@ async function pagStagneaza(filtre) {
             <td class="nr">${fmtNr(r.stoc)}</td>
             <td class="nr">${r.pret_achizitie ? fmtBani(r.pret_achizitie) : ''}</td>
             <td class="mic"${titleFactura}>${fmtDataScurta(r.factura_data)}</td>
-            <td class="mic">${fmtDataScurta(r.ultima_intrare)}</td>
+            <td class="mic">${r.ultima_intrare ? fmtDataScurta(r.ultima_intrare) : FARA_INTRARE}</td>
             <td class="nr">${pretVzHtml(r, tvaPg)}</td>
             <td class="nr">${fmtBani(r.valoare_cost)}</td>
-            <td class="mic">${fmtDataScurta(r.ultima_vz_gestiune)}</td>
-            <td class="mic">${fmtDataScurta(r.ultima_vz_firma)}</td>
+            <td class="mic">${r.ultima_vz_gestiune ? fmtDataScurta(r.ultima_vz_gestiune) : FARA_VANZARE}</td>
+            <td class="mic">${r.ultima_vz_firma ? fmtDataScurta(r.ultima_vz_firma) : FARA_VANZARE}</td>
           </tr>`;
         }).join(''); })()}
         </tbody>
@@ -2113,12 +2116,12 @@ async function pagStagneaza(filtre) {
         { titlu: 'Preţ achiziţie/buc (fără TVA)', val: 'pret_achizitie' },
         { titlu: 'Ultima factură (data)',    val: r => fmtData(r.factura_data) },
         { titlu: 'Ultima factură (furnizor)',val: 'factura_furnizor' },
-        { titlu: 'Ultima intrare în gestiune', val: r => fmtData(r.ultima_intrare) },
+        { titlu: 'Ultima intrare în gestiune', val: r => r.ultima_intrare ? fmtData(r.ultima_intrare) : FARA_INTRARE },
         { titlu: 'Preţ vânzare/buc',  val: pretVzVal },
         { titlu: 'TVA',               val: pretVzTva },
         { titlu: 'Valoare cost (fără TVA)', val: 'valoare_cost' },
-        { titlu: 'Ultima vânz. gestiune',   val: r => fmtData(r.ultima_vz_gestiune) },
-        { titlu: 'Ultima vânz. firmă',      val: r => fmtData(r.ultima_vz_firma) },
+        { titlu: 'Ultima vânz. gestiune',   val: r => r.ultima_vz_gestiune ? fmtData(r.ultima_vz_gestiune) : FARA_VANZARE },
+        { titlu: 'Ultima vânz. firmă',      val: r => r.ultima_vz_firma ? fmtData(r.ultima_vz_firma) : FARA_VANZARE },
       ], constr, total);
     });
   };
@@ -3679,9 +3682,9 @@ async function pagFisa(cod) {
               <td data-sv="${escapeHtml(p.stare || '')}">${stareBadge(p.stare)}</td>
               <td class="mic" data-sv="${escapeHtml(p.sursa || '')}">${escapeHtml(p.sursa || '')}</td>
               <td class="mic" data-sv="${p.factura_data || ''}"${titleFactura}>${fmtDataScurta(p.factura_data)}</td>
-              <td class="mic" data-sv="${p.ultima_intrare || ''}">${fmtDataScurta(p.ultima_intrare)}</td>
-              <td class="mic" data-sv="${p.ultima_vz_gestiune || ''}">${fmtDataScurta(p.ultima_vz_gestiune)}</td>
-              <td class="mic" data-sv="${p.ultima_vz_firma || ''}">${fmtDataScurta(p.ultima_vz_firma)}</td>
+              <td class="mic" data-sv="${p.ultima_intrare || ''}">${p.ultima_intrare ? fmtDataScurta(p.ultima_intrare) : FARA_INTRARE}</td>
+              <td class="mic" data-sv="${p.ultima_vz_gestiune || ''}">${p.ultima_vz_gestiune ? fmtDataScurta(p.ultima_vz_gestiune) : FARA_VANZARE}</td>
+              <td class="mic" data-sv="${p.ultima_vz_firma || ''}">${p.ultima_vz_firma ? fmtDataScurta(p.ultima_vz_firma) : FARA_VANZARE}</td>
             </tr>`;
         }).join('')}
         </tbody>
