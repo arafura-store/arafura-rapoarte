@@ -1220,6 +1220,14 @@ async function pagInventarSesiune(id) {
       ${noiScanate.length ? `
         <h3>Produse noi scanate — intră în fişierul TEAM (${fmtInt(noiScanate.length)})</h3>
         ${tabel(noiScanate, colNoi, '', 'noi_scanate')}` : ''}
+      ${(d.vechi || []).length ? `
+        <h3>Produse vechi scanate — intră în fişierul TEAM (${fmtInt(d.vechi.length)})</h3>
+        <p class="mic">Produse care nu mai sunt în lista curentă, găsite în istoricul firmei (din 04.2024). Intră în fişierul TEAM cu stoc scriptic 0.</p>
+        ${tabel(d.vechi, [
+          { t: 'Cod de bare', v: x => x.cod_bare }, { t: 'Cod intern', v: x => x.cod_art },
+          { t: 'Denumire', v: x => x.nume_art }, { t: 'UM', v: x => x.um },
+          { t: 'Numărat', v: x => x.numarat, nr: true, f: v => fmtNr(v, 3) },
+          { t: 'Ultima mişcare', v: x => x.ultima_miscare, f: v => v ? fmtData(v) : 'fără mişcare din 04.2024' }], '', 'vechi')}` : ''}
       ${noiNescanate.length ? `
         <h3>Produse noi NESCANATE — nu intră în fişierul TEAM (${fmtInt(noiNescanate.length)})</h3>
         <p class="mic">Produse din balanţă pe care baza noastră nu le cunoaşte încă. Dacă s-a respectat regula (nimic trimis la magazin din lunea săptămânii inventarului), lista e goală.</p>
@@ -1294,6 +1302,7 @@ async function pagInventarSesiune(id) {
         ...(ultim.necunoscute || []).map(x => ({ fel: 'cod necunoscut', cod: x.cod_citit, art: '', nume: x.note || '', fam: '', cant: Number(x.cantitate), scr: null })),
         ...(ultim.alta_categorie || []).map(x => ({ fel: 'alta categorie', cod: x.cod_bare, art: x.cod_art, nume: x.nume_art, fam: x.familie, cant: Number(x.cantitate), scr: null })),
         ...(ultim.fara_familie || []).map(x => ({ fel: Number(x.numarat) > 0 ? 'produs nou, scanat (intra in fisierul TEAM)' : 'produs nou, NESCANAT', cod: x.cod_bare, art: x.cod_art, nume: x.nume_art, fam: '', cant: Number(x.numarat), scr: Number(x.scriptic) })),
+        ...(ultim.vechi || []).map(x => ({ fel: 'produs vechi, scanat (intra in fisierul TEAM)', cod: x.cod_bare, art: x.cod_art, nume: x.nume_art, fam: '', cant: Number(x.numarat), scr: 0 })),
       ];
       descarcaCsv(numeFisier + '-necunoscute', [
         { titlu: 'Ce e', val: 'fel' },
@@ -1488,7 +1497,7 @@ async function pagInventarSesiune(id) {
         const n = v => fmtInt(Number(v || 0));
         let t = 'Fişier TEAM (' + nume + '): ' + n(randuri.length) + ' rânduri — ' + n(c.scanate) + ' scanate, '
           + n(c.nescanate) + ' nescanate (cu 0), ' + n(c.in_plus) + ' în plus faţă de balanţă, '
-          + n(c.noi_scanate) + ' produse noi scanate. NU au intrat: ' + n(c.necunoscute) + ' coduri necunoscute, '
+          + n(c.noi_scanate) + ' produse noi scanate, ' + n(c.vechi) + ' produse vechi (din istoricul firmei). NU au intrat: ' + n(c.necunoscute) + ' coduri necunoscute, '
           + n(c.alta_categorie) + ' din altă categorie, ' + n(c.noi_nescanate)
           + ' produse noi NESCANATE — vezi listele de jos şi al doilea fişier.';
         if (Number(c.noi_nescanate)) t += '\nATENŢIE: ' + n(c.noi_nescanate) + ' produse noi nu au fost scanate; în TEAM rămân cu stocul vechi. Verifică-le la raft înainte de import.';

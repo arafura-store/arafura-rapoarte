@@ -244,7 +244,7 @@ window.ARAFURA_INSTRUCTIUNI = {
     },
     'inventar': {
       laCe: `
-        <p>Aici deschizi o numărare (sesiune), vezi în timp ce se numără ce s-a scanat şi la sfârşit descarci lista de diferenţe pentru reglare. Numărătorul lucrează pe pagina de numărare (adresa e scrisă sus), cu contul lui de numărare; el nu vede stocul.</p>
+        <p>Aici deschizi o numărare (sesiune), vezi în timp ce se numără ce s-a scanat şi la sfârşit descarci lista de diferenţe pentru reglare. Numărătorul lucrează pe pagina de numărare (adresa e scrisă sus), cu contul lui de numărare; el nu vede stocul şi costul. Vede, la fiecare produs scanat: preţul din lista MAGAZINE (la Showroom poate fi altul), ultimul furnizor cu data facturii, ultima intrare şi ultima vânzare în gestiune, ultima vânzare pe firmă şi unitatea de măsură („SE NUMĂRĂ LA").</p>
         <p><strong>Regula de lucru la magazine</strong> (Tomis 3, Marvimex, Medgidia, Poarta 6, Babadag, Năvodari):</p>
         <p><em>De ştiut:</em> marfa trimisă din depozit trece prin gestiunea X („pe drum") şi intră în stocul magazinului abia când magazinul face recepţia. Retururile magazinului spre depozit nu trec prin X: ies din magazin în aceeaşi zi. Balanţa arată numai ce e în program — ce e în X NU e în stocul magazinului şi nici nu se numără.</p>
         <ol>
@@ -278,11 +278,12 @@ window.ARAFURA_INSTRUCTIUNI = {
           <dt>Coduri necunoscute</dt><dd>coduri scanate care nu există la noi; numărătorul a putut lăsa două vorbe (titlu, preţ).</dd>
           <dt>Din altă categorie</dt><dd>produse scanate care nu sunt din categoria numărată; nu intră în diferenţe.</dd>
           <dt>Produse noi scanate</dt><dd>produse din balanţă pe care baza noastră nu le cunoaşte încă, dar au fost numărate — intră în fişierul TEAM.</dd>
+          <dt>Produse vechi scanate</dt><dd>produse care nu mai sunt în lista curentă, dar există în istoricul firmei (din 04.2024) — de exemplu cu etichetă veche; numărătorul le vede galben. Intră în fişierul TEAM cu stoc scriptic 0.</dd>
           <dt>Produse noi NESCANATE</dt><dd>produse din balanţă necunoscute încă la noi şi nescanate — NU intră în fişierul TEAM; în TEAM rămân cu stocul vechi. De obicei lista e goală.</dd>
         </dl>`,
       filtre: `
         <p>„Descarcă lista" dă fişierul pentru Excel cu toate produsele din categorie (numărate şi NESCANATE), cu diferenţa. Codurile se păstrează ca text (ISBN întreg). Al doilea buton dă codurile necunoscute şi produsele din altă categorie. Dacă fişierul are „ORIENTATIV" în nume, balanţa zilei nu fusese încărcată.</p>
-        <p>„Descarcă pentru TEAM" dă fişierul Excel care se importă în programul TEAM (forma primită de la TEAM). Intră: toată categoria din balanţă (nescanatele cu 0), produsele găsite în plus faţă de balanţă şi produsele noi scanate. NU intră: codurile necunoscute, produsele din altă categorie şi produsele noi nescanate. Se dă numai după ce balanţa e încărcată. Dacă sesiunea e încă deschisă, numele primeşte „-PROVIZORIU"; la o sesiune de probă, „-PROBA". Sub butoane apare un mesaj cu câte rânduri are fişierul şi ce n-a intrat.</p>`,
+        <p>„Descarcă pentru TEAM" dă fişierul Excel care se importă în programul TEAM (forma primită de la TEAM). Intră: toată categoria din balanţă (nescanatele cu 0), produsele găsite în plus faţă de balanţă, produsele noi scanate şi produsele vechi scanate (din istoricul firmei, cu scriptic 0). NU intră: codurile necunoscute, produsele din altă categorie şi produsele noi nescanate. Se dă numai după ce balanţa e încărcată. Dacă sesiunea e încă deschisă, numele primeşte „-PROVIZORIU"; la o sesiune de probă, „-PROBA". Sub butoane apare un mesaj cu câte rânduri are fişierul şi ce n-a intrat.</p>`,
       atentie: `
         <ul>
           <li>Banda galbenă „ORIENTATIV": nu trimite lista la reglare până nu e încărcată balanţa zilei.</li>

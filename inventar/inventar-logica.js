@@ -105,8 +105,65 @@
     };
   }
 
+  // ------------------------------------------------------------------ ecranul produsului (INV2-6)
+  // Data din bază (AAAA-LL-ZZ...) → ZZ.LL.AAAA; gol → null.
+  function dataRo(d) {
+    if (!d) return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d));
+    return m ? m[3] + '.' + m[2] + '.' + m[1] : String(d);
+  }
+
+  function pretRo(x) {
+    const n = Number(x);
+    if (x === null || x === undefined || x === '' || !Number.isFinite(n)) return null;
+    return n.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // Unitatea de măsură din TEAM, scrisă pe înțeles (măsurătoarea INV2-1 (3)).
+  const UM = {
+    BUC: 'BUCATĂ', SET: 'SET', COALA: 'COALĂ', CUT: 'CUTIE', CUTIE: 'CUTIE', TOP: 'TOP',
+    PAC: 'PACHET', PACH: 'PACHET', ML: 'METRU LINIAR', PUNGA: 'PUNGĂ', ROLA: 'ROLĂ', BAX: 'BAX', BOR: 'BOR',
+  };
+  function etichetaUm(um) {
+    const t = curataCod(um).toUpperCase().replace(/\.$/, '');
+    if (!t) return null;
+    return UM[t] || t;
+  }
+
+  // Rândurile tabelului de sub denumire: [[eticheta, text], ...]. Prețul e din lista MAGAZINE a firmei.
+  function liniiInfo(p) {
+    p = p || {};
+    const pret = pretRo(p.pret);
+    let textPret;
+    if (pret === null) textPret = 'nu e în lista de prețuri';
+    else {
+      textPret = pret + ' lei' + (p.pret_la ? ' — lista din ' + dataRo(p.pret_la) : '');
+      if (p.pret_alt_in_gestiune) textPret += ' (Showroom poate avea alt preț)';
+    }
+    let textFurnizor;
+    if (p.furnizor && p.furnizor_data) textFurnizor = p.furnizor + ' — factura din ' + dataRo(p.furnizor_data);
+    else if (p.furnizor) textFurnizor = p.furnizor + ' (fără achiziție din 04.2024)';
+    else textFurnizor = 'necunoscut (fără achiziție din 04.2024)';
+    return [
+      ['Preț de vânzare (lista MAGAZINE)', textPret],
+      ['Ultimul furnizor (pe firmă)', textFurnizor],
+      ['Ultima intrare în gestiunea asta', dataRo(p.ultima_intrare) || 'fără intrare din 04.2024'],
+      ['Ultima vânzare în gestiunea asta', dataRo(p.ultima_vanzare) || 'fără vânzare din 04.2024'],
+      ['Ultima vânzare pe firmă', dataRo(p.ultima_vanzare_firma) || 'fără vânzare din 04.2024'],
+    ];
+  }
+
+  // Banda galbenă pentru produsul găsit numai în istoricul firmei.
+  function mesajVechi(p) {
+    p = p || {};
+    const cap = 'Produs vechi: ' + (p.cod_art || '') + (p.nume_art ? ' ' + p.nume_art : '');
+    const d = dataRo(p.ultima_miscare);
+    return cap + (d ? ', ultima mișcare ' + d : ', fără mișcare din 04.2024') + '. Se numără normal.';
+  }
+
   return {
     CANTITATE_CONFIRMARE, CANTITATE_MAXIMA, LUNGIME_COD,
     curataCod, interpreteazaCantitate, genereazaId, creeazaCoada,
+    dataRo, pretRo, etichetaUm, liniiInfo, mesajVechi,
   };
 }));

@@ -1,5 +1,7 @@
 // ARAFURA — pagina de numărare (INVENTAR, prima versiune — PLAN.md, pasul INS-6; deciziile 149–155, 162–163).
-// Numărătorul NU vede stoc, cost sau furnizor: funcțiile din bază nu le întorc.
+// Numărătorul NU vede stocul scriptic și costul: funcțiile din bază nu le întorc.
+// Din 11.12.2026 (PLAN.md INV2, decizia 11, cu aprobarea lui Eugen) vede prețul din lista MAGAZINE, ultimul furnizor,
+// datele de intrare / vânzare și unitatea de măsură; produsul găsit numai în istoricul firmei apare galben.
 // Toate textele din bază se pun în pagină numai prin textContent (fără innerHTML cu date).
 'use strict';
 
@@ -357,7 +359,7 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'buton-sesiune';
-      b.textContent = (i + 1) + '. ' + (p.nume_art || p.cod_art) + ' — cod intern ' + p.cod_art;
+      b.textContent = (i + 1) + '. ' + (p.nume_art || p.cod_art) + ' — cod intern ' + p.cod_art + (p.vechi ? ' — vechi' : '');
       b.tabIndex = -1;
       b.addEventListener('click', () => alege(cod, p));
       lista.appendChild(b);
@@ -387,6 +389,9 @@
     if (p.alta_categorie) {
       sunet(false);
       banda('Nu e ' + st.sesiune.categorie + ' — nu se numără azi. Pune-l deoparte (dacă tastezi bucăți, se notează separat).', 'portocaliu');
+    } else if (p.vechi) {
+      sunet(true);
+      banda(L.mesajVechi(p), 'galben');
     } else {
       sunet(true);
     }
@@ -399,12 +404,33 @@
     $('produs-nume').textContent = p.nume_art || p.cod_art || '';
     $('produs-bare').textContent = p.cod_bare || '—';
     $('produs-cod').textContent = p.cod_art || '—';
-    $('produs-intrare').textContent = data(p.ultima_intrare);
-    $('produs-vanzare').textContent = data(p.ultima_vanzare);
+    const info = $('produs-info');
+    info.textContent = '';
+    if (!p.necunoscut) {
+      for (const [eticheta, text] of L.liniiInfo(p)) {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        const td = document.createElement('td');
+        th.textContent = eticheta;
+        td.textContent = text;
+        tr.append(th, td);
+        info.appendChild(tr);
+      }
+    }
+    const um = p.necunoscut ? null : L.etichetaUm(p.um);
+    const eUm = $('produs-um');
+    eUm.hidden = !!p.necunoscut;
+    eUm.textContent = 'SE NUMĂRĂ LA: ' + (um || 'necunoscut — întreabă la birou');
+    eUm.classList.toggle('produs-um-alta', um !== 'BUCATĂ');
+    const nota = $('produs-nota-bare');
+    nota.hidden = !p.cod_bare_vechi;
+    nota.textContent = p.cod_bare_vechi ? 'Codul de bare de pe etichetă e unul vechi (' + (p.cod_citit || '') +
+      '); produsul are acum codul ' + (p.cod_bare || '—') + '. Se numără normal; eticheta merită refăcută.' : '';
     $('eticheta-nota').hidden = !p.necunoscut;
     $('camp-nota').value = '';
     $('produs').classList.toggle('produs-rosu', !!p.necunoscut);
     $('produs').classList.toggle('produs-portocaliu', !!p.alta_categorie);
+    $('produs').classList.toggle('produs-galben', !!p.vechi && !p.alta_categorie && !p.necunoscut);
     scrieNumarat();
     $('cantitate-mesaj').textContent = '';
     st.confirmare = null;

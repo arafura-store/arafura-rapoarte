@@ -45,6 +45,11 @@ button:focus-visible, input:focus { outline: 3px solid #93c5fd; outline-offset: 
 .produs { border-width: 3px; border-color: var(--accent); }
 .produs.produs-rosu { border-color: var(--rosu); }
 .produs.produs-portocaliu { border-color: var(--portocaliu); }
+.produs.produs-galben { border-color: var(--galben); background: #fefce8; }
+.produs-um { font-size: 1.5rem; font-weight: 800; letter-spacing: .02em; padding: .35rem .6rem; margin: 0 0 .6rem;
+  border-radius: 6px; background: #e8f5ee; color: var(--accent); }
+.produs-um.produs-um-alta { background: #fff7ed; color: var(--portocaliu); border: 2px solid var(--portocaliu); }
+.produs-nota { font-size: .9rem; color: var(--dim); margin-top: .35rem; }
 .produs-nume { font-size: 1.6rem; font-weight: 700; margin-bottom: .5rem; }
 .produs-date th { text-align: left; color: var(--dim); font-weight: 500; padding: .15rem 1.5rem .15rem 0; }
 .produs-date td { font-family: var(--mono); font-size: 1.15rem; }

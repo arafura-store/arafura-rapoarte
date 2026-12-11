@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>ARAFURA — Inventar</title>
-  <link rel="stylesheet" href="inventar.css">
+  <link rel="stylesheet" href="inventar.css?v=20261211">
 </head>
 <body>
 
@@ -66,12 +66,15 @@
 
   <div id="produs" class="card produs" hidden>
     <div id="produs-nume" class="produs-nume"></div>
+    <div id="produs-um" class="produs-um" hidden></div>
     <table class="produs-date">
-      <tr><th>Cod de bare</th><td id="produs-bare"></td></tr>
-      <tr><th>Cod intern</th><td id="produs-cod"></td></tr>
-      <tr><th>Ultima intrare</th><td id="produs-intrare"></td></tr>
-      <tr><th>Ultima vânzare</th><td id="produs-vanzare"></td></tr>
+      <tbody>
+        <tr><th>Cod de bare</th><td id="produs-bare"></td></tr>
+        <tr><th>Cod intern</th><td id="produs-cod"></td></tr>
+      </tbody>
+      <tbody id="produs-info"></tbody>
     </table>
+    <div id="produs-nota-bare" class="produs-nota" hidden></div>
     <div id="produs-numarat" class="produs-numarat"></div>
     <label id="eticheta-nota" class="eticheta" for="camp-nota" hidden>Două vorbe despre produs (titlu, preț) — nu e obligatoriu
       <input id="camp-nota" class="camp" autocomplete="off" maxlength="200">
@@ -116,7 +119,8 @@
   <ol>
     <li>Până în ziua dinaintea numărării magazinul recepționează tot ce a primit. În ziua numărării <b>nu se vinde</b> din categoria numărată și nu se fac recepții, transferuri sau retururi până termină numărarea. <b>Cutiile care sosesc în ziua numărării rămân închise, deoparte, și NU se scanează.</b></li>
     <li>Dimineața, înainte de prima scanare, se scoate din backoffice balanța pe <b>toată firma</b>, de la 1 ale lunii până ieri, cu numele <code>AAAA-LL-ZZ-FIRMA.xlsx</code> (data de ieri), în folderul de inventar din Drive.</li>
-    <li>Scanezi codul de bare al produsului. Pe ecran apar denumirea, codurile, ultima intrare și ultima vânzare.</li>
+    <li>Scanezi codul de bare al produsului. Pe ecran apar denumirea, <b>„SE NUMĂRĂ LA”</b> (bucată, set, top, cutie…), codurile, prețul din lista MAGAZINE, ultimul furnizor, ultima intrare și ultimele vânzări. Numără în unitatea scrisă acolo.</li>
+    <li><b>Produs vechi</b> (mesaj galben): produsul nu mai e în lista curentă, dar există în istoricul firmei. Se numără normal.</li>
     <li>Tastezi câte bucăți ai în mână și apeși <b>Enter</b>. Doar Enter = 1 bucată.</li>
     <li>Ai mai multe bucăți la fel? Le poți scana pe rând, una câte una: fiecare scanare nouă trece produsul dinainte cu 1 bucată.</li>
     <li>Același produs în alt loc (raft, vitrină, magazie)? Îl scanezi din nou: bucățile <b>se adună</b>.</li>
@@ -132,7 +136,7 @@
 <!-- Supabase JS v2 de pe CDN (aceeași versiune ca rapoartele) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="inventar-logica.js"></script>
-<script src="inventar.js"></script>
+<script src="inventar-logica.js?v=20261211"></script>
+<script src="inventar.js?v=20261211"></script>
 </body>
 </html>
