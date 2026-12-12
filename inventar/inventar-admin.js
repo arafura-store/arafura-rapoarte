@@ -52,5 +52,66 @@
     return rez;
   }
 
-  return { PRAG_RAPORT, PRAG_DIFERENTA, PRAG_DIN_ZERO, diferenteSuspecte };
+  // ------------------------------------------------------------------ balanța din Drive (INV2-24)
+  function ziuaDinainte(iso) {
+    const [a, l, z] = iso.split('-').map(Number);
+    const d = new Date(Date.UTC(2000, l - 1, z));
+    d.setUTCFullYear(a);
+    d.setUTCDate(d.getUTCDate() - 1);
+    return d.toISOString().slice(0, 10);
+  }
+  function ziLuna(iso) { const [a, l, z] = String(iso).split('-'); return z + '.' + l + '.' + a; }
+  function eFirma(nume) { return /^\d{4}-\d{2}-\d{2}-FIRMA\.xlsx$/i.test(String(nume).trim()); }
+
+  // fisiere = lista din Drive [{ id, name, size, modifiedTime }]; sesiune = { cod_depozit, ziua };
+  // aziIso = 'AAAA-LL-ZZ' (ziua de azi, ora României); verificaNumele = InventarBalanta.verificaNumele
+  // (întoarce data din nume sau aruncă). → { fisier, atentionari, refuz, altele }
+  function alegeBalantaDrive(fisiere, sesiune, aziIso, verificaNumele) {
+    const lista = (Array.isArray(fisiere) ? fisiere : []).filter(f => f && typeof f.name === 'string');
+    const cod = String((sesiune && sesiune.cod_depozit) || '');
+    const ziua = (sesiune && sesiune.ziua) || null;
+    const bune = [];
+    const rele = [];
+    for (const f of lista) {
+      let zi = null;
+      try { zi = verificaNumele(f.name.trim(), cod); } catch (e) { zi = null; }
+      if (zi) bune.push(Object.assign({}, f, { name: f.name.trim(), zi })); else rele.push(f);
+    }
+    // „pus în Drive” = createdTime (clipa urcării); modifiedTime poate fi data de pe calculator
+    const t = f => String(f.createdTime || f.modifiedTime || '');
+    const ziRo = iso => { try { return new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' }); } catch (e) { return String(iso).slice(0, 10); } };
+    if (bune.length === 0) {
+      return { fisier: null, atentionari: [], altele: [],
+        refuz: lista.length === 0 ? 'Folderul de inventar din Drive e gol.'
+          : 'În folderul din Drive nu e nicio balanță cu nume bun (AAAA-LL-ZZ-FIRMA.xlsx sau cu numele magazinului).' };
+    }
+    bune.sort((a, b) => (b.zi.localeCompare(a.zi))
+      || ((eFirma(b.name) ? 1 : 0) - (eFirma(a.name) ? 1 : 0))
+      || t(b).localeCompare(t(a)));
+    const ales = bune[0];
+    const altele = bune.slice(1);
+    const atentionari = [];
+    let refuz = null;
+    if (ziua) {
+      const ieri = ziuaDinainte(ziua);
+      if (ales.zi !== ieri && ales.zi !== ziua) {
+        refuz = 'cea mai nouă balanță din Drive (' + ales.name + ') se termină pe ' + ziLuna(ales.zi)
+          + '; pentru numărarea din ' + ziLuna(ziua) + ' trebuie să se termine pe ' + ziLuna(ieri);
+      }
+    }
+    if (aziIso && (!t(ales) || ziRo(t(ales)) !== aziIso)) {
+      atentionari.push('fișierul n-a fost pus în Drive azi (pus pe ' + (t(ales) ? ziLuna(ziRo(t(ales))) : 'dată necunoscută') + ')');
+    }
+    const maiNouRau = rele.filter(f => t(f) > t(ales)).sort((a, b) => t(b).localeCompare(t(a)))[0];
+    if (maiNouRau) {
+      atentionari.push('în folder e un fișier mai nou, cu nume care nu respectă regula: „' + maiNouRau.name + '” — nu l-am luat');
+    }
+    if (altele.some(f => f.zi === ales.zi)) {
+      const firmaUnic = eFirma(ales.name) && !altele.some(f => f.zi === ales.zi && eFirma(f.name));
+      atentionari.push('sunt mai multe fișiere cu data ' + ziLuna(ales.zi) + '; l-am ales pe ' + (firmaUnic ? 'cel FIRMA' : 'cel pus ultimul în Drive'));
+    }
+    return { fisier: ales, atentionari, refuz, altele };
+  }
+
+  return { PRAG_RAPORT, PRAG_DIFERENTA, PRAG_DIN_ZERO, diferenteSuspecte, alegeBalantaDrive };
 }));

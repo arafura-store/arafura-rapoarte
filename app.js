@@ -993,7 +993,7 @@ function incarcaInventarAdmin() {
   if (window.InventarAdmin) return Promise.resolve(window.InventarAdmin);
   return new Promise((ok, nu) => {
     const sc = document.createElement('script');
-    sc.src = 'inventar/inventar-admin.js?v=20261212';
+    sc.src = 'inventar/inventar-admin.js?v=20261212e';
     sc.onload = () => { if (window.InventarAdmin) ok(window.InventarAdmin); else { sc.remove(); nu(new Error('inventar-admin.js nu s-a încărcat')); } };
     sc.onerror = () => { sc.remove(); nu(new Error('nu pot încărca inventar-admin.js (internet?)')); };
     document.head.appendChild(sc);
@@ -1118,7 +1118,7 @@ async function pagInventarSesiune(id) {
   // Cât e în citeste / rezumat / trimite pagina NU se redesenează la 10 secunde.
   let balanta = { faza: 'liber' };
   let balantaPas = 0;          // un fișier ales din nou sau „Renunță” opresc citirea începută
-  const balantaLucreaza = () => ['citeste', 'rezumat', 'trimite'].includes(balanta.faza);
+  const balantaLucreaza = () => ['citeste', 'rezumat', 'trimite', 'drive', 'drive_ales'].includes(balanta.faza);
   const generatie = ++inventarGeneratie;     // un răspuns întârziat nu desenează peste altă sesiune
   // Coduri de clarificat (L2): panoul de legare / „nu se numără” oprește redesenarea cât e deschis.
   let clar = [];
@@ -1214,9 +1214,9 @@ async function pagInventarSesiune(id) {
       </div>
       ${d.orientativ
         ? `<div class="mesaj warn"><b>ORIENTATIV:</b> fişa de referinţă nu e încărcată; stocul scriptic e cel din balanţa de luni (date la ${fmtData(d.la_zi)}). Diferenţele sunt provizorii.
-             ${deschisa ? '<div class="inv-balanta-btn"><button id="inv-balanta-alege">Încarcă balanța</button></div>' : ''}</div>`
+             ${deschisa ? '<div class="inv-balanta-btn"><button id="inv-balanta-drive">Încarcă ultima balanță din Drive</button> <button id="inv-balanta-alege" class="btn-secundar">Încarcă balanța de pe calculator</button></div>' : ''}</div>`
         : `<div class="mesaj">Stocul scriptic: din fişa <b>${escapeHtml(s.ref_fisier)}</b> (${fmtInt(s.ref_pozitii)} poziţii, încărcată ${fmtDataOra(s.ref_incarcat_la)}).
-             ${deschisa ? '<button id="inv-balanta-alege" class="btn-secundar btn-inv-mic">Înlocuiește balanța</button>' : ''}</div>`}
+             ${deschisa ? '<button id="inv-balanta-drive" class="btn-secundar btn-inv-mic">Înlocuiește cu ultima din Drive</button> <button id="inv-balanta-alege" class="btn-secundar btn-inv-mic">Înlocuiește balanța (de pe calculator)</button>' : ''}</div>`}
       <div id="inv-balanta"></div>
       <div class="inv-cifre">
         <div><span>Produse numărate</span><b>${fmtInt(scanate.length)}</b></div>
@@ -1472,8 +1472,31 @@ async function pagInventarSesiune(id) {
       if (!el) return;
       const b = balanta;
       const alegeBtn = document.getElementById('inv-balanta-alege');
-      if (alegeBtn) alegeBtn.disabled = b.faza === 'citeste' || b.faza === 'trimite';
+      const ocupat = ['citeste', 'trimite', 'drive'].includes(b.faza);
+      if (alegeBtn) alegeBtn.disabled = ocupat;
+      const driveBtn = document.getElementById('inv-balanta-drive');
+      if (driveBtn) driveBtn.disabled = ocupat;
       if (b.faza === 'liber') { el.innerHTML = ''; return; }
+      if (b.faza === 'drive') {
+        el.innerHTML = `<div class="mesaj inv-balanta">${escapeHtml(b.text || 'Caut în Drive…')}</div>`;
+        return;
+      }
+      if (b.faza === 'drive_ales') {
+        const a = b.alegere, f = a.fisier;
+        el.innerHTML = `<div class="mesaj ${a.refuz ? 'danger ' : ''}inv-balanta">
+          ${f ? `<div><b>Cea mai nouă balanță din Drive:</b> ${escapeHtml(f.name)}</div>
+          <div class="mic">data din nume ${fmtData(f.zi)} · pusă în Drive ${(f.createdTime || f.modifiedTime) ? fmtDataOra(f.createdTime || f.modifiedTime) : '?'} · ${fmtNr(Number(f.size || 0) / 1048576, 1)} MB</div>` : ''}
+          ${a.refuz ? `<div><b>Nu se poate folosi:</b> ${escapeHtml(a.refuz)}. Pune balanța bună în folderul ARAFURA-INVENTAR din Drive sau încarcă fișierul de pe calculator.</div>` : ''}
+          ${(a.atentionari || []).map(x => `<div class="inv-balanta-atentie">ATENȚIE: ${escapeHtml(x)}</div>`).join('')}
+          <div class="inv-butoane">
+            ${a.refuz ? '' : '<button id="inv-drive-foloseste">Folosește acest fișier</button>'}
+            <button id="inv-drive-renunta" class="btn-secundar">Renunță</button>
+          </div></div>`;
+        const fo = document.getElementById('inv-drive-foloseste');
+        if (fo) fo.addEventListener('click', () => descarcaDinDrive(f));
+        document.getElementById('inv-drive-renunta').addEventListener('click', () => { balantaPas++; balanta = { faza: 'liber' }; arataBalanta(); });
+        return;
+      }
       if (b.faza === 'citeste') {
         el.innerHTML = `<div class="mesaj inv-balanta">${escapeHtml(b.text || 'Citesc fișierul…')}</div>`;
         return;
@@ -1608,6 +1631,86 @@ async function pagInventarSesiune(id) {
       logActivitate('inventar', 'incarca-balanta', { id, fisier: b.rez.fisier, pozitii: x.pozitii, inlocuit: !!x.inlocuit });
       await deseneaza();
     };
+
+    // ---- balanța din Drive (INV2-29): Edge Function inv-drive; fișierul descărcat merge pe ACELAȘI drum
+    // ca un fișier ales de pe calculator (citesteFisierBalanta → rezumat → „Confirmă”).
+    const cereDrive = async (corp) => {
+      const cfg = window.ARAFURA_CONFIG || {};
+      const { data: { session } } = await stare.client.auth.getSession();
+      if (!session) throw new Error('Ai fost deconectat — intră din nou în cont.');
+      let r;
+      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const ceas = ctl ? setTimeout(() => ctl.abort(), 90000) : null;
+      try {
+        r = await fetch(cfg.SUPABASE_URL + '/functions/v1/inv-drive', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + session.access_token, apikey: cfg.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.assign({ sesiune: id }, corp)),
+          signal: ctl ? ctl.signal : undefined,
+        });
+      } catch (x) {
+        clearTimeout(ceas);
+        throw new Error('fără internet, timp depășit sau funcția din Supabase nu răspunde — încearcă din nou sau încarcă fișierul de pe calculator.');
+      }
+      if (!r.ok) {
+        clearTimeout(ceas);
+        let j = null;
+        try { j = await r.json(); } catch (x) { /* */ }
+        if (j && j.eroare) throw new Error(j.eroare + ' — poți încărca fișierul de pe calculator.');   // de la funcția noastră
+        if (r.status === 404) throw new Error('funcția „inv-drive” nu e instalată în Supabase — încarcă fișierul de pe calculator.');
+        throw new Error('eroare ' + r.status + ((j && j.message) ? ': ' + j.message : '') + ' — poți încărca fișierul de pe calculator.');
+      }
+      r.ceas = ceas;                         // se oprește după ce s-a citit tot corpul
+      return r;
+    };
+    const cautaInDrive = async () => {
+      if (['citeste', 'trimite', 'drive'].includes(balanta.faza)) return;
+      const pas = ++balantaPas;
+      const inca = () => pas === balantaPas && generatie === inventarGeneratie;
+      balanta = { faza: 'drive', text: 'Caut în Drive…' };
+      arataBalanta();
+      try {
+        const [B, IA2] = await Promise.all([incarcaInventarBalanta(), incarcaInventarAdmin()]);
+        const r = await cereDrive({ actiune: 'lista' });
+        let j;
+        try { j = await r.json(); } finally { clearTimeout(r.ceas); }
+        if (!inca()) return;
+        const ses = (ultim && ultim.sesiune) || {};
+        const azi = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });
+        const alegere = IA2.alegeBalantaDrive(j.fisiere || [], { cod_depozit: ses.cod_depozit, ziua: ses.ziua }, azi, B.verificaNumele);
+        balanta = { faza: 'drive_ales', alegere };
+      } catch (x) {
+        if (!inca()) return;
+        balanta = { faza: 'retea', text: 'Nu pot lua balanța din Drive: ' + (x && x.name === 'AbortError' ? 'timp depășit — încearcă din nou' : (x && x.message ? x.message : String(x))) };
+      }
+      arataBalanta();
+    };
+    const descarcaDinDrive = async (f) => {
+      if (balanta.faza !== 'drive_ales' || !f) return;
+      const pas = ++balantaPas;
+      const inca = () => pas === balantaPas && generatie === inventarGeneratie;
+      balanta = { faza: 'drive', text: 'Descarc ' + f.name + ' din Drive…' };
+      arataBalanta();
+      try {
+        const r = await cereDrive({ actiune: 'descarca', fisier: f.id });
+        let buf;
+        try { buf = await r.arrayBuffer(); } finally { clearTimeout(r.ceas); }
+        if (!inca()) return;
+        if (Number(f.size) > 0 && buf.byteLength !== Number(f.size)) {
+          throw new Error('fișierul a venit incomplet (' + fmtInt(buf.byteLength) + ' din ' + fmtInt(Number(f.size)) + ' octeți) — încearcă din nou.');
+        }
+        logActivitate('inventar', 'balanta-drive', { id, fisier: f.name, octeti: buf.byteLength });
+        balanta = { faza: 'liber' };
+        // același drum ca fișierul de pe calculator
+        await citesteFisierBalanta({ name: f.name, size: buf.byteLength, arrayBuffer: async () => buf });
+      } catch (x) {
+        if (!inca()) return;
+        balanta = { faza: 'retea', text: 'Nu pot lua balanța din Drive: ' + (x && x.name === 'AbortError' ? 'timp depășit — încearcă din nou' : (x && x.message ? x.message : String(x))) };
+        arataBalanta();
+      }
+    };
+    const driveBtn = document.getElementById('inv-balanta-drive');
+    if (driveBtn) driveBtn.addEventListener('click', cautaInDrive);
 
     const alege = document.getElementById('inv-balanta-alege');
     if (alege) alege.addEventListener('click', () => {

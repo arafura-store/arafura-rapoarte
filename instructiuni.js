@@ -259,7 +259,7 @@ window.ARAFURA_INSTRUCTIUNI = {
           <li><strong>Luni:</strong> se pune setul săptămânal, ca de obicei (nu are legătură cu inventarul).</li>
           <li><strong>Marţi:</strong> ajunge marfă la Marvimex → se recepţionează şi se pune pe raft. Intră în stocul Marvimex şi va fi în balanţa de joi. ✔</li>
           <li><strong>Miercuri:</strong> depozitul trimite marfă spre Marvimex → stă în X. În balanţa de joi e la X, nu la Marvimex, deci nu încurcă. ✔</li>
-          <li><strong>Joi dimineaţă:</strong> balanţa pe firmă de la 01 până miercuri inclusiv (<code>…-FIRMA.xlsx</code> cu data de miercuri); se încarcă în sesiune; se opreşte vânzarea; se numără.</li>
+          <li><strong>Joi dimineaţă:</strong> balanţa pe firmă de la 01 până miercuri inclusiv (<code>…-FIRMA.xlsx</code> cu data de miercuri), pusă în folderul ARAFURA-INVENTAR din Drive; în sesiune, „Încarcă ultima balanță din Drive” → „Folosește acest fișier” → „Confirmă” (sau, de rezervă, „Încarcă balanța de pe calculator”); se opreşte vânzarea; se numără.</li>
           <li><strong>Joi, în timpul numărării:</strong> ajung cutiile plecate miercuri → rămân închise, deoparte, nu se scanează şi nu se recepţionează. ✔</li>
           <li><strong>Joi, după numărare:</strong> se închide sesiunea, se descarcă fişierul TEAM, se face importul; <strong>abia apoi</strong> se recepţionează cutiile de joi şi se reia vânzarea. ✔</li>
         </ul>
