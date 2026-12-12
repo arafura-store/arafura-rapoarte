@@ -82,6 +82,15 @@ table.ultimele thead th { position: sticky; top: 0; background: var(--card); }
 .blocaj-ratate { font-size: 1.3rem; font-weight: 800; background: #fff; color: var(--rosu); padding: .4rem .8rem; border-radius: 6px; }
 .blocaj button { font-size: 1.5rem; padding: .8rem 2rem; margin-top: 1rem; background: #fff; color: var(--rosu); border: 0; border-radius: 8px; font-weight: 800; cursor: pointer; }
 .blocaj .mic { color: #fde2e2; }
+/* INV2 R: încercările și așteptarea citirii */
+.blocaj-incercare { font-size: 1.6rem; font-weight: 900; margin: .3rem 0; }
+.blocaj .btn-alt-cod { font-size: 1.9rem; padding: 1rem 2.2rem; display: block; margin: 1rem auto .3rem; box-shadow: 0 0 0 4px rgba(255,255,255,.5); }
+.blocaj #btn-deblocare { font-size: 1.1rem; padding: .6rem 1.4rem; }
+.blocaj.blocaj-protocol #btn-deblocare { font-size: 1.5rem; padding: .8rem 2rem; }
+.blocaj.blocaj-asteapta { background: rgba(154, 52, 18, .97); }
+.blocaj.blocaj-asteapta .blocaj-titlu { animation: clipeste 1s step-start infinite; }
+@keyframes clipeste { 50% { opacity: .55; } }
+@media (max-height: 800px) { .blocaj-titlu { font-size: 2.4rem; } .blocaj-sub { font-size: 1.5rem; margin-bottom: .5rem; } .blocaj p { margin: .4rem 0; } }
 
 /* „Caută produs” (INV2-20) */
 .rand-cautare { margin: .4rem 0 .8rem; }

@@ -4,6 +4,8 @@
 // magazine, lista MAGAZINE; la Showroom până vine lista lui și la depozite, nu), ultimul furnizor,
 // datele de intrare / vânzare și unitatea de măsură; produsul găsit numai în istoricul firmei apare galben.
 // Din 12.12.2026 (L2): codul care nu există nicăieri NU se numără — alarmă, ecran roșu, blocare până la click de mouse.
+// Din 12.12.2026 (R, decizia 20): pe ecranul roșu, „SCANEAZĂ ALT COD AL PRODUSULUI” — până la 3 coduri; un cod bun
+// numără produsul și codurile greșite se uită; după 3 coduri greșite (sau „Nu are alt cod”) — protocolul de mai sus.
 // Toate textele din bază se pun în pagină numai prin textContent (fără innerHTML cu date).
 'use strict';
 
@@ -129,29 +131,164 @@
     try { localStorage.setItem(cheieBlocaj(), st.blocaj.serializeaza()); } catch (e) { /* */ }
   }
   function eBlocat() { return !!(st.blocaj && st.blocaj.eBlocat()); }
+  let ceasAltCod = null;
+  function opresteCeasAltCod() { clearTimeout(ceasAltCod); ceasAltCod = null; }
+  function mesajBlocaj(text) {
+    $('blocaj-mesaj').textContent = text || '';
+    $('blocaj-mesaj').hidden = !text;
+  }
   function arataBlocaj() {
     const blocat = eBlocat();
     $('blocaj').hidden = !blocat;
-    if (!blocat) return;
-    $('blocaj-cod').textContent = st.blocaj.cod();
-    const n = st.blocaj.citiriRatate();
-    $('blocaj-ratate').hidden = n === 0;
-    $('blocaj-ratate').textContent = 'Scanarea NU s-a luat (' + n + (n === 1 ? ' citire' : ' citiri')
-      + ' în timpul blocării). Apasă întâi „Am pus deoparte”.';
+    if (!blocat) { opresteCeasAltCod(); mesajBlocaj(''); return; }
+    const b = st.blocaj;
+    const faza = b.faza();
+    const fazaVeche = $('blocaj').dataset.faza;
+    if (fazaVeche && fazaVeche !== faza && faza !== 'incercari') mesajBlocaj('');
+    $('blocaj').dataset.faza = faza;
+    $('blocaj').classList.toggle('blocaj-asteapta', faza === 'asteapta');
+    $('blocaj').classList.toggle('blocaj-protocol', faza === 'protocol');
+    const coduri = b.coduri().length ? b.coduri() : [b.cod()];
+    $('blocaj-cod').textContent = coduri.join(', ');
+    $('blocaj-eticheta').textContent = coduri.length > 1 ? (faza === 'protocol' ? 'Codurile citite:' : 'Coduri citite:') : 'Codul citit:';
+    const n = b.citiriRatate();
+    if (faza === 'asteapta') {
+      $('blocaj-titlu').textContent = 'SCANEAZĂ ACUM ALT COD';
+      $('blocaj-sub').textContent = 'de pe ACELAȘI produs — o singură citire, în 30 de secunde';
+      $('blocaj-incercare').hidden = true;
+      $('blocaj-text').hidden = true;
+      $('blocaj-ratate').hidden = true;
+      $('btn-alt-cod').hidden = true;
+      $('btn-alt-renunta').hidden = false;
+      $('btn-deblocare').hidden = true;
+      $('blocaj-nota').textContent = 'Scanează acum. „Renunță” merge numai cu mouse-ul.';
+    } else if (faza === 'incercari') {
+      $('blocaj-titlu').textContent = 'COD NECUNOSCUT';
+      $('blocaj-sub').textContent = 'CAUTĂ ALT COD DE BARE PE PRODUS';
+      $('blocaj-incercare').hidden = false;
+      $('blocaj-incercare').textContent = 'Încercarea ' + b.incercare() + ' din ' + L.INCERCARI_MAXIME;
+      $('blocaj-text').hidden = true;
+      $('blocaj-ratate').hidden = n === 0;
+      $('blocaj-ratate').textContent = 'Scanarea NU s-a luat (' + n + (n === 1 ? ' citire' : ' citiri')
+        + ' fără buton apăsat). Apasă întâi „SCANEAZĂ ALT COD AL PRODUSULUI”.';
+      $('btn-alt-cod').hidden = !b.poateAltCod();
+      $('btn-alt-renunta').hidden = true;
+      $('btn-deblocare').hidden = false;
+      $('btn-deblocare').textContent = 'Nu are alt cod — am pus deoparte';
+      $('blocaj-nota').textContent = 'Butoanele merg numai cu mouse-ul. Fără buton apăsat, scanarea nu se ia.';
+    } else {
+      $('blocaj-titlu').textContent = 'COD NECUNOSCUT';
+      $('blocaj-sub').textContent = 'PUNE PRODUSUL DEOPARTE';
+      $('blocaj-incercare').hidden = true;
+      $('blocaj-text').hidden = false;
+      $('blocaj-ratate').hidden = n === 0;
+      $('blocaj-ratate').textContent = 'Scanarea NU s-a luat (' + n + (n === 1 ? ' citire' : ' citiri')
+        + ' în timpul blocării). Apasă întâi „Am pus deoparte”.';
+      $('btn-alt-cod').hidden = true;
+      $('btn-alt-renunta').hidden = true;
+      $('btn-deblocare').hidden = false;
+      $('btn-deblocare').textContent = 'Am pus deoparte';
+      $('blocaj-nota').textContent = 'Butonul merge numai cu mouse-ul.';
+    }
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
-  function blocheaza(cod) {
-    st.blocaj.blocheaza(cod);
-    salveazaBlocaj();
+  function bandaBlocaj() {
+    if (!eBlocat()) return;
+    if (st.blocaj.faza() === 'protocol') banda('COD NECUNOSCUT: ' + st.blocaj.cod() + ' — NU s-a numărat. Pune produsul deoparte.', 'rosu');
+    else banda('COD NECUNOSCUT: ' + st.blocaj.cod() + ' — caută alt cod pe produs.', 'rosu');
+  }
+  // Codurile produsului nelămurit intră în coadă ÎNAINTEA oricărei deblocări (ordinea e obligatorie, decizia 20 b).
+  function pornesteProtocol(blocaj, sesiuneId, cheie) {
+    for (const r of L.randuriNecunoscute(blocaj.deNotat(), sesiuneId)) st.coada.adauga(r);
+    salveazaCoada();
+    blocaj.marcheazaNotate();
+    try { localStorage.setItem(cheie || cheieBlocaj(), blocaj.serializeaza()); } catch (e) { /* */ }
+    trimite();
+  }
+  function laNecunoscut(cod) {
+    opresteCeasAltCod();
+    const r = st.blocaj.noteazaNecunoscut(cod, L.genereazaId(), new Date().toISOString());
+    if (r.fel === 'protocol') pornesteProtocol(st.blocaj, st.sesiune.id);
+    else salveazaBlocaj();
     if ($('fereastra-ajutor').open) $('fereastra-ajutor').close();
     ascundePanouri();
     st.curent = null;
-    banda('COD NECUNOSCUT: ' + cod + ' — NU s-a numărat. Pune produsul deoparte.', 'rosu');
+    bandaBlocaj();
     arataBlocaj();
-    alarma();
+    if (r.fel === 'acelasi') {
+      sunet(false);
+      mesajBlocaj('Ai scanat același cod. Caută ALT cod pe produs și apasă din nou butonul.');
+    } else {
+      mesajBlocaj('');
+      alarma();
+    }
+  }
+  function armeazaAltCod(ev) {
+    if (!eBlocat()) return;
+    if (st.caut) { sunet(false); refocus(); return; }
+    if (st.blocaj.expirat(Date.now())) { expiraIncercari(); return; }
+    if (!st.blocaj.armeaza(ev ? ev.detail : 0)) return;
+    armatLa = Date.now();
+    mesajBlocaj('');
+    sunet(true);
+    arataBlocaj();
+    opresteCeasAltCod();
+    ceasAltCod = setTimeout(() => {
+      ceasAltCod = null;
+      if (!eBlocat() || st.blocaj.faza() !== 'asteapta') return;
+      st.blocaj.dezarmeaza();
+      arataBlocaj();
+      sunet(false);
+      mesajBlocaj('Nu ai scanat nimic în 30 de secunde. Apasă din nou butonul.');
+    }, L.ASTEPTARE_COD_MS);
+  }
+  let armatLa = 0;
+  function renuntaAltCod(ev) {
+    if (!eBlocat() || !(ev && ev.detail >= 1)) return;
+    if (Date.now() - armatLa < 400) return;    // al doilea click al unui dublu-click pe butonul mare
+    st.blocaj.dezarmeaza();
+    opresteCeasAltCod();
+    arataBlocaj();
+  }
+  function expiraIncercari() {
+    pornesteProtocol(st.blocaj, st.sesiune.id);
+    bandaBlocaj();
+    arataBlocaj();
+    mesajBlocaj('Au trecut 10 minute. Codurile au plecat la birou. Pune produsul deoparte.');
+  }
+  async function cautaAltCod(cod) {
+    if (st.blocaj.areCod(cod)) { laNecunoscut(cod); return; }
+    mesajBlocaj('Caut ' + cod + '…');
+    const nr = ++st.ordine;
+    st.caut = nr;
+    let rez, error;
+    try {
+      ({ data: rez, error } = await rpc('ar_inv_cauta', { p_sesiune: st.sesiune.id, p_cod: cod }));
+    } finally {
+      if (st.caut === nr) st.caut = 0;
+    }
+    if (nr !== st.ordine || !eBlocat()) return;
+    if (error) {
+      sunet(false);
+      arataBlocaj();
+      mesajBlocaj(eRetea(error) ? 'FĂRĂ INTERNET — codul nu s-a putut verifica. Apasă din nou butonul și scanează încă o dată.'
+        : textEroare(error));
+      return;
+    }
+    if (rez.stare === 'necunoscut' && !rez.nu_se_numara) { laNecunoscut(rez.cod); return; }
+    if (!st.blocaj.gasit()) { arataBlocaj(); return; }   // cod cunoscut: codurile greșite se uită (decizia 20)
+    salveazaBlocaj();
+    arataBlocaj();
+    banda(null);
+    $('camp-scanare').value = '';
+    $('camp-cantitate').value = '';
+    arataRezultat(rez);
   }
   function deblocheaza(ev) {
-    if (!st.blocaj || !st.blocaj.incearcaDeblocare(ev ? ev.detail : 0)) return;
+    if (!st.blocaj || !eBlocat() || !(ev && ev.detail >= 1)) return;
+    if (st.caut) { sunet(false); return; }     // o căutare a altui cod e în drum
+    if (st.blocaj.deNotat().length) pornesteProtocol(st.blocaj, st.sesiune.id);
+    if (!st.blocaj.incearcaDeblocare(ev.detail)) return;
     salveazaBlocaj();
     arataBlocaj();
     $('camp-scanare').value = '';
@@ -166,10 +303,37 @@
     if (ev.key === 'F5') return;
     ev.preventDefault();
     ev.stopPropagation();
-    if (st.blocaj.laTasta(ev.key).alarma) {
+    const astepta = st.blocaj.faza() === 'asteapta';
+    const r = st.blocaj.laTasta(ev.key);
+    if (r.citire) {
+      opresteCeasAltCod();
+      arataBlocaj();
+      cautaAltCod(r.citire);
+      return;
+    }
+    if (r.alarma) {
       salveazaBlocaj();
       arataBlocaj();
       alarma();
+      return;
+    }
+    if (astepta && st.blocaj.faza() !== 'asteapta') { opresteCeasAltCod(); arataBlocaj(); }
+  }
+  // INV2 R: încercările rămase pe laptop de la o sesiune părăsită pleacă la birou (decizia 20 b4).
+  // idSesiune = sesiunea de sărit (null = niciuna); doarExpirate = numai cele lăsate peste 10 minute.
+  function maturaBlocajeVechi(idSesiune, doarExpirate) {
+    const prefix = 'arafura-inventar-blocaj:' + st.email + ':';
+    let chei = [];
+    try { for (let i = 0; i < localStorage.length; i++) chei.push(localStorage.key(i)); } catch (e) { chei = []; }
+    for (const k of chei) {
+      if (!k || k.indexOf(prefix) !== 0) continue;
+      const rest = k.slice(prefix.length);
+      if (!/^[0-9]+$/.test(rest) || Number(rest) === idSesiune) continue;
+      let v = null;
+      try { v = localStorage.getItem(k); } catch (e) { /* */ }
+      const b = L.creeazaBlocaj(v);
+      if (doarExpirate && !b.expirat(Date.now())) continue;
+      if (b.deNotat().length) pornesteProtocol(b, Number(rest), k);
     }
   }
 
@@ -362,11 +526,15 @@
     banda(null);
     arata('ecran-scanare');
     $('camp-scanare').value = '';
+    maturaBlocajeVechi(s.id);
     let salvat = null;
     try { salvat = localStorage.getItem(cheieBlocaj()); } catch (e) { /* */ }
     st.blocaj = L.creeazaBlocaj(salvat);
+    opresteCeasAltCod();
+    mesajBlocaj('');
     if (eBlocat()) {
-      banda('COD NECUNOSCUT: ' + st.blocaj.cod() + ' — NU s-a numărat. Pune produsul deoparte.', 'rosu');
+      if (st.blocaj.expirat(Date.now())) pornesteProtocol(st.blocaj, s.id);
+      bandaBlocaj();
       arataBlocaj();
       alarma();
     } else {
@@ -381,6 +549,15 @@
   }
 
   async function iesi() {
+    // R: niciun cod nenotat nu rămâne pe laptop la ieșire — intră în coadă, iar paza „netrimise” de mai jos îl prinde.
+    if (st.email && st.coada) {
+      if (st.sesiune && st.blocaj && st.blocaj.deNotat().length) {
+        pornesteProtocol(st.blocaj, st.sesiune.id);
+        bandaBlocaj();
+        arataBlocaj();
+      }
+      maturaBlocajeVechi(st.sesiune ? st.sesiune.id : null);
+    }
     // Deconectat: se poate ieși; netrimisele rămân pe laptop (pe e-mail) și pleacă după reintrare cu același cont.
     if (st.coada && st.coada.numar() > 0 && !st.deconectat) {
       const t = 'Mai sunt ' + st.coada.numar() + ' scanări netrimise. Nu ieși până nu pleacă (verifică internetul).';
@@ -464,17 +641,20 @@
       return;
     }
     if (rez.stare === 'necunoscut') {
-      if (rez.nu_se_numara) {
-        sunet(false);
-        banda('Codul ' + rez.cod + ': NU se numără (hotărât la birou). Pune produsul deoparte.', 'portocaliu');
-        return;
-      }
-      // Codul nu există nicăieri: evidența pleacă prin coadă, ecranul se blochează (L2).
-      st.coada.adauga({ id: L.genereazaId(), tip: 'necunoscut', sesiune: st.sesiune.id, cod: rez.cod,
-                        moment: new Date().toISOString() });
-      salveazaCoada();
-      trimite();
-      blocheaza(rez.cod);
+      if (rez.nu_se_numara) { arataRezultat(rez); return; }
+      // Codul nu există nicăieri: ecran roșu cu „Scanează alt cod” (R); în coadă intră numai la protocol.
+      laNecunoscut(rez.cod);
+      return;
+    }
+    arataRezultat(rez);
+  }
+
+  // Ce urmează după un cod cunoscut — același drum pentru scanarea obișnuită și pentru „alt cod” (R).
+  function arataRezultat(rez) {
+    if (rez.stare === 'necunoscut') {          // aici ajunge numai „nu se numără”
+      sunet(false);
+      banda('Codul ' + rez.cod + ': NU se numără (hotărât la birou). Pune produsul deoparte.', 'portocaliu');
+      $('camp-scanare').focus();
       return;
     }
     const produse = rez.produse || [];
@@ -854,11 +1034,21 @@
     document.addEventListener('keydown', laTastaBlocaj, true);
     $('btn-deblocare').addEventListener('click', deblocheaza);
     $('btn-deblocare').addEventListener('keydown', ev => { ev.preventDefault(); });
+    $('btn-alt-cod').addEventListener('click', armeazaAltCod);
+    $('btn-alt-cod').addEventListener('keydown', ev => { ev.preventDefault(); });
+    $('btn-alt-renunta').addEventListener('click', renuntaAltCod);
+    $('btn-alt-renunta').addEventListener('keydown', ev => { ev.preventDefault(); });
     window.addEventListener('online', trimite);
     window.addEventListener('beforeunload', ev => {
-      if (st.coada && st.coada.numar() > 0) { ev.preventDefault(); ev.returnValue = ''; }
+      const nenotate = st.blocaj && st.blocaj.deNotat().length > 0;
+      if ((st.coada && st.coada.numar() > 0) || nenotate) { ev.preventDefault(); ev.returnValue = ''; }
     });
-    st.timer = setInterval(trimite, RETRIMITERE_MS);
+    st.timer = setInterval(() => {
+      // R: produs lăsat nelămurit pe ecranul roșu peste 10 minute → codurile pleacă la birou.
+      if (st.sesiune && eBlocat() && !st.caut && st.blocaj.faza() === 'incercari' && st.blocaj.expirat(Date.now())) expiraIncercari();
+      else if (!st.sesiune && st.email && st.coada) maturaBlocajeVechi(null, true);   // pe lista de sesiuni (după F5)
+      trimite();
+    }, RETRIMITERE_MS);
   }
 
   leaga();
