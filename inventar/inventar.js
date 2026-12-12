@@ -76,8 +76,16 @@
     el.prepend(p);
     el.hidden = false;
   }
+  function eDeconectat(err) {
+    const m = String((err && err.message) || err || '');
+    return /permission denied for function|jwt expired|invalid jwt|not authenticated/i.test(m + ' ' + ((err && err.code) || ''));
+  }
   function textEroare(err) {
     const m = String((err && err.message) || err || 'eroare');
+    if (eDeconectat(err)) {
+      st.deconectat = true;
+      return 'Ai fost deconectat (intrarea în cont a expirat). Apasă „Ieșire” și intră din nou în cont — scanările salvate nu se pierd.';
+    }
     return m.replace(/^inventar:\s*/, '');
   }
 
@@ -168,7 +176,9 @@
   async function rpc(nume, params) {
     try {
       const q = st.client.rpc(nume, params || {});
-      return await (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? q.abortSignal(AbortSignal.timeout(10000)) : q);
+      const rez = await (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? q.abortSignal(AbortSignal.timeout(10000)) : q);
+      if (rez && !rez.error) st.deconectat = false;      // intrarea și-a revenit: paza de la „Ieșire” se întoarce
+      return rez;
     } catch (e) {
       return { data: null, error: { message: String(e && e.message || e), code: '' } };
     }
@@ -210,7 +220,11 @@
             // Evidența unei citiri blocate (fără cantitate). Refuz sigur / sesiune închisă → se renunță fără avertizare.
             const { data: rn, error: en } = await rpc('ar_inv_noteaza_necunoscut', {
               p_sesiune: r.sesiune, p_id: r.id, p_cod: r.cod, p_moment: r.moment });
-            if (en && !eRefuzSigur(en)) { st.coada.esuat(r.id); salveazaCoada(); oprit = true; break; }
+            if (en && !eRefuzSigur(en)) {
+              st.coada.esuat(r.id); salveazaCoada(); oprit = true;
+              if (eDeconectat(en)) banda(textEroare(en), 'rosu');
+              break;
+            }
             st.coada.confirma(r.id); salveazaCoada();
             void rn;
             continue;
@@ -227,6 +241,7 @@
           }
           if (error) {
             st.coada.esuat(r.id); salveazaCoada(); oprit = true;
+            if (eDeconectat(error)) { banda(textEroare(error), 'rosu'); break; }
             if (!eRetea(error) && (r.incercari || 0) + 1 === 3) {
               avertizare('Scanările nu pleacă (încercat de 3 ori): ' + textEroare(error) + '. Nu închide pagina; spune-i lui Eugen.');
             }
@@ -366,13 +381,15 @@
   }
 
   async function iesi() {
-    if (st.coada && st.coada.numar() > 0) {
+    // Deconectat: se poate ieși; netrimisele rămân pe laptop (pe e-mail) și pleacă după reintrare cu același cont.
+    if (st.coada && st.coada.numar() > 0 && !st.deconectat) {
       const t = 'Mai sunt ' + st.coada.numar() + ' scanări netrimise. Nu ieși până nu pleacă (verifică internetul).';
       if ($('ecran-scanare').hidden) $('sesiuni-eroare').textContent = t; else banda(t, 'rosu');
       refocus();
       return;
     }
     inchideCautarea();
+    st.deconectat = false;
     await st.client.auth.signOut();
     st.email = ''; st.sesiune = null; st.coada = null;
     arata('ecran-intrare');

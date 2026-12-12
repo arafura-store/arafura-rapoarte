@@ -962,6 +962,20 @@ function aplicaSortare(q, filtre, implicit) {
 // Lista sesiunilor (#/inventar) şi sesiunea în mers (#/inventar?s=ID), reîmprospătată la 10 secunde.
 // ============================================================================
 
+// Intrarea în cont a expirat (de ex. laptop adormit ore întregi): baza vede un vizitator și răspunde
+// „permission denied for function …” / JWT expirat. Se încearcă o reînnoire; dacă nu merge, mesaj clar.
+function eDeconectat(e) {
+  const t = String((e && e.message) || '') + ' ' + String((e && e.code) || '');
+  return /permission denied for function|jwt expired|invalid jwt|not authenticated|PGRST30[0-9]/i.test(t);
+}
+function htmlDeconectat() {
+  return '<div class="mesaj danger"><b>Ai fost deconectat</b> (intrarea în cont a expirat). Intră din nou în cont; nu s-a pierdut nimic.'
+    + '<div class="inv-butoane"><button id="btn-reintra">Intră din nou</button></div></div>';
+}
+function legaReintra() {
+  const b = document.getElementById('btn-reintra');
+  if (b) b.addEventListener('click', () => { const x = document.getElementById('btn-iesire'); if (x) x.click(); else location.reload(); });
+}
 let inventarTimer = null;
 function opresteInventarTimer() {
   if (inventarTimer) { clearInterval(inventarTimer); inventarTimer = null; }
@@ -1031,7 +1045,7 @@ function descarcaFisier(nume, blob) {
   setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
 }
 
-async function pagInventar(filtre) {
+async function pagInventar(filtre, dupaReinnoire) {
   const continut = document.getElementById('continut');
   if (stare.utilizator.rol !== 'admin') {
     continut.innerHTML = '<div class="mesaj danger">Doar administratorul.</div>';
@@ -1040,6 +1054,11 @@ async function pagInventar(filtre) {
   if (filtre.s) return pagInventarSesiune(Number(filtre.s));
 
   const { data: ses, error } = await stare.client.rpc('ar_inv_sesiuni_admin');
+  if (error && eDeconectat(error) && !dupaReinnoire) {
+    const { data: rs, error: re } = await stare.client.auth.refreshSession();
+    if (!re && rs && rs.session) return pagInventar(filtre, true);     // reînnoit: încă o dată (o singură dată)
+    continut.innerHTML = '<h2 class="titlu-pagina">Inventar</h2>' + htmlDeconectat(); legaReintra(); return;
+  }
   if (error) throw error;
   const azi = new Date();
   const aziIso = azi.getFullYear() + '-' + String(azi.getMonth() + 1).padStart(2, '0') + '-' + String(azi.getDate()).padStart(2, '0');
@@ -1124,6 +1143,8 @@ async function pagInventarSesiune(id) {
   let clar = [];
   let clarPanou = null;        // { cod, faza: 'cauta' | 'confirma' | 'nsn', art, rezultate }
   let clarVazute = null;       // codurile nelămurite deja văzute (pentru bipul de cod nou)
+  let reinnoitDeja = false;    // reînnoirea intrării în cont s-a încercat deja (eDeconectat)
+  let reinnoireInCurs = false;
   let adminAClicat = false;    // browserul lasă sunet numai după un click în pagină
   const titluBaza = document.title.replace(/^\(\d+\)\s*/, '');
 
@@ -1142,9 +1163,27 @@ async function pagInventarSesiune(id) {
     }
     if (!rc.error && Array.isArray(rc.data)) clar = rc.data;
     if (error) {
+      if (eDeconectat(error)) {
+        if (reinnoireInCurs) return;             // o bătaie a timerului în timpul reînnoirii: nu desenăm
+        if (!reinnoitDeja) {                     // o singură încercare de reînnoire, apoi mesaj
+          reinnoitDeja = true;
+          reinnoireInCurs = true;
+          let rs = null, re = null;
+          try { ({ data: rs, error: re } = await stare.client.auth.refreshSession()); } finally { reinnoireInCurs = false; }
+          if (!re && rs && rs.session) { reinnoitDeja = 'reinnoit'; return deseneaza(); }
+        }
+        if (reinnoitDeja !== 'reinnoit') {       // reînnoirea a eșuat: chiar e deconectat
+          opresteInventarTimer();
+          loc.innerHTML = htmlDeconectat();
+          legaReintra();
+          return;
+        }
+        // reînnoit și tot refuzat: nu e o deconectare — se arată eroarea așa cum e (mai jos)
+      }
       loc.innerHTML = '<div class="mesaj danger">' + escapeHtml((error.message || '').replace(/^inventar:\s*/, '')) + '</div>';
       return;
     }
+    reinnoitDeja = false;
     ultim = d;
     const s = d.sesiune;
     const r = d.randuri || [];
