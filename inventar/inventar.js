@@ -372,6 +372,7 @@
       refocus();
       return;
     }
+    inchideCautarea();
     await st.client.auth.signOut();
     st.email = ''; st.sesiune = null; st.coada = null;
     arata('ecran-intrare');
@@ -381,6 +382,7 @@
   // ------------------------------------------------------------------ scanare
   function ascundePanouri() {
     $('produs').hidden = true;
+    inchideCautarea();
     $('alegere').hidden = true;
     $('corectie').hidden = true;
     st.confirmare = null;
@@ -390,7 +392,8 @@
   function refocus() {
     if (eBlocat()) return;
     if (!$('ecran-scanare').hidden) {
-      if (!$('alegere').hidden) $('camp-alegere').focus();
+      if (!$('cautare').hidden) $('camp-cautare').focus();
+      else if (!$('alegere').hidden) $('camp-alegere').focus();
       else if (!$('corectie').hidden) $('camp-corectie').focus();
       else if (!$('produs').hidden) $('camp-cantitate').focus();
       else $('camp-scanare').focus();
@@ -409,7 +412,9 @@
     await cauta(cod);
   }
 
-  async function cauta(cod) {
+  // asteptat = codul intern al produsului ales din „Caută produs”: se primește numai produsul acela;
+  // altfel mesaj, fără blocare și fără rând de cod necunoscut (produsul din listă există, doar nu se poate scana așa).
+  async function cauta(cod, asteptat) {
     ascundePanouri();
     st.curent = null;
     banda('Caut ' + cod + '…', 'gri');
@@ -431,6 +436,16 @@
       return;
     }
     banda(null);
+    if (asteptat) {
+      const p = (rez.produse || []).find(x => x.cod_art === asteptat);
+      if (!p) {
+        sunet(false);
+        banda('Produsul ' + asteptat + ' nu poate fi ales din listă — întreabă la birou.', 'rosu');
+        return;
+      }
+      alege(asteptat, p);
+      return;
+    }
     if (rez.stare === 'necunoscut') {
       if (rez.nu_se_numara) {
         sunet(false);
@@ -451,6 +466,71 @@
       return;
     }
     alege(rez.cod, produse[0]);
+  }
+
+  // ------------------------------------------------------------------ „Caută produs” (INV2-20)
+  let cautareOrdine = 0;
+  let cautareTimer = null;
+  function inchideCautarea() {
+    clearTimeout(cautareTimer);
+    cautareOrdine++;                          // un răspuns întârziat nu mai desenează
+    $('cautare').hidden = true;
+    $('cautare-lista').textContent = '';
+    $('cautare-mesaj').textContent = '';
+    $('camp-cautare').value = '';
+  }
+  function deschideCautarea(ev) {
+    if (eBlocat() || (ev && ev.detail === 0)) { refocus(); return; }   // numai click de mouse
+    if (st.caut) { banda('Așteaptă — încă caut codul scanat. Apoi deschide căutarea.', 'gri'); refocus(); return; }
+    ascundePanouri();
+    st.curent = null;
+    banda(null);
+    $('cautare').hidden = false;
+    $('camp-cautare').focus();
+  }
+  async function cautaText(imediat, laEnter) {
+    clearTimeout(cautareTimer);
+    const c = L.interpreteazaCautare($('camp-cautare').value);
+    if (c.fel === 'cod_scanat') {
+      if (!imediat) return;
+      if (st.caut) { $('cautare-mesaj').textContent = 'Așteaptă — încă caut codul de dinainte.'; return; }
+      inchideCautarea(); await cauta(c.cod); return;
+    }
+    if (c.fel === 'prea_scurt') {
+      $('cautare-lista').textContent = '';
+      $('cautare-mesaj').textContent = imediat ? 'Scrie cel puțin 3 caractere.' : '';
+      return;
+    }
+    if (!imediat) { cautareTimer = setTimeout(() => cautaText(true), 400); return; }
+    if (!st.sesiune || $('cautare').hidden) return;
+    const nr = ++cautareOrdine;
+    $('cautare-mesaj').textContent = 'Caut…';
+    const { data: rez, error } = await rpc('ar_inv_cauta_text', { p_sesiune: st.sesiune.id, p_text: c.text });
+    if (nr !== cautareOrdine || $('cautare').hidden) return;   // a pornit altă căutare sau s-a închis panoul
+    const lista = $('cautare-lista');
+    lista.textContent = '';
+    if (error) {
+      $('cautare-mesaj').textContent = eRetea(error) ? 'FĂRĂ INTERNET — încearcă din nou.' : textEroare(error);
+      return;
+    }
+    const prod = Array.isArray(rez) ? rez : [];
+    if (prod.length === 0 && laEnter) sunet(false);
+    $('cautare-mesaj').textContent = prod.length === 0 ? 'Nimic găsit. (Dacă ai scanat un cod, închide căutarea și scanează-l în câmpul de scanare.)'
+      : (prod.length >= 30 ? 'Primele 30 — scrie mai mult ca să restrângi.' : prod.length + (prod.length === 1 ? ' produs' : ' produse'));
+    for (const p of prod) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'buton-sesiune';
+      b.tabIndex = -1;
+      const um = L.etichetaUm(p.um);
+      const pret = p.pret != null ? L.pretRo(p.pret) : null;
+      b.textContent = (p.nume_art || p.cod_art) + ' — cod intern ' + p.cod_art
+        + (pret ? ' — ' + pret + ' lei' : '') + (um ? ' — ' + um : '') + (p.vechi ? ' — vechi' : '');
+      // Produsul ales se caută ca un cod scanat (după codul intern): vin toate informațiile și totalul numărat,
+      // iar scanarea se salvează cu cod_citit = cod_art.
+      b.addEventListener('click', ev => { if (ev.detail === 0) return; inchideCautarea(); cauta(p.cod_art, p.cod_art); });
+      lista.appendChild(b);
+    }
   }
 
   function arataAlegere(cod, produse) {
@@ -725,6 +805,16 @@
       if (ev.key === 'Enter') { ev.preventDefault(); salveazaCorectie(); }
     });
     $('btn-sterge-ultima').addEventListener('click', stergeUltima);
+    $('btn-cauta-produs').addEventListener('click', deschideCautarea);
+    $('btn-cautare-inchide').addEventListener('click', ev => {
+      if (ev.detail === 0) return;
+      inchideCautarea(); $('camp-scanare').focus();
+    });
+    $('camp-cautare').addEventListener('input', () => cautaText(false));
+    $('camp-cautare').addEventListener('keydown', ev => {
+      if (ev.key === 'Enter') { ev.preventDefault(); cautaText(true, true); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); inchideCautarea(); $('camp-scanare').focus(); }
+    });
 
     $('camp-alegere').addEventListener('keydown', ev => {
       if (ev.key === 'Enter') { ev.preventDefault(); laAlegere(); }

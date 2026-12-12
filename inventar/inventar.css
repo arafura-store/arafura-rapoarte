@@ -46,9 +46,10 @@ button:focus-visible, input:focus { outline: 3px solid #93c5fd; outline-offset: 
 .produs.produs-rosu { border-color: var(--rosu); }
 .produs.produs-portocaliu { border-color: var(--portocaliu); }
 .produs.produs-galben { border-color: var(--galben); background: #fefce8; }
-.produs-um { font-size: 1.5rem; font-weight: 800; letter-spacing: .02em; padding: .35rem .6rem; margin: 0 0 .6rem;
-  border-radius: 6px; background: #e8f5ee; color: var(--accent); }
-.produs-um.produs-um-alta { background: #fff7ed; color: var(--portocaliu); border: 2px solid var(--portocaliu); }
+.produs-um { display: block; width: 100%; box-sizing: border-box; font-size: 3.2rem; line-height: 1.15; font-weight: 900;
+  letter-spacing: .02em; padding: .45rem .8rem; margin: 0 0 .7rem; border-radius: 8px; background: #e8f5ee; color: var(--accent); }
+/* orice UM în afară de BUCATĂ (și UM necunoscută): fond portocaliu, să sară în ochi (INV2-21) */
+.produs-um.produs-um-alta { background: var(--portocaliu); color: #fff; border: 0; }
 .produs-nota { font-size: .9rem; color: var(--dim); margin-top: .35rem; }
 .produs-nume { font-size: 1.6rem; font-weight: 700; margin-bottom: .5rem; }
 .produs-date th { text-align: left; color: var(--dim); font-weight: 500; padding: .15rem 1.5rem .15rem 0; }
@@ -81,3 +82,8 @@ table.ultimele thead th { position: sticky; top: 0; background: var(--card); }
 .blocaj-ratate { font-size: 1.3rem; font-weight: 800; background: #fff; color: var(--rosu); padding: .4rem .8rem; border-radius: 6px; }
 .blocaj button { font-size: 1.5rem; padding: .8rem 2rem; margin-top: 1rem; background: #fff; color: var(--rosu); border: 0; border-radius: 8px; font-weight: 800; cursor: pointer; }
 .blocaj .mic { color: #fde2e2; }
+
+/* „Caută produs” (INV2-20) */
+.rand-cautare { margin: .4rem 0 .8rem; }
+#cautare-lista { display: flex; flex-direction: column; gap: .3rem; margin: .5rem 0; max-height: 50vh; overflow-y: auto; }
+#cautare-lista button { text-align: left; }

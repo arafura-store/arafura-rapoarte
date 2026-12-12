@@ -209,10 +209,19 @@
     return [0, 0.5, 1].map(p => ({ pornire: p, durata: 0.35, frecventa: 130 }));
   }
 
+  // „Caută produs” (INV2-20): ce facem cu textul din câmpul de căutare.
+  // 8+ cifre = un cod de bare scanat acolo din greșeală → se caută ca la scanare; sub 3 caractere → prea scurt.
+  function interpreteazaCautare(text) {
+    const t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if (/^[0-9]{8,}$/.test(t)) return { fel: 'cod_scanat', cod: t };
+    if (t.length < 3) return { fel: 'prea_scurt' };
+    return { fel: 'cauta', text: t };
+  }
+
   return {
     CANTITATE_CONFIRMARE, CANTITATE_MAXIMA, LUNGIME_COD,
     curataCod, interpreteazaCantitate, genereazaId, creeazaCoada,
     dataRo, pretRo, etichetaUm, liniiInfo, mesajVechi,
-    creeazaBlocaj, planAlarma,
+    creeazaBlocaj, planAlarma, interpreteazaCautare,
   };
 }));

@@ -988,6 +988,17 @@ function incarcaInventarTeam() {
     document.head.appendChild(sc);
   });
 }
+// Diferențe suspecte (INV2-19): inventar-admin.js se încarcă la prima desenare a sesiunii.
+function incarcaInventarAdmin() {
+  if (window.InventarAdmin) return Promise.resolve(window.InventarAdmin);
+  return new Promise((ok, nu) => {
+    const sc = document.createElement('script');
+    sc.src = 'inventar/inventar-admin.js?v=20261212';
+    sc.onload = () => { if (window.InventarAdmin) ok(window.InventarAdmin); else { sc.remove(); nu(new Error('inventar-admin.js nu s-a încărcat')); } };
+    sc.onerror = () => { sc.remove(); nu(new Error('nu pot încărca inventar-admin.js (internet?)')); };
+    document.head.appendChild(sc);
+  });
+}
 // Balanța de referință din pagină (INB-7, decizia 183): inventar-balanta.js se încarcă abia la primul click.
 function incarcaInventarBalanta() {
   if (window.InventarBalanta) return Promise.resolve(window.InventarBalanta);
@@ -1119,9 +1130,10 @@ async function pagInventarSesiune(id) {
   const deseneaza = async () => {
     let loc = document.getElementById('inv-sesiune');
     if (!loc || generatie !== inventarGeneratie) { return; }
-    const [{ data: d, error }, rc] = await Promise.all([
+    const [{ data: d, error }, rc, IA] = await Promise.all([
       stare.client.rpc('ar_inv_stare', { p_sesiune: id }),
-      stare.client.rpc('ar_inv_de_clarificat', { p_sesiune: id })]);
+      stare.client.rpc('ar_inv_de_clarificat', { p_sesiune: id }),
+      incarcaInventarAdmin().catch(() => null)]);
     loc = document.getElementById('inv-sesiune');
     if (!loc || generatie !== inventarGeneratie) return;      // am plecat între timp
     if (clarPanou) {                                          // panoul se reface după redesenare: păstrăm ce s-a tastat
@@ -1144,6 +1156,7 @@ async function pagInventarSesiune(id) {
     const scrollY = window.scrollY;
     const nelamurite = clar.filter(x => x.stare === 'nelamurit');
     const legateNerescanate = clar.filter(x => x.stare === 'legat' && !x.rescanat);
+    const suspecte = IA ? IA.diferenteSuspecte(r) : [];
     // Titlul filei: (N) coduri de clarificat; bip scurt la un cod nou (după primul click al adminului).
     document.title = (nelamurite.length ? '(' + nelamurite.length + ') ' : '') + titluBaza;
     const coduriNoi = nelamurite.filter(x => clarVazute && !clarVazute.has(x.cod));
@@ -1243,6 +1256,19 @@ async function pagInventarSesiune(id) {
         </table></div>
         <div id="inv-clar-panou"></div>` : ''}
 
+      ${suspecte.length ? `
+        <h3 class="inv-titlu-rosu">Diferențe suspecte — verifică la raft înainte de închidere (${fmtInt(suspecte.length)})</h3>
+        <p class="mic">Produse la care numărătoarea diferă foarte mult de program: de 10 ori sau mai mult (și cu cel puțin 5 bucăți), ori 20+ numărate fără stoc în program, ori numărat 0 la 20+ în program. Des e o confuzie de unitate (top / set / cutie numărate ca bucăți sau invers).${d.orientativ ? ' <b>Provizoriu, fără balanță:</b> scripticul e din balanța de luni.' : ''}</p>
+        ${tabel(suspecte, [
+          { t: 'Cod de bare', v: x => x.cod_bare },
+          { t: 'Cod intern', v: x => x.cod_art },
+          { t: 'Denumire', v: x => x.nume_art },
+          { t: 'UM', v: x => x.um },
+          { t: 'Numărat', v: x => x.numarat, nr: true, f: v => fmtNr(v, 3) },
+          { t: 'Stoc scriptic', v: x => x.scriptic, nr: true, f: v => fmtNr(v, 3) },
+          { t: 'De ce e suspect', v: x => x.motiv },
+        ], '', 'suspecte')}` : (IA ? '' : '<p class="mic">Raportul „Diferențe suspecte” nu s-a putut încărca (internet?).</p>')}
+
       <h3>Scanate (${fmtInt(scanate.length)})</h3>
       ${tabel(scanate, colProduse, 'Nimic scanat încă.', 'scanate')}
       <h3>Nescanate, cu stoc în program (${fmtInt(nescanate.length)})</h3>
@@ -1315,9 +1341,10 @@ async function pagInventarSesiune(id) {
         mesaj('Mai sunt ' + nelamurite.length + ' coduri neclarificate — leagă-le sau marchează-le «nu se numără» (vezi „Coduri de clarificat”).');
         return false;
       }
-      if (legateNerescanate.length) {
-        mesaj('Atenție: ' + legateNerescanate.length + ' coduri legate nu au fost încă scanate din nou — produsele lor NU sunt numărate. Poți închide totuși.');
-      }
+      const atentie = [];
+      if (legateNerescanate.length) atentie.push(legateNerescanate.length + ' coduri legate nu au fost încă scanate din nou — produsele lor NU sunt numărate');
+      if (suspecte.length) atentie.push(suspecte.length + ' diferențe suspecte (vezi lista) — verifică-le la raft');
+      if (atentie.length) mesaj('Atenție: ' + atentie.join('; ') + '. Poți închide totuși.');
       return true;
     });
 
@@ -1405,6 +1432,7 @@ async function pagInventarSesiune(id) {
         { titlu: 'Cod intern', val: x => invText(x.cod_art) },
         { titlu: 'Cod de bare', val: x => invText(x.cod_bare) },
         { titlu: 'Denumire', val: x => invSigur(x.nume_art) },
+        { titlu: 'UM', val: x => invSigur(x.um) },
         { titlu: 'Familie', val: x => invSigur(x.familie) },
         { titlu: 'Furnizor', val: x => invSigur(x.furnizor) },
         { titlu: 'Stoc scriptic', val: x => Number(x.scriptic) },

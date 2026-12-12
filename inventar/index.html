@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>ARAFURA — Inventar</title>
-  <link rel="stylesheet" href="inventar.css?v=20261212c">
+  <link rel="stylesheet" href="inventar.css?v=20261212d">
 </head>
 <body>
 
@@ -57,6 +57,15 @@
 
   <label class="eticheta-mare" for="camp-scanare">Scanează codul de bare</label>
   <input id="camp-scanare" class="camp-mare" autocomplete="off" spellcheck="false" inputmode="text">
+  <div class="rand-cautare"><button type="button" id="btn-cauta-produs" class="secundar" tabindex="-1">Caută produs (după nume sau cod)</button></div>
+
+  <div id="cautare" class="card" hidden>
+    <p><b>Caută produsul</b> după o bucată din denumire sau din cod (cel puțin 3 caractere). Dă click pe cel din mână.</p>
+    <input id="camp-cautare" class="camp-mare" autocomplete="off" spellcheck="false" aria-label="Caută după nume sau cod">
+    <div id="cautare-mesaj" class="mic"></div>
+    <div id="cautare-lista"></div>
+    <button type="button" id="btn-cautare-inchide" class="secundar" tabindex="-1">Închide căutarea</button>
+  </div>
 
   <div id="alegere" class="card" hidden>
     <p><b>Mai multe produse au acest cod. Alege-l pe cel din mână:</b> scrie numărul lui și Enter, sau dă click pe el.</p>
@@ -117,6 +126,8 @@
     <li>Până în ziua dinaintea numărării magazinul recepționează tot ce a primit. În ziua numărării <b>nu se vinde</b> din categoria numărată și nu se fac recepții, transferuri sau retururi până termină numărarea. <b>Cutiile care sosesc în ziua numărării rămân închise, deoparte, și NU se scanează.</b></li>
     <li>Dimineața, înainte de prima scanare, se scoate din backoffice balanța pe <b>toată firma</b>, de la 1 ale lunii până ieri, cu numele <code>AAAA-LL-ZZ-FIRMA.xlsx</code> (data de ieri), în folderul de inventar din Drive.</li>
     <li>Scanezi codul de bare al produsului. Pe ecran apar denumirea, <b>„SE NUMĂRĂ LA”</b> (bucată, set, top, cutie…), codurile, prețul (numai la magazine, din lista MAGAZINE; la Showroom deocamdată nu — va apărea din lista Showroom; la depozite niciodată), ultimul furnizor, ultima intrare și ultimele vânzări. Numără în unitatea scrisă acolo.</li>
+    <li><b>„SE NUMĂRĂ LA”</b> (rândul mare de sub denumire): numeri în unitatea aceea. Pe fond portocaliu = NU se numără la bucată (TOP, SET, CUTIE, PACHET…): un top de hârtie = 1, nu 500 de coli. Scrie „necunoscut”? Întreabă la birou înainte să numeri.</li>
+    <li><b>Caută produs</b> (butonul de sub câmpul de scanare, numai cu mouse-ul): când codul nu se citește sau produsul n-are etichetă. Scrii o bucată din denumire sau din cod, dai click pe produsul din mână, apoi tastezi bucățile ca de obicei.</li>
     <li><b>Produs vechi</b> (mesaj galben): produsul nu mai e în lista curentă, dar există în istoricul firmei. Se numără normal.</li>
     <li>Tastezi câte bucăți ai în mână și apeși <b>Enter</b>. Doar Enter = 1 bucată.</li>
     <li>Ai mai multe bucăți la fel? Le poți scana pe rând, una câte una: fiecare scanare nouă trece produsul dinainte cu 1 bucată.</li>
@@ -147,7 +158,7 @@
 <!-- Supabase JS v2 de pe CDN (aceeași versiune ca rapoartele) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="inventar-logica.js?v=20261212c"></script>
-<script src="inventar.js?v=20261212c"></script>
+<script src="inventar-logica.js?v=20261212d"></script>
+<script src="inventar.js?v=20261212d"></script>
 </body>
 </html>
