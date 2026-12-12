@@ -68,3 +68,16 @@ table.ultimele thead th { position: sticky; top: 0; background: var(--card); }
 .fereastra li { margin: .45rem 0; line-height: 1.4; }
 .avertizari { margin: .5rem 0 0; padding: .5rem 1rem; border: 2px solid var(--rosu); border-radius: 8px; background: #fef2f2; color: var(--rosu); font-weight: 600; max-height: 9rem; overflow: auto; }
 .avertizari p { margin: .2rem 0; }
+
+/* Blocarea la cod necunoscut (INV2-14) */
+.blocaj { position: fixed; inset: 0; z-index: 1000; background: rgba(185, 28, 28, .96); color: #fff;
+  display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.blocaj[hidden] { display: none; }
+.blocaj-cutie { max-width: 46rem; text-align: center; }
+.blocaj-titlu { font-size: 3.2rem; font-weight: 900; letter-spacing: .03em; }
+.blocaj-sub { font-size: 2rem; font-weight: 800; margin: .3rem 0 1rem; }
+.blocaj-cod { font-size: 1.4rem; margin-bottom: .5rem; }
+.blocaj-cod b { font-family: var(--mono); }
+.blocaj-ratate { font-size: 1.3rem; font-weight: 800; background: #fff; color: var(--rosu); padding: .4rem .8rem; border-radius: 6px; }
+.blocaj button { font-size: 1.5rem; padding: .8rem 2rem; margin-top: 1rem; background: #fff; color: var(--rosu); border: 0; border-radius: 8px; font-weight: 800; cursor: pointer; }
+.blocaj .mic { color: #fde2e2; }

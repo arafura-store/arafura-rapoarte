@@ -503,6 +503,7 @@ function marcheazaMeniu(cod) {
 
 async function routeaza() {
   inchideInstructiuni();          // „Înapoi" al browserului cu fereastra de instrucţiuni deschisă
+  document.title = document.title.replace(/^\(\d+\)\s*/, '');   // „(N)” de la codurile de clarificat
   opresteInventarTimer();         // pagina Inventar îşi cere singură datele la 10 s; la plecare se opreşte
   const h = location.hash || '#/pe-scurt';
   const fara = h.replace(/^#\//, '');
@@ -1108,13 +1109,26 @@ async function pagInventarSesiune(id) {
   let balantaPas = 0;          // un fișier ales din nou sau „Renunță” opresc citirea începută
   const balantaLucreaza = () => ['citeste', 'rezumat', 'trimite'].includes(balanta.faza);
   const generatie = ++inventarGeneratie;     // un răspuns întârziat nu desenează peste altă sesiune
+  // Coduri de clarificat (L2): panoul de legare / „nu se numără” oprește redesenarea cât e deschis.
+  let clar = [];
+  let clarPanou = null;        // { cod, faza: 'cauta' | 'confirma' | 'nsn', art, rezultate }
+  let clarVazute = null;       // codurile nelămurite deja văzute (pentru bipul de cod nou)
+  let adminAClicat = false;    // browserul lasă sunet numai după un click în pagină
+  const titluBaza = document.title.replace(/^\(\d+\)\s*/, '');
 
   const deseneaza = async () => {
     let loc = document.getElementById('inv-sesiune');
     if (!loc || generatie !== inventarGeneratie) { return; }
-    const { data: d, error } = await stare.client.rpc('ar_inv_stare', { p_sesiune: id });
+    const [{ data: d, error }, rc] = await Promise.all([
+      stare.client.rpc('ar_inv_stare', { p_sesiune: id }),
+      stare.client.rpc('ar_inv_de_clarificat', { p_sesiune: id })]);
     loc = document.getElementById('inv-sesiune');
     if (!loc || generatie !== inventarGeneratie) return;      // am plecat între timp
+    if (clarPanou) {                                          // panoul se reface după redesenare: păstrăm ce s-a tastat
+      const ct = document.getElementById('inv-clar-text'); if (ct) clarPanou.text = ct.value;
+      const cn = document.getElementById('inv-clar-nota'); if (cn) clarPanou.nota = cn.value;
+    }
+    if (!rc.error && Array.isArray(rc.data)) clar = rc.data;
     if (error) {
       loc.innerHTML = '<div class="mesaj danger">' + escapeHtml((error.message || '').replace(/^inventar:\s*/, '')) + '</div>';
       return;
@@ -1128,6 +1142,14 @@ async function pagInventarSesiune(id) {
     const cuDif = scanate.filter(x => Number(x.diferenta) !== 0).length;
     const deschisa = s.stare === 'deschisa';
     const scrollY = window.scrollY;
+    const nelamurite = clar.filter(x => x.stare === 'nelamurit');
+    const legateNerescanate = clar.filter(x => x.stare === 'legat' && !x.rescanat);
+    // Titlul filei: (N) coduri de clarificat; bip scurt la un cod nou (după primul click al adminului).
+    document.title = (nelamurite.length ? '(' + nelamurite.length + ') ' : '') + titluBaza;
+    const coduriNoi = nelamurite.filter(x => clarVazute && !clarVazute.has(x.cod));
+    clarVazute = new Set(nelamurite.map(x => x.cod));
+    if (coduriNoi.length && adminAClicat) bipAdmin();
+    const STARE_CLAR = { nelamurit: 'DE CLARIFICAT', legat: 'legat', nu_se_numara: 'nu se numără', gasit_intre_timp: 'găsit între timp' };
 
     const tabel = (randuri, coloane, gol, cheie) => randuri.length === 0 ? `<p class="mic">${gol}</p>` : `
       <div class="tabel-wrap"><table class="sort-client" data-inv="${cheie}">
@@ -1188,7 +1210,8 @@ async function pagInventarSesiune(id) {
         <div><span>Bucăţi numărate</span><b>${fmtNr(bucNum, 3)}</b></div>
         <div><span>Cu diferenţă</span><b>${fmtInt(cuDif)}</b></div>
         <div><span>Nescanate cu stoc</span><b>${fmtInt(nescanate.length)}</b></div>
-        <div><span>Coduri necunoscute</span><b>${fmtInt((d.necunoscute || []).length)}</b></div>
+        <div class="${nelamurite.length ? 'inv-cifra-rosie' : ''}"><span>De clarificat</span><b>${fmtInt(nelamurite.length)}</b></div>
+        ${(d.necunoscute || []).length ? `<div><span>Coduri necunoscute (numărate, regula veche)</span><b>${fmtInt(d.necunoscute.length)}</b></div>` : ''}
       </div>
       <div class="inv-butoane">
         <button id="inv-descarca">Descarcă lista (Excel)</button>
@@ -1201,6 +1224,24 @@ async function pagInventarSesiune(id) {
       </div>
       ${d.orientativ ? '<p class="mic">Fișierul pentru TEAM: întâi se încarcă balanța de referință.</p>' : ''}
       <div id="inv-mesaj-team" class="mesaj inv-team" hidden></div>
+
+      ${clar.length ? `
+        <h3 class="${nelamurite.length ? 'inv-titlu-rosu' : ''}">Coduri de clarificat (${fmtInt(nelamurite.length)} de lămurit din ${fmtInt(clar.length)})</h3>
+        <p class="mic">Coduri scanate care nu există nicăieri. NU s-au numărat; produsul stă deoparte. „Leagă de un produs” = codul devine produsul ales, la toate inventarele de acum încolo; apoi numărătorul îl scanează din nou. „Nu se numără” = numai la inventarul acesta. Sesiunea nu se poate închide cât e ceva „DE CLARIFICAT”.</p>
+        <div class="tabel-wrap"><table class="inv-clar">
+          <thead><tr><th>Cod citit</th><th>Cine</th><th>Prima</th><th>Ultima</th><th class="nr">Citiri</th><th>Stare</th><th></th></tr></thead>
+          <tbody>${clar.map((x, i) => `<tr class="${x.stare === 'nelamurit' ? 'inv-clar-rosu' : ''}">
+            <td class="mono">${escapeHtml(x.cod)}</td>
+            <td>${escapeHtml((x.cine || []).join(', '))}</td>
+            <td>${fmtDataOra(x.prima)}</td><td>${fmtDataOra(x.ultima)}</td>
+            <td class="nr">${fmtInt(x.citiri)}</td>
+            <td><b>${escapeHtml(STARE_CLAR[x.stare] || x.stare)}</b>${x.cod_art ? ' — ' + escapeHtml(x.cod_art) + ' ' + escapeHtml(x.nume_art || '') : ''}${x.stare === 'legat' ? (x.rescanat ? ' (rescanat)' : ' — <b>ÎNCĂ NERESCANAT</b>') : ''}${x.nota ? ' — ' + escapeHtml(x.nota) : ''}</td>
+            <td class="inv-clar-btn">${deschisa ? (x.stare === 'nelamurit'
+                ? `<button class="btn-secundar btn-inv-mic" data-clar="leaga" data-i="${i}">Leagă de un produs</button> <button class="btn-secundar btn-inv-mic" data-clar="nsn" data-i="${i}">Nu se numără</button>`
+                : (x.stare === 'legat' || x.stare === 'nu_se_numara' ? `<button id="inv-clar-anul-${i}" class="btn-secundar btn-inv-mic">Anulează</button>` : '')) : ''}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>
+        <div id="inv-clar-panou"></div>` : ''}
 
       <h3>Scanate (${fmtInt(scanate.length)})</h3>
       ${tabel(scanate, colProduse, 'Nimic scanat încă.', 'scanate')}
@@ -1247,12 +1288,13 @@ async function pagInventarSesiune(id) {
     window.scrollTo(0, scrollY);
 
     const mesaj = t => { const m = document.getElementById('inv-mesaj'); if (m) m.textContent = t; };
-    const cuArmare = (btnId, text, fn) => {
+    const cuArmare = (btnId, text, fn, inainte) => {
       const b = document.getElementById(btnId);
       if (!b) return;
       if (armat === btnId) { b.textContent = 'Sigur? Apasă din nou'; }
       b.addEventListener('click', async () => {
         if (armat !== btnId) {
+          if (inainte && inainte() === false) return;
           armat = btnId; b.textContent = 'Sigur? Apasă din nou';
           setTimeout(() => { if (armat === btnId) { armat = null; const bb = document.getElementById(btnId); if (bb) bb.textContent = text; } }, 6000);
           return;
@@ -1268,7 +1310,82 @@ async function pagInventarSesiune(id) {
       await deseneaza();
       porneste();
     };
-    cuArmare('inv-inchide', 'Închide sesiunea', () => schimbaStare('inchisa'));
+    cuArmare('inv-inchide', 'Închide sesiunea', () => schimbaStare('inchisa'), () => {
+      if (nelamurite.length && Number(nelamurite[0].reguli || 1) >= 2) {   // sesiunile vechi (reguli 1) nu au regula asta
+        mesaj('Mai sunt ' + nelamurite.length + ' coduri neclarificate — leagă-le sau marchează-le «nu se numără» (vezi „Coduri de clarificat”).');
+        return false;
+      }
+      if (legateNerescanate.length) {
+        mesaj('Atenție: ' + legateNerescanate.length + ' coduri legate nu au fost încă scanate din nou — produsele lor NU sunt numărate. Poți închide totuși.');
+      }
+      return true;
+    });
+
+    // ---- coduri de clarificat (L2)
+    const clarActiune = async (fel, fn) => {
+      const r = await fn();
+      if (r.error) { const t = (r.error.message || '').replace(/^inventar:\s*/, ''); mesaj(t); return t; }
+      logActivitate('inventar', fel, { id, rezultat: r.data });
+      mesaj(String(r.data || ''));
+      return true;
+    };
+    clar.forEach((x, i) => cuArmare('inv-clar-anul-' + i, 'Anulează', async () => {
+      if (await clarActiune('clar-anuleaza', () => stare.client.rpc('ar_inv_anuleaza_clarificare', { p_sesiune: id, p_cod: x.cod })) === true) await deseneaza();
+    }));
+    const panou = document.getElementById('inv-clar-panou');
+    const inchidePanou = async () => { clarPanou = null; await deseneaza(); };
+    const deseneazaPanou = () => {
+      if (!panou || !clarPanou) return;
+      const c = clarPanou;
+      if (c.faza === 'nsn') {
+        panou.innerHTML = `<div class="mesaj warn"><b>Codul ${escapeHtml(c.cod)} nu se numără</b> la inventarul acesta.
+          <div class="inv-clar-rand"><input id="inv-clar-nota" maxlength="200" value="${escapeHtml(c.nota || '')}" placeholder="De ce? (de ex. etichetă de pe cutie, pliant) — nu e obligatoriu">
+          <button id="inv-clar-nsn-ok">Confirmă</button> <button id="inv-clar-renunta" class="btn-secundar">Renunță</button></div></div>`;
+        document.getElementById('inv-clar-nsn-ok').addEventListener('click', async () => {
+          const nota = document.getElementById('inv-clar-nota').value;
+          if (await clarActiune('clar-nu-se-numara', () => stare.client.rpc('ar_inv_marcheaza_nu_se_numara', { p_sesiune: id, p_cod: c.cod, p_nota: nota })) === true) await inchidePanou();
+        });
+      } else if (c.faza === 'confirma') {
+        panou.innerHTML = `<div class="mesaj warn">Codul <b>${escapeHtml(c.cod)}</b> va fi de acum, <b>la toate inventarele</b>, produsul
+          <b>${escapeHtml(c.art.cod_art)} ${escapeHtml(c.art.nume_art || '')}</b>${c.art.vechi ? ' (produs vechi)' : ''}.
+          <div class="inv-clar-rand"><button id="inv-clar-leaga-ok">${c.inlocuieste ? 'Înlocuiește legătura veche' : 'Da, leagă'}</button> <button id="inv-clar-inapoi" class="btn-secundar">Alt produs</button> <button id="inv-clar-renunta" class="btn-secundar">Renunță</button></div></div>`;
+        document.getElementById('inv-clar-leaga-ok').addEventListener('click', async () => {
+          // al doilea click după „e deja legat de alt articol” = înlocuiește legătura veche
+          const inloc = !!c.inlocuieste;
+          const rez = await clarActiune('clar-leaga', () => stare.client.rpc('ar_inv_leaga_cod', { p_sesiune: id, p_cod: c.cod, p_cod_art: c.art.cod_art, p_inlocuieste: inloc }));
+          if (rez === true) { await inchidePanou(); return; }
+          if (!inloc && /deja legat/.test(rez)) { c.inlocuieste = true; deseneazaPanou(); }
+        });
+        document.getElementById('inv-clar-inapoi').addEventListener('click', () => { c.faza = 'cauta'; c.inlocuieste = false; deseneazaPanou(); });
+      } else {
+        panou.innerHTML = `<div class="mesaj">Leagă codul <b>${escapeHtml(c.cod)}</b> de un produs. Caută după o bucată de denumire sau de cod (cel puțin 3 caractere):
+          <div class="inv-clar-rand"><input id="inv-clar-text" maxlength="100" value="${escapeHtml(c.text || '')}"> <button id="inv-clar-cauta">Caută</button> <button id="inv-clar-renunta" class="btn-secundar">Renunță</button></div>
+          <div id="inv-clar-rez">${(c.rezultate || []).length ? c.rezultate.map((a, j) => `<button class="btn-secundar inv-clar-art" data-j="${j}">${escapeHtml(a.cod_art)} — ${escapeHtml(a.nume_art || '')}${a.pret != null ? ' — ' + fmtNr(a.pret, 2) + ' lei' : ''}${a.vechi ? ' — vechi' : ''}</button>`).join('') : (c.rezultate ? '<p class="mic">Nimic găsit.</p>' : '')}</div></div>`;
+        const cauta = async () => {
+          c.text = document.getElementById('inv-clar-text').value;
+          const { data: rz, error: ez } = await stare.client.rpc('ar_inv_cauta_text', { p_sesiune: id, p_text: c.text });
+          if (ez) { mesaj((ez.message || '').replace(/^inventar:\s*/, '')); return; }
+          c.rezultate = rz || [];
+          deseneazaPanou();
+        };
+        document.getElementById('inv-clar-cauta').addEventListener('click', cauta);
+        const ct = document.getElementById('inv-clar-text');
+        ct.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); cauta(); } });
+        ct.focus();
+        panou.querySelectorAll('.inv-clar-art').forEach(b => b.addEventListener('click', () => {
+          c.art = c.rezultate[Number(b.dataset.j)]; c.faza = 'confirma'; c.inlocuieste = false; deseneazaPanou();
+        }));
+      }
+      const rn = document.getElementById('inv-clar-renunta');
+      if (rn) rn.addEventListener('click', inchidePanou);
+    };
+    loc.querySelectorAll('button[data-clar]').forEach(b => b.addEventListener('click', () => {
+      const x = clar[Number(b.dataset.i)];
+      clarPanou = { cod: x.cod, faza: b.dataset.clar === 'nsn' ? 'nsn' : 'cauta', rezultate: null, text: '' };
+      deseneazaPanou();
+      if (panou) panou.scrollIntoView({ block: 'nearest' });
+    }));
+    if (clarPanou) deseneazaPanou();
     cuArmare('inv-redeschide', 'Redeschide sesiunea', () => schimbaStare('deschisa'));
     cuArmare('inv-sterge', 'Şterge proba', async () => {
       const { data: t, error: e } = await stare.client.rpc('ar_inv_sterge_proba', { p_sesiune: id });
@@ -1303,6 +1420,9 @@ async function pagInventarSesiune(id) {
         ...(ultim.alta_categorie || []).map(x => ({ fel: 'alta categorie', cod: x.cod_bare, art: x.cod_art, nume: x.nume_art, fam: x.familie, cant: Number(x.cantitate), scr: null })),
         ...(ultim.fara_familie || []).map(x => ({ fel: Number(x.numarat) > 0 ? 'produs nou, scanat (intra in fisierul TEAM)' : 'produs nou, NESCANAT', cod: x.cod_bare, art: x.cod_art, nume: x.nume_art, fam: '', cant: Number(x.numarat), scr: Number(x.scriptic) })),
         ...(ultim.vechi || []).map(x => ({ fel: 'produs vechi, scanat (intra in fisierul TEAM)', cod: x.cod_bare, art: x.cod_art, nume: x.nume_art, fam: '', cant: Number(x.numarat), scr: 0 })),
+        ...clar.map(x => ({ fel: 'cod de clarificat: ' + ({ nelamurit: 'NELAMURIT', legat: 'legat', nu_se_numara: 'nu se numara', gasit_intre_timp: 'gasit intre timp' }[x.stare] || x.stare),
+                            cod: x.cod, art: x.cod_art || '', nume: (x.nume_art || x.nota || '') + ' | citiri: ' + x.citiri + ', ' + (x.cine || []).join(', ') + ', ultima ' + fmtDataOra(x.ultima),
+                            fam: '', cant: 0, scr: null })),
       ];
       descarcaCsv(numeFisier + '-necunoscute', [
         { titlu: 'Ce e', val: 'fel' },
@@ -1539,10 +1659,22 @@ async function pagInventarSesiune(id) {
         if (!document.getElementById('inv-sesiune') || document.hidden) return;
         if (armat) return;                         // nu redesenăm cât aşteaptă al doilea click
         if (balantaLucreaza()) return;             // nici cât se citeşte / se arată / se trimite balanţa (decizia 188)
+        if (clarPanou) return;                     // nici cât e deschis panoul de clarificare (L2)
         deseneaza();
       }, 10000);
     }
   };
+
+  function bipAdmin() {
+    try {
+      const a = new (window.AudioContext || window.webkitAudioContext)();
+      const o = a.createOscillator(); const g = a.createGain();
+      o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(a.destination);
+      o.start(); o.stop(a.currentTime + 0.25);
+      setTimeout(() => a.close && a.close(), 600);
+    } catch (e) { /* fără sunet */ }
+  }
+  document.getElementById('inv-sesiune').addEventListener('click', () => { adminAClicat = true; });
 
   await deseneaza();
   porneste();

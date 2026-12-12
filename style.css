@@ -787,3 +787,14 @@ td.inv-plus  { color: var(--warn); font-weight: 600; }
 .inv-balanta-btn { margin-top: 8px; }
 #inv-balanta-alege.btn-inv-mic { padding: 2px 10px; font-size: 13px; margin-left: 8px; }
 #inv-sesiune button:disabled { opacity: .5; cursor: default; }
+
+/* Inventar — coduri de clarificat (L2) */
+.inv-cifre div.inv-cifra-rosie { border-color: var(--danger); background: #fde8e8; }
+.inv-cifre div.inv-cifra-rosie b { color: var(--danger); }
+h3.inv-titlu-rosu { color: var(--danger); }
+table.inv-clar tr.inv-clar-rosu td { background: #fdecec; }
+table.inv-clar td.mono { font-family: monospace; }
+.inv-clar-btn { white-space: nowrap; }
+.inv-clar-rand { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.inv-clar-rand input { flex: 1 1 22rem; min-width: 14rem; }
+#inv-clar-rez { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 8px; }

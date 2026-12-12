@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>ARAFURA — Inventar</title>
-  <link rel="stylesheet" href="inventar.css?v=20261211">
+  <link rel="stylesheet" href="inventar.css?v=20261212">
 </head>
 <body>
 
@@ -76,9 +76,6 @@
     </table>
     <div id="produs-nota-bare" class="produs-nota" hidden></div>
     <div id="produs-numarat" class="produs-numarat"></div>
-    <label id="eticheta-nota" class="eticheta" for="camp-nota" hidden>Două vorbe despre produs (titlu, preț) — nu e obligatoriu
-      <input id="camp-nota" class="camp" autocomplete="off" maxlength="200">
-    </label>
     <label class="eticheta" for="camp-cantitate">Câte bucăți? (Enter = 1)</label>
     <input id="camp-cantitate" class="camp-mare" autocomplete="off" inputmode="decimal">
     <p id="cantitate-mesaj" class="eroare"></p>
@@ -125,7 +122,8 @@
     <li>Ai mai multe bucăți la fel? Le poți scana pe rând, una câte una: fiecare scanare nouă trece produsul dinainte cu 1 bucată.</li>
     <li>Același produs în alt loc (raft, vitrină, magazie)? Îl scanezi din nou: bucățile <b>se adună</b>.</li>
     <li>Greșeală? „Șterge ultima scanare” o anulează pe ultima. „Corectează totalul” pune totalul corect pentru produsul de pe ecran.</li>
-    <li><b>Cod necunoscut</b> (mesaj roșu): scrie două vorbe (titlu, preț), tastează bucățile și Enter. Se păstrează pentru birou.</li>
+    <li><b>COD NECUNOSCUT</b> (alarmă + ecran roșu): produsul <b>NU</b> se numără. Pune-l <b>deoparte</b> și apasă cu <b>mouse-ul</b> „Am pus deoparte”. Cât e ecranul roșu, nimic nu se numără. La birou se lămurește codul; apoi îl scanezi din nou și se numără normal.</li>
+    <li><b>Nu se numără — hotărât la birou</b> (mesaj portocaliu): pune produsul deoparte, nu se numără.</li>
     <li><b>Nu e din categoria de azi</b> (mesaj portocaliu): pune produsul deoparte; dacă vrei, tastează bucățile — se notează separat, nu intră la numărat.</li>
     <li><b>FĂRĂ INTERNET</b> (bandă roșie): scanarea NU s-a luat; scaneaz-o din nou când revine legătura. Ce s-a salvat deja pleacă singur; sus scrie câte sunt netrimise. Nu închide pagina cât sunt netrimise.</li>
     <li>La sfârșit spune-i administratorului. Sesiunea o închide el și tot el dă fișierul pentru TEAM, care se importă de mână. Abia după import se recepționează cutiile sosite în ziua numărării.</li>
@@ -133,10 +131,23 @@
   <form method="dialog"><button>Am înțeles</button></form>
 </dialog>
 
+<!-- Blocarea la cod necunoscut: ține tot ecranul până la click de mouse pe buton -->
+<div id="blocaj" class="blocaj" hidden>
+  <div class="blocaj-cutie">
+    <div class="blocaj-titlu">COD NECUNOSCUT</div>
+    <div class="blocaj-sub">PUNE PRODUSUL DEOPARTE</div>
+    <div class="blocaj-cod">Codul citit: <b id="blocaj-cod"></b></div>
+    <p>Produsul <b>NU</b> s-a numărat. Pune-l deoparte. La birou se lămurește codul, apoi îl scanezi din nou.</p>
+    <p id="blocaj-ratate" class="blocaj-ratate" hidden></p>
+    <button id="btn-deblocare" type="button" tabindex="-1">Am pus deoparte</button>
+    <p class="mic">Butonul merge numai cu mouse-ul.</p>
+  </div>
+</div>
+
 <!-- Supabase JS v2 de pe CDN (aceeași versiune ca rapoartele) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="inventar-logica.js?v=20261211"></script>
-<script src="inventar.js?v=20261211"></script>
+<script src="inventar-logica.js?v=20261212"></script>
+<script src="inventar.js?v=20261212"></script>
 </body>
 </html>

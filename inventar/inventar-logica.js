@@ -161,9 +161,56 @@
     return cap + (d ? ', ultima mișcare ' + d : ', fără mișcare din 04.2024') + '. Se numără normal.';
   }
 
+  // ------------------------------------------------------------------ blocarea la cod necunoscut (INV2-13, decizia 10)
+  // Starea se poate salva (localStorage), ca F5 să nu scape de blocare.
+  // laTasta(key): cât e blocat, orice tastă e „înghițită"; Enter după alte taste = o citire ratată → alarmă.
+  // incearcaDeblocare(detaliuClick): numai un click adevărat de mouse (event.detail >= 1) deblochează.
+  function creeazaBlocaj(textSalvat) {
+    let st = { blocat: false, cod: '', ratate: 0 };
+    if (textSalvat) {
+      try {
+        const v = JSON.parse(textSalvat);
+        if (v && v.blocat === true && typeof v.cod === 'string') {
+          st = { blocat: true, cod: v.cod, ratate: Number.isFinite(v.ratate) && v.ratate >= 0 ? v.ratate : 0 };
+        }
+      } catch (e) { /* stricat → neblocat */ }
+    }
+    let adunat = '';
+    return {
+      blocheaza(cod) { st = { blocat: true, cod: curataCod(cod), ratate: 0 }; adunat = ''; },
+      eBlocat() { return st.blocat; },
+      cod() { return st.cod; },
+      citiriRatate() { return st.ratate; },
+      laTasta(key) {
+        if (!st.blocat) return { alarma: false };
+        if (key === 'Enter') {
+          const avea = adunat.length > 0;
+          adunat = '';
+          if (avea) { st.ratate += 1; return { alarma: true }; }
+          return { alarma: false };
+        }
+        if (typeof key === 'string' && key.length === 1) adunat += key;
+        return { alarma: false };
+      },
+      incearcaDeblocare(detaliuClick) {
+        if (!st.blocat || !(Number(detaliuClick) >= 1)) return false;
+        st = { blocat: false, cod: '', ratate: 0 };
+        adunat = '';
+        return true;
+      },
+      serializeaza() { return JSON.stringify(st); },
+    };
+  }
+
+  // Alarma: 3 bâzâituri (secunde de la pornire, durată, frecvență Hz).
+  function planAlarma() {
+    return [0, 0.5, 1].map(p => ({ pornire: p, durata: 0.35, frecventa: 130 }));
+  }
+
   return {
     CANTITATE_CONFIRMARE, CANTITATE_MAXIMA, LUNGIME_COD,
     curataCod, interpreteazaCantitate, genereazaId, creeazaCoada,
     dataRo, pretRo, etichetaUm, liniiInfo, mesajVechi,
+    creeazaBlocaj, planAlarma,
   };
 }));

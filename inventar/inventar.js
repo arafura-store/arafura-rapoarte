@@ -2,6 +2,7 @@
 // Numărătorul NU vede stocul scriptic și costul: funcțiile din bază nu le întorc.
 // Din 11.12.2026 (PLAN.md INV2, decizia 11, cu aprobarea lui Eugen) vede prețul din lista MAGAZINE, ultimul furnizor,
 // datele de intrare / vânzare și unitatea de măsură; produsul găsit numai în istoricul firmei apare galben.
+// Din 12.12.2026 (L2): codul care nu există nicăieri NU se numără — alarmă, ecran roșu, blocare până la click de mouse.
 // Toate textele din bază se pun în pagină numai prin textContent (fără innerHTML cu date).
 'use strict';
 
@@ -28,6 +29,7 @@
     trimite: false,
     timer: null,
     caut: 0,                // numărul căutării în curs (0 = nicio căutare)
+    blocaj: null,           // blocarea la cod necunoscut (L.creeazaBlocaj), pe e-mail + sesiune
     ordine: 0,              // ultima căutare pornită; răspunsurile mai vechi se aruncă
   };
 
@@ -93,6 +95,75 @@
     } catch (e) { /* fără sunet */ }
   }
 
+  // Alarma de cod necunoscut: 3 bâzâituri grave, mult mai tari decât bipul (decizia 10).
+  function alarma() {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended' && audio.resume) audio.resume();
+      const t0 = audio.currentTime + 0.02;
+      for (const b of L.planAlarma()) {
+        const o = audio.createOscillator();
+        const g = audio.createGain();
+        o.type = 'sawtooth';
+        o.frequency.value = b.frecventa;
+        g.gain.value = 0.4;
+        o.connect(g); g.connect(audio.destination);
+        o.start(t0 + b.pornire);
+        o.stop(t0 + b.pornire + b.durata);
+      }
+    } catch (e) { /* fără sunet */ }
+  }
+
+  // ------------------------------------------------------------------ blocarea la cod necunoscut
+  function cheieBlocaj() { return 'arafura-inventar-blocaj:' + st.email + ':' + (st.sesiune ? st.sesiune.id : ''); }
+  function salveazaBlocaj() {
+    try { localStorage.setItem(cheieBlocaj(), st.blocaj.serializeaza()); } catch (e) { /* */ }
+  }
+  function eBlocat() { return !!(st.blocaj && st.blocaj.eBlocat()); }
+  function arataBlocaj() {
+    const blocat = eBlocat();
+    $('blocaj').hidden = !blocat;
+    if (!blocat) return;
+    $('blocaj-cod').textContent = st.blocaj.cod();
+    const n = st.blocaj.citiriRatate();
+    $('blocaj-ratate').hidden = n === 0;
+    $('blocaj-ratate').textContent = 'Scanarea NU s-a luat (' + n + (n === 1 ? ' citire' : ' citiri')
+      + ' în timpul blocării). Apasă întâi „Am pus deoparte”.';
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+  function blocheaza(cod) {
+    st.blocaj.blocheaza(cod);
+    salveazaBlocaj();
+    if ($('fereastra-ajutor').open) $('fereastra-ajutor').close();
+    ascundePanouri();
+    st.curent = null;
+    banda('COD NECUNOSCUT: ' + cod + ' — NU s-a numărat. Pune produsul deoparte.', 'rosu');
+    arataBlocaj();
+    alarma();
+  }
+  function deblocheaza(ev) {
+    if (!st.blocaj || !st.blocaj.incearcaDeblocare(ev ? ev.detail : 0)) return;
+    salveazaBlocaj();
+    arataBlocaj();
+    $('camp-scanare').value = '';
+    $('camp-cantitate').value = '';
+    banda('Deblocat. Produsul cu codul necunoscut stă deoparte; continuă scanarea.', 'gri');
+    $('camp-scanare').focus();
+  }
+  // Cât e blocat, orice tastă e oprită aici (în captură), înaintea oricărui câmp sau buton. F5 trece:
+  // după reîncărcare blocarea revine din localStorage.
+  function laTastaBlocaj(ev) {
+    if (!eBlocat() || $('ecran-scanare').hidden) return;
+    if (ev.key === 'F5') return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (st.blocaj.laTasta(ev.key).alarma) {
+      salveazaBlocaj();
+      arataBlocaj();
+      alarma();
+    }
+  }
+
   async function rpc(nume, params) {
     try {
       const q = st.client.rpc(nume, params || {});
@@ -134,6 +205,15 @@
       while (!oprit && st.coada.numar() > inchisa) {
         const deTrimis = st.coada.deTrimis().slice(inchisa);
         for (const r of deTrimis) {
+          if (r.tip === 'necunoscut') {
+            // Evidența unei citiri blocate (fără cantitate). Refuz sigur / sesiune închisă → se renunță fără avertizare.
+            const { data: rn, error: en } = await rpc('ar_inv_noteaza_necunoscut', {
+              p_sesiune: r.sesiune, p_id: r.id, p_cod: r.cod, p_moment: r.moment });
+            if (en && !eRefuzSigur(en)) { st.coada.esuat(r.id); salveazaCoada(); oprit = true; break; }
+            st.coada.confirma(r.id); salveazaCoada();
+            void rn;
+            continue;
+          }
           const { data: rez, error } = await rpc('ar_inv_salveaza', {
             p_sesiune: r.sesiune, p_id: r.id, p_cod_citit: r.cod_citit, p_cod_art: r.cod_art,
             p_cantitate: r.cantitate, p_fel: r.fel, p_nota: r.nota || null, p_moment: r.moment,
@@ -266,7 +346,20 @@
     banda(null);
     arata('ecran-scanare');
     $('camp-scanare').value = '';
-    $('camp-scanare').focus();
+    let salvat = null;
+    try { salvat = localStorage.getItem(cheieBlocaj()); } catch (e) { /* */ }
+    st.blocaj = L.creeazaBlocaj(salvat);
+    if (eBlocat()) {
+      banda('COD NECUNOSCUT: ' + st.blocaj.cod() + ' — NU s-a numărat. Pune produsul deoparte.', 'rosu');
+      arataBlocaj();
+      alarma();
+    } else {
+      $('blocaj').hidden = true;
+      // Proba de sunet (click = gest al omului, deci browserul lasă sunetul să pornească).
+      alarma();
+      banda('Proba de sunet: ai auzit alarma? Ea sună la un COD NECUNOSCUT. Dacă nu s-a auzit, dă volumul mai tare.', 'gri');
+      $('camp-scanare').focus();
+    }
     reimprospateazaUltimele();
     trimite();
   }
@@ -294,6 +387,7 @@
   }
   // Focusul se întoarce totdeauna într-un câmp, ca Enter-ul cititorului să nu apese un buton.
   function refocus() {
+    if (eBlocat()) return;
     if (!$('ecran-scanare').hidden) {
       if (!$('alegere').hidden) $('camp-alegere').focus();
       else if (!$('corectie').hidden) $('camp-corectie').focus();
@@ -305,7 +399,7 @@
   async function laScanare() {
     const cod = L.curataCod($('camp-scanare').value);
     $('camp-scanare').value = '';
-    if (!cod) return;
+    if (!cod || eBlocat()) return;
     if (st.caut) {
       sunet(false);
       banda('Așteaptă — încă caut codul de dinainte. Scanează ' + cod + ' din nou.', 'rosu');
@@ -337,10 +431,17 @@
     }
     banda(null);
     if (rez.stare === 'necunoscut') {
-      sunet(false);
-      banda('Cod necunoscut: ' + rez.cod + '. Scrie două vorbe (titlu, preț) dacă vrei, apoi bucățile și Enter.', 'rosu');
-      arataProdus({ cod_citit: rez.cod, cod_art: null, necunoscut: true, nume_art: 'COD NECUNOSCUT',
-                    cod_bare: rez.cod, numarat: 0 });
+      if (rez.nu_se_numara) {
+        sunet(false);
+        banda('Codul ' + rez.cod + ': NU se numără (hotărât la birou). Pune produsul deoparte.', 'portocaliu');
+        return;
+      }
+      // Codul nu există nicăieri: evidența pleacă prin coadă, ecranul se blochează (L2).
+      st.coada.adauga({ id: L.genereazaId(), tip: 'necunoscut', sesiune: st.sesiune.id, cod: rez.cod,
+                        moment: new Date().toISOString() });
+      salveazaCoada();
+      trimite();
+      blocheaza(rez.cod);
       return;
     }
     const produse = rez.produse || [];
@@ -426,8 +527,6 @@
     nota.hidden = !p.cod_bare_vechi;
     nota.textContent = p.cod_bare_vechi ? 'Codul de bare de pe etichetă e unul vechi (' + (p.cod_citit || '') +
       '); produsul are acum codul ' + (p.cod_bare || '—') + '. Se numără normal; eticheta merită refăcută.' : '';
-    $('eticheta-nota').hidden = !p.necunoscut;
-    $('camp-nota').value = '';
     $('produs').classList.toggle('produs-rosu', !!p.necunoscut);
     $('produs').classList.toggle('produs-portocaliu', !!p.alta_categorie);
     $('produs').classList.toggle('produs-galben', !!p.vechi && !p.alta_categorie && !p.necunoscut);
@@ -443,7 +542,7 @@
   function scrieNumarat() {
     if (!st.curent) return;
     const n = st.curent.numarat;
-    if (st.curent.necunoscut || st.curent.alta_categorie) { $('produs-numarat').textContent = ''; return; }
+    if (st.curent.alta_categorie) { $('produs-numarat').textContent = ''; return; }
     $('produs-numarat').textContent = n ? 'Ai mai numărat: ' + buc(n) : 'Nenumărat până acum.';
   }
 
@@ -455,18 +554,16 @@
       cod_art: prod.cod_art || null,
       cantitate: cantitate,
       fel: fel,
-      nota: prod.necunoscut ? ($('camp-nota').value.trim() || null) : null,
+      nota: null,
       moment: new Date().toISOString(),
-      nume: prod.necunoscut ? 'cod ' + prod.cod_citit : (prod.nume_art || prod.cod_art),
+      nume: prod.nume_art || prod.cod_art,
     };
   }
 
   function salveazaScanare(prod, cantitate) {
-    const fel = prod.necunoscut ? 'necunoscut' : 'scan';
     const total = (Number(prod.numarat) || 0) + cantitate;
-    pune(randNou(prod, cantitate, fel));
+    pune(randNou(prod, cantitate, 'scan'));
     if (prod.alta_categorie) banda('Notat separat (altă categorie): ' + buc(cantitate) + ' buc.', 'portocaliu');
-    else if (prod.necunoscut) banda('Cod necunoscut păstrat: ' + buc(cantitate) + ' buc.', 'rosu');
     else if (prod.numarat) banda('Ai mai numărat: ' + buc(prod.numarat) + '. Cu acestea: ' + buc(total) + '.', 'galben');
     else banda('Salvat: ' + buc(cantitate) + ' buc.', 'verde');
   }
@@ -503,12 +600,12 @@
   function deschideCorectie() {
     if (!st.curent) return;
     $('produs').hidden = true;
-    $('corectie-nume').textContent = st.curent.necunoscut ? 'codul ' + st.curent.cod_citit : (st.curent.nume_art || st.curent.cod_art);
+    $('corectie-nume').textContent = st.curent.nume_art || st.curent.cod_art;
     $('corectie-mesaj').textContent = '';
     $('corectie').hidden = false;
     const c = $('camp-corectie');
-    // La cod necunoscut / altă categorie totalul de pe ecran nu e sigur: se scrie de mână.
-    c.value = (st.curent.necunoscut || st.curent.alta_categorie) ? '' : (st.curent.numarat ? String(st.curent.numarat) : '0');
+    // La altă categorie totalul de pe ecran nu e sigur: se scrie de mână.
+    c.value = st.curent.alta_categorie ? '' : (st.curent.numarat ? String(st.curent.numarat) : '0');
     c.focus(); c.select();
   }
 
@@ -522,7 +619,7 @@
       return;
     }
     pune(randNou(prod, total, 'corectie'));
-    banda('Total corectat: ' + (prod.necunoscut ? 'codul ' + prod.cod_citit : (prod.nume_art || prod.cod_art)) + ' = ' + buc(total) + ' buc.', 'galben');
+    banda('Total corectat: ' + (prod.nume_art || prod.cod_art) + ' = ' + buc(total) + ' buc.', 'galben');
     ascundePanouri();
     st.curent = null;
     $('camp-scanare').focus();
@@ -578,7 +675,7 @@
     const randuri = [];
     if (st.coada && st.sesiune) {
       for (const r of st.coada.deTrimis().reverse()) {
-        if (r.sesiune !== st.sesiune.id) continue;
+        if (r.sesiune !== st.sesiune.id || r.tip === 'necunoscut') continue;
         randuri.push({ ora: r.moment, cod: r.cod_citit, nume: r.nume, cant: r.cantitate, fel: r.fel, netrimis: true });
       }
     }
@@ -619,9 +716,6 @@
       else if (ev.key === 'Escape') { ascundePanouri(); st.curent = null; $('camp-scanare').focus(); }
     });
     $('camp-cantitate').addEventListener('input', () => { st.confirmare = null; $('cantitate-mesaj').textContent = ''; });
-    $('camp-nota').addEventListener('keydown', ev => {
-      if (ev.key === 'Enter') { ev.preventDefault(); $('camp-cantitate').focus(); $('camp-cantitate').select(); }
-    });
     $('btn-renunta').addEventListener('click', () => { ascundePanouri(); st.curent = null; banda(null); $('camp-scanare').focus(); });
     $('btn-corecteaza').addEventListener('click', deschideCorectie);
     $('btn-corectie-ok').addEventListener('click', salveazaCorectie);
@@ -648,6 +742,10 @@
       refocus();
     });
 
+    // Blocarea: ascultătorul în captură oprește orice tastă; butonul deblochează numai la click de mouse.
+    document.addEventListener('keydown', laTastaBlocaj, true);
+    $('btn-deblocare').addEventListener('click', deblocheaza);
+    $('btn-deblocare').addEventListener('keydown', ev => { ev.preventDefault(); });
     window.addEventListener('online', trimite);
     window.addEventListener('beforeunload', ev => {
       if (st.coada && st.coada.numar() > 0) { ev.preventDefault(); ev.returnValue = ''; }
