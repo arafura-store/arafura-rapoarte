@@ -250,9 +250,24 @@ window.ARAFURA_INSTRUCTIUNI = {
         <ol>
           <li><strong>Cu o săptămână înainte:</strong> se hotărăsc magazinul, categoria şi ziua; se anunţă magazinul.</li>
           <li><strong>Până în ziua dinaintea numărării (inclusiv):</strong> se lucrează normal, depozitul poate trimite marfă. Tot ce ajunge fizic în magazin în aceste zile se <strong>recepţionează în aceeaşi zi</strong>; retururile spre depozit se fac cu document, iar marfa lor pleacă fizic.</li>
-          <li><strong>În ziua numărării, dimineaţa:</strong> se scoate din backoffice balanţa pe TOATĂ firma, de la 1 ale lunii până ieri inclusiv, cu numele <code>AAAA-LL-ZZ-FIRMA.xlsx</code> (data de ieri). „Sesiune nouă" — magazinul, ce se numără, ziua — FĂRĂ bifa „de probă". Butonul „Încarcă balanţa": alegi fişierul, citeşti rezumatul, apeşi „Confirmă" (până atunci stocul e „ORIENTATIV").</li>
+          <li><strong>În ziua numărării, dimineaţa:</strong> se scoate din backoffice balanţa pe TOATĂ firma, de la 1 ale lunii până ieri inclusiv, cu numele <code>AAAA-LL-ZZ-FIRMA.xlsx</code> (data de ieri), şi se pune în folderul ARAFURA-INVENTAR din Drive. „Sesiune nouă" — magazinul, ce se numără, ziua — FĂRĂ bifa „de probă". În sesiune: „Încarcă ultima balanță din Drive" → „Folosește acest fișier" → citeşti rezumatul → „Confirmă" (de rezervă: „Încarcă balanța de pe calculator"). Până atunci stocul e „ORIENTATIV".</li>
           <li><strong>În ziua numărării, până la sfârşit:</strong> nu se vinde din categoria numărată (la „Tot magazinul" — nimic) şi nu se face niciun document pentru ea (recepţie, transfer, retur). Marfa care ajunge în ziua numărării rămâne <strong>în cutii închise, deoparte, NESCANATĂ</strong>. Numărătorul scanează; tu vezi aici, la fiecare 10 secunde, ce a numărat.</li>
           <li><strong>La sfârşit:</strong> „Închide sesiunea", apoi „Descarcă pentru TEAM"; fişierul se importă de mână în TEAM. <strong>Abia după import</strong> se recepţionează marfa sosită în ziua numărării (dacă s-ar recepţiona înainte, importul pune stocul egal cu ce s-a numărat şi recepţia s-ar pierde).</li>
+        </ol>
+        <p><strong>În timpul numărării — ce urmăreşti pe pagina sesiunii</strong> (se reîmprospătează singură la 10 secunde):</p>
+        <ol>
+          <li><strong>„Coduri de clarificat"</strong> (titlul filei arată „(N)" şi sună un bip scurt la un produs nou, după primul tău click în pagină). Fiecare rând e <strong>un produs</strong> pus deoparte: „nr. N — K coduri", cu toate codurile încercate de numărător de pe el.
+            <ul>
+              <li>Ştii ce produs e (întrebi numărătorul sau te uiţi la el)? <strong>„Leagă de un produs"</strong> → scrii o bucată din denumire sau din cod → „Caută" → alegi produsul → citeşti confirmarea („Codurile … vor fi de acum, la toate inventarele, produsul …") → „Da, leagă". Toate codurile rândului se leagă o dată, <strong>permanent</strong>. Apoi îi spui numărătorului să scaneze din nou produsul pus deoparte; rândul arată „(rescanat)".</li>
+              <li>Nu e un produs de numărat (etichetă de pe cutie, pliant, mostră)? <strong>„Nu se numără"</strong> (cu o notă, dacă vrei) — numai la inventarul acesta.</li>
+              <li>Ai greşit? <strong>„Anulează"</strong> (de două ori) desface tot rândul; legăturile nu se şterg, devin inactive.</li>
+              <li><strong>Atenţie la rândurile cu 2–3 coduri:</strong> dacă un cod nu pare al aceluiaşi produs (numărătorul a scanat din greşeală alt produs după buton), <strong>NU lega</strong> — legarea ar face greşeala permanentă la toate inventarele. Alege „Nu se numără", iar produsele se numără cu „Caută produs" (după nume).</li>
+              <li>„LĂMURIT PARŢIAL" = rândul a fost lămurit pe jumătate (de obicei de pe o pagină veche): „Anulează" şi ia-o de la capăt.</li>
+            </ul></li>
+          <li><strong>„Diferențe suspecte"</strong>: de obicei unitate greşită (top / set / cutie numărate la bucată). Roagă numărătorul să verifice la raft şi, la nevoie, să corecteze totalul.</li>
+          <li><strong>„Nescanate cu stoc"</strong>: spre final, întreabă numărătorul dacă a trecut prin toate locurile (raft, vitrină, magazie).</li>
+          <li><strong>Închiderea</strong> e refuzată cât mai e un produs „DE CLARIFICAT"; produsele legate dar nerescanate şi diferenţele suspecte dau doar o atenţionare.</li>
+          <li><strong>O probă</strong> se face cu bifa „de probă" la „Sesiune nouă"; la sfârşit: „Anulează" pe orice rând legat (legăturile sunt permanente!), apoi „Şterge proba".</li>
         </ol>
         <p><strong>Exemplu — inventar la Marvimex, joi:</strong></p>
         <ul>

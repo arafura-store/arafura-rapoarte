@@ -67,6 +67,8 @@ table.ultimele thead th { position: sticky; top: 0; background: var(--card); }
 
 .fereastra { max-width: 720px; border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem 1.5rem; }
 .fereastra li { margin: .45rem 0; line-height: 1.4; }
+.fereastra { max-height: 90vh; overflow-y: auto; }
+.fereastra h3 { margin: 1rem 0 .3rem; font-size: 1.1rem; }
 .avertizari { margin: .5rem 0 0; padding: .5rem 1rem; border: 2px solid var(--rosu); border-radius: 8px; background: #fef2f2; color: var(--rosu); font-weight: 600; max-height: 9rem; overflow: auto; }
 .avertizari p { margin: .2rem 0; }
 

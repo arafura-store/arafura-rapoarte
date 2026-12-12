@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>ARAFURA — Inventar</title>
-  <link rel="stylesheet" href="inventar.css?v=20261212r">
+  <link rel="stylesheet" href="inventar.css?v=20261212h">
 </head>
 <body>
 
@@ -122,22 +122,51 @@
 <!-- Cum se numără -->
 <dialog id="fereastra-ajutor" class="fereastra">
   <h2>Cum se numără</h2>
+
+  <h3>Înainte să începi</h3>
   <ol>
-    <li>Până în ziua dinaintea numărării magazinul recepționează tot ce a primit. În ziua numărării <b>nu se vinde</b> din categoria numărată și nu se fac recepții, transferuri sau retururi până termină numărarea. <b>Cutiile care sosesc în ziua numărării rămân închise, deoparte, și NU se scanează.</b></li>
-    <li>Dimineața, înainte de prima scanare, se scoate din backoffice balanța pe <b>toată firma</b>, de la 1 ale lunii până ieri, cu numele <code>AAAA-LL-ZZ-FIRMA.xlsx</code> (data de ieri), în folderul ARAFURA-INVENTAR din Drive. Administratorul o ia de acolo cu un click („Încarcă ultima balanță din Drive”).</li>
-    <li>Scanezi codul de bare al produsului. Pe ecran apar denumirea, <b>„SE NUMĂRĂ LA”</b> (bucată, set, top, cutie…), codurile, prețul (numai la magazine, din lista MAGAZINE; la Showroom deocamdată nu — va apărea din lista Showroom; la depozite niciodată), ultimul furnizor, ultima intrare și ultimele vânzări. Numără în unitatea scrisă acolo.</li>
-    <li><b>„SE NUMĂRĂ LA”</b> (rândul mare de sub denumire): numeri în unitatea aceea. Pe fond portocaliu = NU se numără la bucată (TOP, SET, CUTIE, PACHET…): un top de hârtie = 1, nu 500 de coli. Scrie „necunoscut”? Întreabă la birou înainte să numeri.</li>
-    <li><b>Caută produs</b> (butonul de sub câmpul de scanare, numai cu mouse-ul): când codul nu se citește sau produsul n-are etichetă. Scrii o bucată din denumire sau din cod, dai click pe produsul din mână, apoi tastezi bucățile ca de obicei.</li>
-    <li><b>Produs vechi</b> (mesaj galben): produsul nu mai e în lista curentă, dar există în istoricul firmei. Se numără normal.</li>
+    <li>În ziua numărării <b>nu se vinde</b> din categoria numărată și nu se fac recepții, transferuri sau retururi până se termină numărarea. <b>Cutiile care sosesc azi rămân închise, deoparte, și NU se scanează.</b></li>
+    <li>Administratorul deschide sesiunea și încarcă balanța. Tu intri cu <b>contul tău de numărare</b> și alegi sesiunea (magazinul și ziua de azi).</li>
+    <li>La intrare sună o dată alarma — e <b>proba de sunet</b>. Dacă n-ai auzit-o, dă volumul mai tare: alarma te anunță la un cod necunoscut.</li>
+  </ol>
+
+  <h3>Scanarea</h3>
+  <ol>
+    <li>Scanezi codul de bare. Pe ecran apar denumirea, <b>„SE NUMĂRĂ LA”</b>, codurile, prețul (numai la magazine), ultimul furnizor, ultima intrare și ultimele vânzări.</li>
+    <li><b>„SE NUMĂRĂ LA”</b> (rândul mare): numeri în unitatea aceea. Pe fond <b>portocaliu</b> = NU la bucată (TOP, SET, CUTIE, PACHET…): un top de hârtie = 1, nu 500 de coli. Scrie „necunoscut”? Întreabă la birou înainte să numeri.</li>
     <li>Tastezi câte bucăți ai în mână și apeși <b>Enter</b>. Doar Enter = 1 bucată.</li>
-    <li>Ai mai multe bucăți la fel? Le poți scana pe rând, una câte una: fiecare scanare nouă trece produsul dinainte cu 1 bucată.</li>
+    <li>Mai multe bucăți la fel? Le poți scana pe rând: fiecare scanare nouă trece produsul dinainte cu 1 bucată.</li>
     <li>Același produs în alt loc (raft, vitrină, magazie)? Îl scanezi din nou: bucățile <b>se adună</b>.</li>
-    <li>Greșeală? „Șterge ultima scanare” o anulează pe ultima. „Corectează totalul” pune totalul corect pentru produsul de pe ecran.</li>
-    <li><b>COD NECUNOSCUT</b> (alarmă + ecran roșu): uită-te dacă produsul mai are un cod de bare (al producătorului, eticheta noastră). Dacă are, apasă cu <b>mouse-ul</b> „SCANEAZĂ ALT COD AL PRODUSULUI” și scanează-l. Poți încerca 3 coduri. Dacă unul e bun, numeri produsul ca de obicei. Dacă nu are alt cod sau niciunul nu e bun: produsul <b>NU</b> se numără — pune-l <b>deoparte</b> și apasă „am pus deoparte”. Cât e ecranul roșu, fără buton apăsat nimic nu se scanează. La birou se lămurește codul; apoi îl scanezi din nou.</li>
-    <li><b>Nu se numără — hotărât la birou</b> (mesaj portocaliu): pune produsul deoparte, nu se numără.</li>
-    <li><b>Nu e din categoria de azi</b> (mesaj portocaliu): pune produsul deoparte; dacă vrei, tastează bucățile — se notează separat, nu intră la numărat.</li>
-    <li><b>FĂRĂ INTERNET</b> (bandă roșie): scanarea NU s-a luat; scaneaz-o din nou când revine legătura. Ce s-a salvat deja pleacă singur; sus scrie câte sunt netrimise. Nu închide pagina cât sunt netrimise.</li>
-    <li>La sfârșit spune-i administratorului. Sesiunea o închide el și tot el dă fișierul pentru TEAM, care se importă de mână. Abia după import se recepționează cutiile sosite în ziua numărării.</li>
+    <li>Greșeală? „Șterge ultima scanare” o anulează pe ultima. „Corectează totalul” pune totalul corect pentru produsul de pe ecran. În lista de jos vezi tot ce ai scanat, cele mai noi sus.</li>
+    <li><b>Caută produs</b> (butonul de sub câmpul de scanare, numai cu mouse-ul): când codul nu se citește sau produsul n-are etichetă. Scrii o bucată din denumire sau din cod, dai click pe produsul din mână, apoi tastezi bucățile ca de obicei.</li>
+  </ol>
+
+  <h3>COD NECUNOSCUT — ecranul roșu (pas cu pas)</h3>
+  <ol>
+    <li>Sună alarma și ecranul se face <b>roșu</b>: „COD NECUNOSCUT — CAUTĂ ALT COD DE BARE PE PRODUS”, „Încercarea 1 din 3”. Produsul <b>NU</b> s-a numărat. Cât e ecranul roșu, scanările <b>nu se iau</b> (sună alarma).</li>
+    <li>Întoarce produsul: multe au <b>două sau trei coduri de bare</b> (al producătorului, eticheta distribuitorului, eticheta noastră).</li>
+    <li>Are alt cod? Apasă cu <b>mouse-ul</b> butonul mare <b>„SCANEAZĂ ALT COD AL PRODUSULUI”</b>. Ecranul devine portocaliu închis: „SCANEAZĂ ACUM ALT COD”. Ai <b>30 de secunde</b> pentru <b>o singură</b> scanare, de pe <b>același</b> produs. (Fără scaner: tastezi cifrele și Enter — nu le vezi pe ecran, dar se citesc.)</li>
+    <li><b>Codul e bun</b> → ecranul roșu dispare, apare produsul, numeri ca de obicei. Gata.</li>
+    <li><b>E tot necunoscut</b> → „Încercarea 2 din 3”; mai ai un cod? apasă din nou butonul. „Ai scanat același cod” = ai citit codul de dinainte: caută alt cod pe produs. „Nu ai scanat nimic în 30 de secunde” = apasă din nou butonul.</li>
+    <li><b>Nu are alt cod</b>, sau al 3-lea cod e și el necunoscut → produsul <b>NU se numără</b>: îl pui <b>deoparte</b> și apeși „Nu are alt cod — am pus deoparte” (sau „Am pus deoparte”). Codurile pleacă la birou, ca un singur produs.</li>
+    <li>La birou se lămurește produsul. Când îți spune administratorul, <b>scanezi din nou produsul pus deoparte</b>: acum se recunoaște și se numără normal.</li>
+    <li>Ecranul roșu lăsat neatins <b>10 minute</b> trimite singur codurile la birou și trece la „PUNE PRODUSUL DEOPARTE”.</li>
+    <li>Butoanele de pe ecranul roșu merg <b>numai cu mouse-ul</b> (nu cu Enter sau Spațiu), ca o scanare să nu le apese din greșeală.</li>
+  </ol>
+
+  <h3>Mesajele colorate</h3>
+  <ul>
+    <li><b>Galben — produs vechi:</b> nu mai e în lista curentă, dar există în istoricul firmei. Se numără normal.</li>
+    <li><b>Portocaliu — nu e din categoria de azi:</b> pune produsul deoparte; dacă vrei, tastează bucățile — se notează separat, nu intră la numărat.</li>
+    <li><b>Portocaliu — nu se numără (hotărât la birou):</b> pune produsul deoparte, nu se numără.</li>
+    <li><b>Roșu — FĂRĂ INTERNET:</b> scanarea NU s-a luat; scaneaz-o din nou când revine legătura. Ce s-a salvat deja pleacă singur; sus scrie câte sunt <b>netrimise</b>. Nu închide pagina și nu ieși cât sunt netrimise.</li>
+    <li><b>Roșu — Ai fost deconectat:</b> intrarea în cont a expirat. Apasă „Ieșire”, intră din nou cu același cont; scanările salvate nu se pierd și pleacă singure.</li>
+  </ul>
+
+  <h3>La sfârșit</h3>
+  <ol>
+    <li>Verifică sus că nu mai sunt <b>netrimise</b>.</li>
+    <li>Spune-i administratorului că ai terminat (și dacă ai produse puse deoparte). Sesiunea o închide el și tot el dă fișierul pentru TEAM. Abia după importul în TEAM se recepționează cutiile sosite azi.</li>
   </ol>
   <form method="dialog"><button>Am înțeles</button></form>
 </dialog>
@@ -162,7 +191,7 @@
 <!-- Supabase JS v2 de pe CDN (aceeași versiune ca rapoartele) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="inventar-logica.js?v=20261212g"></script>
-<script src="inventar.js?v=20261212g"></script>
+<script src="inventar-logica.js?v=20261212h"></script>
+<script src="inventar.js?v=20261212h"></script>
 </body>
 </html>
