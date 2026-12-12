@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>ARAFURA — Inventar</title>
-  <link rel="stylesheet" href="inventar.css?v=20261212">
+  <link rel="stylesheet" href="inventar.css?v=20261212c">
 </head>
 <body>
 
@@ -116,7 +116,7 @@
   <ol>
     <li>Până în ziua dinaintea numărării magazinul recepționează tot ce a primit. În ziua numărării <b>nu se vinde</b> din categoria numărată și nu se fac recepții, transferuri sau retururi până termină numărarea. <b>Cutiile care sosesc în ziua numărării rămân închise, deoparte, și NU se scanează.</b></li>
     <li>Dimineața, înainte de prima scanare, se scoate din backoffice balanța pe <b>toată firma</b>, de la 1 ale lunii până ieri, cu numele <code>AAAA-LL-ZZ-FIRMA.xlsx</code> (data de ieri), în folderul de inventar din Drive.</li>
-    <li>Scanezi codul de bare al produsului. Pe ecran apar denumirea, <b>„SE NUMĂRĂ LA”</b> (bucată, set, top, cutie…), codurile, prețul din lista MAGAZINE, ultimul furnizor, ultima intrare și ultimele vânzări. Numără în unitatea scrisă acolo.</li>
+    <li>Scanezi codul de bare al produsului. Pe ecran apar denumirea, <b>„SE NUMĂRĂ LA”</b> (bucată, set, top, cutie…), codurile, prețul (numai la magazine, din lista MAGAZINE; la Showroom deocamdată nu — va apărea din lista Showroom; la depozite niciodată), ultimul furnizor, ultima intrare și ultimele vânzări. Numără în unitatea scrisă acolo.</li>
     <li><b>Produs vechi</b> (mesaj galben): produsul nu mai e în lista curentă, dar există în istoricul firmei. Se numără normal.</li>
     <li>Tastezi câte bucăți ai în mână și apeși <b>Enter</b>. Doar Enter = 1 bucată.</li>
     <li>Ai mai multe bucăți la fel? Le poți scana pe rând, una câte una: fiecare scanare nouă trece produsul dinainte cu 1 bucată.</li>
@@ -147,7 +147,7 @@
 <!-- Supabase JS v2 de pe CDN (aceeași versiune ca rapoartele) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="inventar-logica.js?v=20261212"></script>
-<script src="inventar.js?v=20261212"></script>
+<script src="inventar-logica.js?v=20261212c"></script>
+<script src="inventar.js?v=20261212c"></script>
 </body>
 </html>

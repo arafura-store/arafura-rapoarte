@@ -130,27 +130,29 @@
     return UM[t] || t;
   }
 
-  // Rândurile tabelului de sub denumire: [[eticheta, text], ...]. Prețul e din lista MAGAZINE a firmei.
+  // Rândurile tabelului de sub denumire: [[eticheta, text], ...].
+  // Regula prețului (PLAN INV2, decizia 19): numele listei vine din bază (pret_lista = lista GESTIUNII).
+  // Fără listă (Showroom azi, depozitele mereu) rândul de preț lipsește: aici prețul nu se arată.
   function liniiInfo(p) {
     p = p || {};
-    const pret = pretRo(p.pret);
-    let textPret;
-    if (pret === null) textPret = 'nu e în lista de prețuri';
-    else {
-      textPret = pret + ' lei' + (p.pret_la ? ' — lista din ' + dataRo(p.pret_la) : '');
-      if (p.pret_alt_in_gestiune) textPret += ' (Showroom poate avea alt preț)';
-    }
+    const lista = typeof p.pret_lista === 'string' ? p.pret_lista.trim() : '';
     let textFurnizor;
     if (p.furnizor && p.furnizor_data) textFurnizor = p.furnizor + ' — factura din ' + dataRo(p.furnizor_data);
     else if (p.furnizor) textFurnizor = p.furnizor + ' (fără achiziție din 04.2024)';
     else textFurnizor = 'necunoscut (fără achiziție din 04.2024)';
-    return [
-      ['Preț de vânzare (lista MAGAZINE)', textPret],
+    const r = [
       ['Ultimul furnizor (pe firmă)', textFurnizor],
       ['Ultima intrare în gestiunea asta', dataRo(p.ultima_intrare) || 'fără intrare din 04.2024'],
       ['Ultima vânzare în gestiunea asta', dataRo(p.ultima_vanzare) || 'fără vânzare din 04.2024'],
       ['Ultima vânzare pe firmă', dataRo(p.ultima_vanzare_firma) || 'fără vânzare din 04.2024'],
     ];
+    if (lista) {
+      const pret = pretRo(p.pret);
+      const textPret = pret === null ? 'nu e în lista de prețuri'
+        : pret + ' lei' + (p.pret_la ? ' — lista din ' + dataRo(p.pret_la) : '');
+      r.unshift(['Preț de vânzare (lista ' + lista + ')', textPret]);
+    }
+    return r;
   }
 
   // Banda galbenă pentru produsul găsit numai în istoricul firmei.

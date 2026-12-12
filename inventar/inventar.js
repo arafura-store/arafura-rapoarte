@@ -1,6 +1,7 @@
 // ARAFURA — pagina de numărare (INVENTAR, prima versiune — PLAN.md, pasul INS-6; deciziile 149–155, 162–163).
 // Numărătorul NU vede stocul scriptic și costul: funcțiile din bază nu le întorc.
-// Din 11.12.2026 (PLAN.md INV2, decizia 11, cu aprobarea lui Eugen) vede prețul din lista MAGAZINE, ultimul furnizor,
+// Din 11.12.2026 (PLAN.md INV2, decizia 11, cu aprobarea lui Eugen) vede prețul din lista gestiunii (decizia 19: numai la
+// magazine, lista MAGAZINE; la Showroom până vine lista lui și la depozite, nu), ultimul furnizor,
 // datele de intrare / vânzare și unitatea de măsură; produsul găsit numai în istoricul firmei apare galben.
 // Din 12.12.2026 (L2): codul care nu există nicăieri NU se numără — alarmă, ecran roșu, blocare până la click de mouse.
 // Toate textele din bază se pun în pagină numai prin textContent (fără innerHTML cu date).

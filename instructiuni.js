@@ -244,7 +244,7 @@ window.ARAFURA_INSTRUCTIUNI = {
     },
     'inventar': {
       laCe: `
-        <p>Aici deschizi o numărare (sesiune), vezi în timp ce se numără ce s-a scanat şi la sfârşit descarci lista de diferenţe pentru reglare. Numărătorul lucrează pe pagina de numărare (adresa e scrisă sus), cu contul lui de numărare; el nu vede stocul şi costul. Vede, la fiecare produs scanat: preţul din lista MAGAZINE (la Showroom poate fi altul), ultimul furnizor cu data facturii, ultima intrare şi ultima vânzare în gestiune, ultima vânzare pe firmă şi unitatea de măsură („SE NUMĂRĂ LA").</p>
+        <p>Aici deschizi o numărare (sesiune), vezi în timp ce se numără ce s-a scanat şi la sfârşit descarci lista de diferenţe pentru reglare. Numărătorul lucrează pe pagina de numărare (adresa e scrisă sus), cu contul lui de numărare; el nu vede stocul şi costul. Vede, la fiecare produs scanat: preţul numai la inventarul din magazine (lista MAGAZINE; la Showroom apare după ce vine lista Showroom, la depozite niciodată), ultimul furnizor cu data facturii, ultima intrare şi ultima vânzare în gestiune, ultima vânzare pe firmă şi unitatea de măsură („SE NUMĂRĂ LA").</p>
         <p><strong>Regula de lucru la magazine</strong> (Tomis 3, Marvimex, Medgidia, Poarta 6, Babadag, Năvodari):</p>
         <p><em>De ştiut:</em> marfa trimisă din depozit trece prin gestiunea X („pe drum") şi intră în stocul magazinului abia când magazinul face recepţia. Retururile magazinului spre depozit nu trec prin X: ies din magazin în aceeaşi zi. Balanţa arată numai ce e în program — ce e în X NU e în stocul magazinului şi nici nu se numără.</p>
         <ol>
