@@ -113,5 +113,55 @@
     return { fisier: ales, atentionari, refuz, altele };
   }
 
-  return { PRAG_RAPORT, PRAG_DIFERENTA, PRAG_DIN_ZERO, diferenteSuspecte, alegeBalantaDrive };
+  // ---------------------------------------------------------------- G (decizia 21): coduri grupate pe produs
+  // clar = lista din ar_inv_de_clarificat (un rând pe cod, cu `grup` = cheia grupului; fără `grup` → codul e singur).
+  function grupeazaClarificari(clar) {
+    const lista = Array.isArray(clar) ? clar.filter(x => x && typeof x === 'object' && typeof x.cod === 'string' && x.cod) : [];
+    const timp = v => { const n = Date.parse(v); return Number.isFinite(n) ? n : 0; };
+    const dupa = new Map();
+    for (const x of lista) {
+      const cheie = typeof x.grup === 'string' && x.grup ? x.grup : x.cod;
+      if (!dupa.has(cheie)) dupa.set(cheie, []);
+      dupa.get(cheie).push(x);
+    }
+    const grupuri = [];
+    for (const [cheie, rr] of dupa) {
+      const coduri = rr.slice().sort((a, b) => (timp(a.prima) - timp(b.prima)) || (a.cod < b.cod ? -1 : a.cod > b.cod ? 1 : 0));
+      const cine = [];
+      for (const x of coduri) for (const c of (Array.isArray(x.cine) ? x.cine : [])) if (c && !cine.includes(c)) cine.push(c);
+      let prima = null, ultima = null, citiri = 0;
+      for (const x of coduri) {
+        if (x.prima && (prima === null || timp(x.prima) < timp(prima))) prima = x.prima;
+        if (x.ultima && (ultima === null || timp(x.ultima) > timp(ultima))) ultima = x.ultima;
+        citiri += Number(x.citiri) || 0;
+      }
+      const cu = s => coduri.filter(x => x.stare === s);
+      const n = cu('nelamurit').length, l = cu('legat'), s = cu('nu_se_numara').length, g = cu('gasit_intre_timp');
+      const artLegat = [...new Set(l.map(x => x.cod_art))];
+      let stare;
+      if (n > 0 && l.length === 0 && s === 0) stare = 'nelamurit';
+      else if (n === 0 && s === 0 && l.length > 0 && artLegat.length === 1) stare = 'legat';
+      else if (n === 0 && l.length === 0 && s > 0) stare = 'nu_se_numara';
+      else if (n === 0 && l.length === 0 && s === 0) stare = 'gasit_intre_timp';
+      else stare = 'partial';
+      let cod_art = null, nume_art = null;
+      if (stare === 'legat') { cod_art = l[0].cod_art; nume_art = l[0].nume_art || null; }
+      else if (stare === 'gasit_intre_timp' && new Set(g.map(x => x.cod_art)).size === 1) { cod_art = g[0].cod_art || null; nume_art = g[0].nume_art || null; }
+      const nota = (coduri.find(x => typeof x.nota === 'string' && x.nota.trim()) || {}).nota || null;
+      grupuri.push({
+        cheie, nr: 0, coduri, cine, prima, ultima, citiri,
+        reguli: coduri.reduce((m, x) => Math.max(m, Number(x.reguli) || 0), 0) || 1,
+        stare, deLamurit: n > 0,
+        cod_art, nume_art,
+        rescanat: stare === 'legat' ? l.every(x => x.rescanat === true) : false,
+        nota,
+      });
+    }
+    grupuri.slice().sort((a, b) => (timp(a.prima) - timp(b.prima)) || (a.cheie < b.cheie ? -1 : a.cheie > b.cheie ? 1 : 0))
+      .forEach((x, i) => { x.nr = i + 1; });
+    grupuri.sort((a, b) => (Number(b.deLamurit) - Number(a.deLamurit)) || (timp(b.ultima) - timp(a.ultima)) || (a.nr - b.nr));
+    return grupuri;
+  }
+
+  return { PRAG_RAPORT, PRAG_DIFERENTA, PRAG_DIN_ZERO, diferenteSuspecte, alegeBalantaDrive, grupeazaClarificari };
 }));

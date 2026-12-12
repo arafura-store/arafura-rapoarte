@@ -1007,7 +1007,7 @@ function incarcaInventarAdmin() {
   if (window.InventarAdmin) return Promise.resolve(window.InventarAdmin);
   return new Promise((ok, nu) => {
     const sc = document.createElement('script');
-    sc.src = 'inventar/inventar-admin.js?v=20261212e';
+    sc.src = 'inventar/inventar-admin.js?v=20261212g';
     sc.onload = () => { if (window.InventarAdmin) ok(window.InventarAdmin); else { sc.remove(); nu(new Error('inventar-admin.js nu s-a încărcat')); } };
     sc.onerror = () => { sc.remove(); nu(new Error('nu pot încărca inventar-admin.js (internet?)')); };
     document.head.appendChild(sc);
@@ -1193,15 +1193,23 @@ async function pagInventarSesiune(id) {
     const cuDif = scanate.filter(x => Number(x.diferenta) !== 0).length;
     const deschisa = s.stare === 'deschisa';
     const scrollY = window.scrollY;
-    const nelamurite = clar.filter(x => x.stare === 'nelamurit');
-    const legateNerescanate = clar.filter(x => x.stare === 'legat' && !x.rescanat);
+    // G (decizia 21): codurile aceluiași produs sunt un grup; fără inventar-admin.js fiecare cod e grupul lui.
+    const grupuri = IA && IA.grupeazaClarificari ? IA.grupeazaClarificari(clar) : clar.map((x, i) => ({
+      cheie: x.cod, nr: i + 1, coduri: [x], cine: x.cine || [], prima: x.prima, ultima: x.ultima, citiri: x.citiri,
+      reguli: x.reguli, stare: x.stare, deLamurit: x.stare === 'nelamurit', cod_art: x.cod_art, nume_art: x.nume_art,
+      rescanat: !!x.rescanat, nota: x.nota }));
+    const nelamurite = grupuri.filter(g => g.deLamurit);
+    const coduriNelamurite = clar.filter(x => x.stare === 'nelamurit');
+    const legateNerescanate = grupuri.filter(g => g.stare === 'legat' && !g.rescanat);
+    const nCoduri = n => fmtInt(n) + (n === 1 ? ' cod' : ' coduri');
     const suspecte = IA ? IA.diferenteSuspecte(r) : [];
     // Titlul filei: (N) coduri de clarificat; bip scurt la un cod nou (după primul click al adminului).
     document.title = (nelamurite.length ? '(' + nelamurite.length + ') ' : '') + titluBaza;
-    const coduriNoi = nelamurite.filter(x => clarVazute && !clarVazute.has(x.cod));
-    clarVazute = new Set(nelamurite.map(x => x.cod));
+    const coduriNoi = coduriNelamurite.filter(x => clarVazute && !clarVazute.has(x.cod));
+    clarVazute = new Set(coduriNelamurite.map(x => x.cod));
     if (coduriNoi.length && adminAClicat) bipAdmin();
-    const STARE_CLAR = { nelamurit: 'DE CLARIFICAT', legat: 'legat', nu_se_numara: 'nu se numără', gasit_intre_timp: 'găsit între timp' };
+    const STARE_CLAR = { nelamurit: 'DE CLARIFICAT', legat: 'legat', nu_se_numara: 'nu se numără', gasit_intre_timp: 'găsit între timp',
+      partial: 'LĂMURIT PARȚIAL — apasă «Anulează» și ia-o de la capăt' };
 
     const tabel = (randuri, coloane, gol, cheie) => randuri.length === 0 ? `<p class="mic">${gol}</p>` : `
       <div class="tabel-wrap"><table class="sort-client" data-inv="${cheie}">
@@ -1278,19 +1286,19 @@ async function pagInventarSesiune(id) {
       <div id="inv-mesaj-team" class="mesaj inv-team" hidden></div>
 
       ${clar.length ? `
-        <h3 class="${nelamurite.length ? 'inv-titlu-rosu' : ''}">Coduri de clarificat (${fmtInt(nelamurite.length)} de lămurit din ${fmtInt(clar.length)})</h3>
-        <p class="mic">Coduri scanate care nu există nicăieri. NU s-au numărat; produsul stă deoparte. „Leagă de un produs” = codul devine produsul ales, la toate inventarele de acum încolo; apoi numărătorul îl scanează din nou. „Nu se numără” = numai la inventarul acesta. Sesiunea nu se poate închide cât e ceva „DE CLARIFICAT”.</p>
+        <h3 class="${nelamurite.length ? 'inv-titlu-rosu' : ''}">Coduri de clarificat (${fmtInt(nelamurite.length)} ${nelamurite.length === 1 ? 'produs' : 'produse'} de lămurit din ${fmtInt(grupuri.length)}; ${nCoduri(clar.length)})</h3>
+        <p class="mic">Produse ale căror coduri nu există nicăieri (operatorul a încercat până la 3 coduri de pe produs). NU s-au numărat; produsul stă deoparte. Butoanele lucrează pe <b>toate codurile produsului</b>: „Leagă de un produs” = codurile devin produsul ales, la toate inventarele de acum încolo; apoi numărătorul îl scanează din nou. „Nu se numără” = numai la inventarul acesta. Sesiunea nu se poate închide cât e ceva „DE CLARIFICAT”.</p>
         <div class="tabel-wrap"><table class="inv-clar">
-          <thead><tr><th>Cod citit</th><th>Cine</th><th>Prima</th><th>Ultima</th><th class="nr">Citiri</th><th>Stare</th><th></th></tr></thead>
-          <tbody>${clar.map((x, i) => `<tr class="${x.stare === 'nelamurit' ? 'inv-clar-rosu' : ''}">
-            <td class="mono">${escapeHtml(x.cod)}</td>
-            <td>${escapeHtml((x.cine || []).join(', '))}</td>
-            <td>${fmtDataOra(x.prima)}</td><td>${fmtDataOra(x.ultima)}</td>
-            <td class="nr">${fmtInt(x.citiri)}</td>
-            <td><b>${escapeHtml(STARE_CLAR[x.stare] || x.stare)}</b>${x.cod_art ? ' — ' + escapeHtml(x.cod_art) + ' ' + escapeHtml(x.nume_art || '') : ''}${x.stare === 'legat' ? (x.rescanat ? ' (rescanat)' : ' — <b>ÎNCĂ NERESCANAT</b>') : ''}${x.nota ? ' — ' + escapeHtml(x.nota) : ''}</td>
-            <td class="inv-clar-btn">${deschisa ? (x.stare === 'nelamurit'
+          <thead><tr><th>Produs necunoscut</th><th>Cine</th><th>Prima</th><th>Ultima</th><th class="nr">Citiri</th><th>Stare</th><th></th></tr></thead>
+          <tbody>${grupuri.map((g, i) => `<tr class="${g.deLamurit ? 'inv-clar-rosu' : ''}">
+            <td><b>nr. ${fmtInt(g.nr)}</b> — ${nCoduri(g.coduri.length)}:<br>${g.coduri.map(x => `<span class="mono">${escapeHtml(x.cod)}</span>${g.stare === 'partial' ? ' <span class="mic">(' + escapeHtml(STARE_CLAR[x.stare] || x.stare) + (x.cod_art ? ' ' + escapeHtml(x.cod_art) : '') + ')</span>' : ''}`).join('<br>')}</td>
+            <td>${escapeHtml((g.cine || []).join(', '))}</td>
+            <td>${fmtDataOra(g.prima)}</td><td>${fmtDataOra(g.ultima)}</td>
+            <td class="nr">${fmtInt(g.citiri)}</td>
+            <td><b>${escapeHtml(STARE_CLAR[g.stare] || g.stare)}</b>${g.cod_art ? ' — ' + escapeHtml(g.cod_art) + ' ' + escapeHtml(g.nume_art || '') : ''}${g.stare === 'legat' ? (g.rescanat ? ' (rescanat)' : ' — <b>ÎNCĂ NERESCANAT</b>') : ''}${g.nota ? ' — ' + escapeHtml(g.nota) : ''}</td>
+            <td class="inv-clar-btn">${deschisa && IA && IA.grupeazaClarificari ? (g.stare === 'nelamurit'
                 ? `<button class="btn-secundar btn-inv-mic" data-clar="leaga" data-i="${i}">Leagă de un produs</button> <button class="btn-secundar btn-inv-mic" data-clar="nsn" data-i="${i}">Nu se numără</button>`
-                : (x.stare === 'legat' || x.stare === 'nu_se_numara' ? `<button id="inv-clar-anul-${i}" class="btn-secundar btn-inv-mic">Anulează</button>` : '')) : ''}</td>
+                : (['legat', 'nu_se_numara', 'partial'].includes(g.stare) ? `<button id="inv-clar-anul-${i}" class="btn-secundar btn-inv-mic">Anulează</button>` : '')) : ''}</td>
           </tr>`).join('')}</tbody>
         </table></div>
         <div id="inv-clar-panou"></div>` : ''}
@@ -1377,11 +1385,12 @@ async function pagInventarSesiune(id) {
     };
     cuArmare('inv-inchide', 'Închide sesiunea', () => schimbaStare('inchisa'), () => {
       if (nelamurite.length && Number(nelamurite[0].reguli || 1) >= 2) {   // sesiunile vechi (reguli 1) nu au regula asta
-        mesaj('Mai sunt ' + nelamurite.length + ' coduri neclarificate — leagă-le sau marchează-le «nu se numără» (vezi „Coduri de clarificat”).');
+        const m = nelamurite.reduce((s, g) => s + g.coduri.filter(x => x.stare === 'nelamurit').length, 0);
+        mesaj('Mai sunt ' + nelamurite.length + (nelamurite.length === 1 ? ' produs necunoscut nelămurit (' : ' produse necunoscute nelămurite (') + nCoduri(m) + ') — leagă-le sau marchează-le «nu se numără» (vezi „Coduri de clarificat”).');
         return false;
       }
       const atentie = [];
-      if (legateNerescanate.length) atentie.push(legateNerescanate.length + ' coduri legate nu au fost încă scanate din nou — produsele lor NU sunt numărate');
+      if (legateNerescanate.length) atentie.push(legateNerescanate.length + (legateNerescanate.length === 1 ? ' produs legat nu a fost încă scanat din nou — NU e numărat' : ' produse legate nu au fost încă scanate din nou — NU sunt numărate'));
       if (suspecte.length) atentie.push(suspecte.length + ' diferențe suspecte (vezi lista) — verifică-le la raft');
       if (atentie.length) mesaj('Atenție: ' + atentie.join('; ') + '. Poți închide totuși.');
       return true;
@@ -1395,8 +1404,8 @@ async function pagInventarSesiune(id) {
       mesaj(String(r.data || ''));
       return true;
     };
-    clar.forEach((x, i) => cuArmare('inv-clar-anul-' + i, 'Anulează', async () => {
-      if (await clarActiune('clar-anuleaza', () => stare.client.rpc('ar_inv_anuleaza_clarificare', { p_sesiune: id, p_cod: x.cod })) === true) await deseneaza();
+    grupuri.forEach((g, i) => cuArmare('inv-clar-anul-' + i, 'Anulează', async () => {
+      if (await clarActiune('clar-anuleaza', () => stare.client.rpc('ar_inv_anuleaza_grup', { p_sesiune: id, p_cod: g.cheie })) === true) await deseneaza();
     }));
     const panou = document.getElementById('inv-clar-panou');
     const inchidePanou = async () => { clarPanou = null; await deseneaza(); };
@@ -1406,27 +1415,27 @@ async function pagInventarSesiune(id) {
       if (!panou || !clarPanou) return;
       const c = clarPanou;
       if (c.faza === 'nsn') {
-        panou.innerHTML = `<div class="mesaj warn"><b>Codul ${escapeHtml(c.cod)} nu se numără</b> la inventarul acesta.
+        panou.innerHTML = `<div class="mesaj warn"><b>${c.coduri.length === 1 ? 'Codul' : 'Codurile'} ${escapeHtml(c.coduri.join(', '))} nu se numără</b> la inventarul acesta.${c.cunoscute.length ? ' ' + escapeHtml(c.cunoscute.join('; ')) + ' — deja cunoscut, rămâne așa.' : ''}
           <div class="inv-clar-rand"><input id="inv-clar-nota" maxlength="200" value="${escapeHtml(c.nota || '')}" placeholder="De ce? (de ex. etichetă de pe cutie, pliant) — nu e obligatoriu">
           <button id="inv-clar-nsn-ok">Confirmă</button> <button id="inv-clar-renunta" class="btn-secundar">Renunță</button></div></div>`;
         document.getElementById('inv-clar-nsn-ok').addEventListener('click', async () => {
           const nota = document.getElementById('inv-clar-nota').value;
-          if (await clarActiune('clar-nu-se-numara', () => stare.client.rpc('ar_inv_marcheaza_nu_se_numara', { p_sesiune: id, p_cod: c.cod, p_nota: nota })) === true) await inchidePanou();
+          if (await clarActiune('clar-nu-se-numara', () => stare.client.rpc('ar_inv_grup_nu_se_numara', { p_sesiune: id, p_cod: c.cod, p_nota: nota })) === true) await inchidePanou();
         });
       } else if (c.faza === 'confirma') {
-        panou.innerHTML = `<div class="mesaj warn">Codul <b>${escapeHtml(c.cod)}</b> va fi de acum, <b>la toate inventarele</b>, produsul
-          <b>${escapeHtml(c.art.cod_art)} ${escapeHtml(c.art.nume_art || '')}</b>${c.art.vechi ? ' (produs vechi)' : ''}.
+        panou.innerHTML = `<div class="mesaj warn">${c.coduri.length === 1 ? 'Codul' : 'Codurile'} <b>${escapeHtml(c.coduri.join(', '))}</b> ${c.coduri.length === 1 ? 'va fi' : 'vor fi'} de acum, <b>la toate inventarele</b>, produsul
+          <b>${escapeHtml(c.art.cod_art)} ${escapeHtml(c.art.nume_art || '')}</b>${c.art.vechi ? ' (produs vechi)' : ''}.${c.cunoscute.length ? ' ' + escapeHtml(c.cunoscute.join('; ')) + ' — deja cunoscut, rămâne așa.' : ''}
           <div class="inv-clar-rand"><button id="inv-clar-leaga-ok">${c.inlocuieste ? 'Înlocuiește legătura veche' : 'Da, leagă'}</button> <button id="inv-clar-inapoi" class="btn-secundar">Alt produs</button> <button id="inv-clar-renunta" class="btn-secundar">Renunță</button></div></div>`;
         document.getElementById('inv-clar-leaga-ok').addEventListener('click', async () => {
           // al doilea click după „e deja legat de alt articol” = înlocuiește legătura veche
           const inloc = !!c.inlocuieste;
-          const rez = await clarActiune('clar-leaga', () => stare.client.rpc('ar_inv_leaga_cod', { p_sesiune: id, p_cod: c.cod, p_cod_art: c.art.cod_art, p_inlocuieste: inloc }));
+          const rez = await clarActiune('clar-leaga', () => stare.client.rpc('ar_inv_leaga_grup', { p_sesiune: id, p_cod: c.cod, p_cod_art: c.art.cod_art, p_inlocuieste: inloc }));
           if (rez === true) { await inchidePanou(); return; }
           if (!inloc && /deja legat/.test(rez)) { c.inlocuieste = true; deseneazaPanou(); }
         });
         document.getElementById('inv-clar-inapoi').addEventListener('click', () => { c.faza = 'cauta'; c.inlocuieste = false; deseneazaPanou(); });
       } else {
-        panou.innerHTML = `<div class="mesaj">Leagă codul <b>${escapeHtml(c.cod)}</b> de un produs. Caută după o bucată de denumire sau de cod (cel puțin 3 caractere):
+        panou.innerHTML = `<div class="mesaj">Leagă ${c.coduri.length === 1 ? 'codul' : 'codurile'} <b>${escapeHtml(c.coduri.join(', '))}</b> de un produs. Caută după o bucată de denumire sau de cod (cel puțin 3 caractere):
           <div class="inv-clar-rand"><input id="inv-clar-text" maxlength="100" value="${escapeHtml(c.text || '')}"> <button id="inv-clar-cauta">Caută</button> <button id="inv-clar-renunta" class="btn-secundar">Renunță</button></div>
           <div id="inv-clar-rez">${(c.rezultate || []).length ? c.rezultate.map((a, j) => `<button class="btn-secundar inv-clar-art" data-j="${j}">${a.cod_bare ? escapeHtml(a.cod_bare) + ' — ' : ''}${escapeHtml(a.cod_art)} — ${escapeHtml(a.nume_art || '')}${cuPret && a.pret != null ? ' — ' + fmtNr(a.pret, 2) + ' lei' : ''}${a.vechi ? ' — vechi' : ''}</button>`).join('') : (c.rezultate ? '<p class="mic">Nimic găsit.</p>' : '')}</div></div>`;
         const cauta = async () => {
@@ -1448,8 +1457,11 @@ async function pagInventarSesiune(id) {
       if (rn) rn.addEventListener('click', inchidePanou);
     };
     loc.querySelectorAll('button[data-clar]').forEach(b => b.addEventListener('click', () => {
-      const x = clar[Number(b.dataset.i)];
-      clarPanou = { cod: x.cod, faza: b.dataset.clar === 'nsn' ? 'nsn' : 'cauta', rezultate: null, text: '' };
+      const g = grupuri[Number(b.dataset.i)];
+      if (!g) return;
+      clarPanou = { cod: g.cheie, coduri: g.coduri.filter(x => x.stare !== 'gasit_intre_timp').map(x => x.cod),
+                    cunoscute: g.coduri.filter(x => x.stare === 'gasit_intre_timp').map(x => 'Codul ' + x.cod + ' (articolul ' + (x.cod_art || '?') + ')'),
+                    faza: b.dataset.clar === 'nsn' ? 'nsn' : 'cauta', rezultate: null, text: '' };
       deseneazaPanou();
       if (panou) panou.scrollIntoView({ block: 'nearest' });
     }));
@@ -1484,12 +1496,14 @@ async function pagInventarSesiune(id) {
       ], ultim.randuri || []);
     });
     document.getElementById('inv-descarca-2').addEventListener('click', () => {
+      const nrGrup = new Map();
+      for (const g of grupuri) for (const x of g.coduri) nrGrup.set(x.cod, g.nr + ' (' + g.coduri.length + (g.coduri.length === 1 ? ' cod)' : ' coduri)'));
       const rows = [
         ...(ultim.necunoscute || []).map(x => ({ fel: 'cod necunoscut', cod: x.cod_citit, art: '', nume: x.note || '', fam: '', cant: Number(x.cantitate), scr: null })),
         ...(ultim.alta_categorie || []).map(x => ({ fel: 'alta categorie', cod: x.cod_bare, art: x.cod_art, nume: x.nume_art, fam: x.familie, cant: Number(x.cantitate), scr: null })),
         ...(ultim.fara_familie || []).map(x => ({ fel: Number(x.numarat) > 0 ? 'produs nou, scanat (intra in fisierul TEAM)' : 'produs nou, NESCANAT', cod: x.cod_bare, art: x.cod_art, nume: x.nume_art, fam: '', cant: Number(x.numarat), scr: Number(x.scriptic) })),
         ...(ultim.vechi || []).map(x => ({ fel: 'produs vechi, scanat (intra in fisierul TEAM)', cod: x.cod_bare, art: x.cod_art, nume: x.nume_art, fam: '', cant: Number(x.numarat), scr: 0 })),
-        ...clar.map(x => ({ fel: 'cod de clarificat: ' + ({ nelamurit: 'NELAMURIT', legat: 'legat', nu_se_numara: 'nu se numara', gasit_intre_timp: 'gasit intre timp' }[x.stare] || x.stare),
+        ...clar.map(x => ({ grup: nrGrup.get(x.cod) || '', fel: 'cod de clarificat: ' + ({ nelamurit: 'NELAMURIT', legat: 'legat', nu_se_numara: 'nu se numara', gasit_intre_timp: 'gasit intre timp' }[x.stare] || x.stare),
                             cod: x.cod, art: x.cod_art || '', nume: (x.nume_art || x.nota || '') + ' | citiri: ' + x.citiri + ', ' + (x.cine || []).join(', ') + ', ultima ' + fmtDataOra(x.ultima),
                             fam: '', cant: 0, scr: null })),
       ];
@@ -1502,6 +1516,7 @@ async function pagInventarSesiune(id) {
         { titlu: 'Bucati numarate', val: 'cant' },
         { titlu: 'Stoc scriptic', val: x => x.scr === null ? '' : x.scr },
         { titlu: 'Diferenta', val: x => x.scr === null ? '' : Math.round((x.cant - x.scr) * 1000) / 1000 },
+        { titlu: 'Produs necunoscut nr.', val: x => x.grup || '' },
       ], rows);
     });
 

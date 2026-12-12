@@ -6,6 +6,7 @@
 // Din 12.12.2026 (L2): codul care nu există nicăieri NU se numără — alarmă, ecran roșu, blocare până la click de mouse.
 // Din 12.12.2026 (R, decizia 20): pe ecranul roșu, „SCANEAZĂ ALT COD AL PRODUSULUI” — până la 3 coduri; un cod bun
 // numără produsul și codurile greșite se uită; după 3 coduri greșite (sau „Nu are alt cod”) — protocolul de mai sus.
+// Din 12.12.2026 (G, decizia 21): codurile aceluiași produs pleacă cu același grup (p_grup = id-ul primului cod).
 // Toate textele din bază se pun în pagină numai prin textContent (fără innerHTML cu date).
 'use strict';
 
@@ -383,7 +384,7 @@
           if (r.tip === 'necunoscut') {
             // Evidența unei citiri blocate (fără cantitate). Refuz sigur / sesiune închisă → se renunță fără avertizare.
             const { data: rn, error: en } = await rpc('ar_inv_noteaza_necunoscut', {
-              p_sesiune: r.sesiune, p_id: r.id, p_cod: r.cod, p_moment: r.moment });
+              p_sesiune: r.sesiune, p_id: r.id, p_cod: r.cod, p_moment: r.moment, p_grup: r.grup || null });
             if (en && !eRefuzSigur(en)) {
               st.coada.esuat(r.id); salveazaCoada(); oprit = true;
               if (eDeconectat(en)) banda(textEroare(en), 'rosu');

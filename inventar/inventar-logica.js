@@ -176,7 +176,7 @@
   const ASTEPTARE_COD_MS = 30000;
   const LIMITA_INCERCARI_MS = 600000;
   function creeazaBlocaj(textSalvat) {
-    const gol = () => ({ blocat: false, cod: '', ratate: 0, faza: 'protocol', coduri: [] });
+    const gol = () => ({ blocat: false, cod: '', ratate: 0, faza: 'protocol', coduri: [], grup: '' });
     let st = gol();
     if (textSalvat) {
       try {
@@ -191,6 +191,8 @@
             ratate: Number.isFinite(v.ratate) && v.ratate >= 0 ? v.ratate : 0,
             faza: Array.isArray(v.coduri) && v.faza === 'incercari' && coduri.length ? 'incercari' : 'protocol',
             coduri,
+            // G (decizia 21 a): grupul = id-ul primului cod; starea salvată de pagina R nu-l are → coduri[0].id
+            grup: typeof v.grup === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.grup) ? v.grup : (coduri.length ? coduri[0].id : ''),
           };
         }
       } catch (e) { /* stricat → neblocat */ }
@@ -199,12 +201,13 @@
     let asteapta = false;
     const nenotate = () => st.coduri.filter(c => !c.notat);
     return {
-      blocheaza(cod) { st = { blocat: true, cod: curataCod(cod), ratate: 0, faza: 'protocol', coduri: [] }; adunat = ''; asteapta = false; },
+      blocheaza(cod) { st = { blocat: true, cod: curataCod(cod), ratate: 0, faza: 'protocol', coduri: [], grup: '' }; adunat = ''; asteapta = false; },
       eBlocat() { return st.blocat; },
       cod() { return st.cod; },
       citiriRatate() { return st.ratate; },
       faza() { return !st.blocat ? 'liber' : (asteapta ? 'asteapta' : st.faza); },
       incercare() { return st.coduri.length; },
+      grup() { return st.grup || (st.coduri.length ? st.coduri[0].id : ''); },
       coduri() { return st.coduri.map(c => c.cod); },
       areCod(cod) { const c = curataCod(cod).trim(); return st.coduri.some(x => x.cod === c); },
       poateAltCod() { return st.blocat && st.faza === 'incercari' && st.coduri.length < INCERCARI_MAXIME; },
@@ -213,7 +216,7 @@
         asteapta = false; adunat = '';
         if (st.blocat && st.faza === 'protocol') return { fel: 'protocol' };
         if (st.blocat && st.coduri.some(x => x.cod === c)) return { fel: 'acelasi' };
-        if (!st.blocat) st = { blocat: true, cod: c, ratate: 0, faza: 'incercari', coduri: [] };
+        if (!st.blocat) st = { blocat: true, cod: c, ratate: 0, faza: 'incercari', coduri: [], grup: String(id) };
         st.cod = c;
         st.coduri.push({ id: String(id), cod: c, moment: String(moment || ''), notat: false });
         if (st.coduri.length >= INCERCARI_MAXIME) return { fel: 'protocol' };
@@ -253,7 +256,7 @@
         st = gol(); adunat = ''; asteapta = false;
         return true;
       },
-      deNotat() { return nenotate().map(c => ({ id: c.id, cod: c.cod, moment: c.moment })); },
+      deNotat() { const g = st.grup || ''; return nenotate().map(c => ({ id: c.id, cod: c.cod, moment: c.moment, grup: g || c.id })); },
       marcheazaNotate() {
         st.coduri.forEach(c => { c.notat = true; });
         if (st.blocat) st.faza = 'protocol';
@@ -280,7 +283,7 @@
 
   // Rândurile de coadă pentru codurile unui produs nelămurit (id-urile sunt cele de la citire → fără dubluri).
   function randuriNecunoscute(coduri, sesiune) {
-    return (coduri || []).map(c => ({ id: c.id, tip: 'necunoscut', sesiune, cod: c.cod, moment: c.moment }));
+    return (coduri || []).map(c => ({ id: c.id, tip: 'necunoscut', sesiune, cod: c.cod, moment: c.moment, grup: c.grup || c.id }));
   }
 
   // Alarma: 3 bâzâituri (secunde de la pornire, durată, frecvență Hz).
