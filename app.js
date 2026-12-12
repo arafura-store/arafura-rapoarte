@@ -1411,24 +1411,54 @@ async function pagInventarSesiune(id) {
     const inchidePanou = async () => { clarPanou = null; await deseneaza(); };
     // prețul (lista MAGAZINE) numai la inventarul din magazine; la Showroom și depozite nu (Eugen, 12.12.2026)
     const cuPret = (GEST_MAP[s.cod_depozit] || {}).tip === 'magazin';
+    // INV2-G9: înainte de confirmare se recitește grupul; dacă între timp a primit alt cod, se cere încă o confirmare.
+    const grupulEAcelasi = async c => {
+      const r2 = await stare.client.rpc('ar_inv_de_clarificat', { p_sesiune: id });
+      if (r2.error || !Array.isArray(r2.data) || !(IA && IA.grupeazaClarificari)) return true;   // nu putem verifica: baza oricum leagă grupul
+      const g = IA.grupeazaClarificari(r2.data).find(x => x.coduri.some(y => c.coduri.includes(y.cod) || y.cod === c.cod));
+      if (!g) return true;
+      const noi = g.coduri.filter(x => x.stare !== 'gasit_intre_timp').map(x => x.cod);
+      const cun = g.coduri.filter(x => x.stare === 'gasit_intre_timp').map(x => 'Codul ' + x.cod + ' (articolul ' + (x.cod_art || '?') + ')');
+      const la = a => a.slice().sort().join('|');
+      if (la(noi) === la(c.coduri) && la(cun) === la(c.cunoscute)) return true;
+      if (clarPanou !== c) return false;
+      if (!noi.length) { mesaj('Între timp toate codurile acestui produs au devenit cunoscute — nu mai e nimic de lămurit.'); await inchidePanou(); return false; }
+      c.coduri = noi; c.cunoscute = cun; c.cod = g.cheie;
+      c.schimbat = true;
+      deseneazaPanou();
+      return false;
+    };
     const deseneazaPanou = () => {
       if (!panou || !clarPanou) return;
       const c = clarPanou;
       if (c.faza === 'nsn') {
-        panou.innerHTML = `<div class="mesaj warn"><b>${c.coduri.length === 1 ? 'Codul' : 'Codurile'} ${escapeHtml(c.coduri.join(', '))} nu se numără</b> la inventarul acesta.${c.cunoscute.length ? ' ' + escapeHtml(c.cunoscute.join('; ')) + ' — deja cunoscut, rămâne așa.' : ''}
+        panou.innerHTML = `<div class="mesaj warn">${c.schimbat ? '<b>ATENȚIE: între timp s-au schimbat codurile acestui produs — verifică lista din nou.</b><br>' : ''}<b>${c.coduri.length === 1 ? 'Codul' : 'Codurile'} ${escapeHtml(c.coduri.join(', '))} nu se numără</b> la inventarul acesta.${c.cunoscute.length ? ' ' + escapeHtml(c.cunoscute.join('; ')) + ' — deja cunoscut, rămâne așa.' : ''}
           <div class="inv-clar-rand"><input id="inv-clar-nota" maxlength="200" value="${escapeHtml(c.nota || '')}" placeholder="De ce? (de ex. etichetă de pe cutie, pliant) — nu e obligatoriu">
           <button id="inv-clar-nsn-ok">Confirmă</button> <button id="inv-clar-renunta" class="btn-secundar">Renunță</button></div></div>`;
         document.getElementById('inv-clar-nsn-ok').addEventListener('click', async () => {
           const nota = document.getElementById('inv-clar-nota').value;
+          c.nota = nota;
+          if (c.lucreaza) return;
+          c.lucreaza = true;
+          try {
+            if (!(await grupulEAcelasi(c)) || clarPanou !== c) return;
+            await new Promise(r => setTimeout(r, 0));
+          } finally { setTimeout(() => { c.lucreaza = false; }, 1500); }
           if (await clarActiune('clar-nu-se-numara', () => stare.client.rpc('ar_inv_grup_nu_se_numara', { p_sesiune: id, p_cod: c.cod, p_nota: nota })) === true) await inchidePanou();
         });
       } else if (c.faza === 'confirma') {
-        panou.innerHTML = `<div class="mesaj warn">${c.coduri.length === 1 ? 'Codul' : 'Codurile'} <b>${escapeHtml(c.coduri.join(', '))}</b> ${c.coduri.length === 1 ? 'va fi' : 'vor fi'} de acum, <b>la toate inventarele</b>, produsul
+        panou.innerHTML = `<div class="mesaj warn">${c.schimbat ? '<b>ATENȚIE: între timp s-au schimbat codurile acestui produs — verifică lista din nou.</b><br>' : ''}${c.coduri.length === 1 ? 'Codul' : 'Codurile'} <b>${escapeHtml(c.coduri.join(', '))}</b> ${c.coduri.length === 1 ? 'va fi' : 'vor fi'} de acum, <b>la toate inventarele</b>, produsul
           <b>${escapeHtml(c.art.cod_art)} ${escapeHtml(c.art.nume_art || '')}</b>${c.art.vechi ? ' (produs vechi)' : ''}.${c.cunoscute.length ? ' ' + escapeHtml(c.cunoscute.join('; ')) + ' — deja cunoscut, rămâne așa.' : ''}
           <div class="inv-clar-rand"><button id="inv-clar-leaga-ok">${c.inlocuieste ? 'Înlocuiește legătura veche' : 'Da, leagă'}</button> <button id="inv-clar-inapoi" class="btn-secundar">Alt produs</button> <button id="inv-clar-renunta" class="btn-secundar">Renunță</button></div></div>`;
         document.getElementById('inv-clar-leaga-ok').addEventListener('click', async () => {
           // al doilea click după „e deja legat de alt articol” = înlocuiește legătura veche
           const inloc = !!c.inlocuieste;
+          if (c.lucreaza) return;
+          c.lucreaza = true;
+          try {
+            if (!(await grupulEAcelasi(c)) || clarPanou !== c) return;
+            await new Promise(r => setTimeout(r, 0));
+          } finally { setTimeout(() => { c.lucreaza = false; }, 1500); }
           const rez = await clarActiune('clar-leaga', () => stare.client.rpc('ar_inv_leaga_grup', { p_sesiune: id, p_cod: c.cod, p_cod_art: c.art.cod_art, p_inlocuieste: inloc }));
           if (rez === true) { await inchidePanou(); return; }
           if (!inloc && /deja legat/.test(rez)) { c.inlocuieste = true; deseneazaPanou(); }
