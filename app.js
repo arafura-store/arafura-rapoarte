@@ -1334,6 +1334,8 @@ async function pagInventarSesiune(id) {
     }));
     const panou = document.getElementById('inv-clar-panou');
     const inchidePanou = async () => { clarPanou = null; await deseneaza(); };
+    // prețul (lista MAGAZINE) numai la inventarul din magazine; la Showroom și depozite nu (Eugen, 12.12.2026)
+    const cuPret = (GEST_MAP[s.cod_depozit] || {}).tip === 'magazin';
     const deseneazaPanou = () => {
       if (!panou || !clarPanou) return;
       const c = clarPanou;
@@ -1360,7 +1362,7 @@ async function pagInventarSesiune(id) {
       } else {
         panou.innerHTML = `<div class="mesaj">Leagă codul <b>${escapeHtml(c.cod)}</b> de un produs. Caută după o bucată de denumire sau de cod (cel puțin 3 caractere):
           <div class="inv-clar-rand"><input id="inv-clar-text" maxlength="100" value="${escapeHtml(c.text || '')}"> <button id="inv-clar-cauta">Caută</button> <button id="inv-clar-renunta" class="btn-secundar">Renunță</button></div>
-          <div id="inv-clar-rez">${(c.rezultate || []).length ? c.rezultate.map((a, j) => `<button class="btn-secundar inv-clar-art" data-j="${j}">${escapeHtml(a.cod_art)} — ${escapeHtml(a.nume_art || '')}${a.pret != null ? ' — ' + fmtNr(a.pret, 2) + ' lei' : ''}${a.vechi ? ' — vechi' : ''}</button>`).join('') : (c.rezultate ? '<p class="mic">Nimic găsit.</p>' : '')}</div></div>`;
+          <div id="inv-clar-rez">${(c.rezultate || []).length ? c.rezultate.map((a, j) => `<button class="btn-secundar inv-clar-art" data-j="${j}">${a.cod_bare ? escapeHtml(a.cod_bare) + ' — ' : ''}${escapeHtml(a.cod_art)} — ${escapeHtml(a.nume_art || '')}${cuPret && a.pret != null ? ' — ' + fmtNr(a.pret, 2) + ' lei' : ''}${a.vechi ? ' — vechi' : ''}</button>`).join('') : (c.rezultate ? '<p class="mic">Nimic găsit.</p>' : '')}</div></div>`;
         const cauta = async () => {
           c.text = document.getElementById('inv-clar-text').value;
           const { data: rz, error: ez } = await stare.client.rpc('ar_inv_cauta_text', { p_sesiune: id, p_text: c.text });
