@@ -1411,6 +1411,7 @@ async function pagInventarSesiune(id) {
     const inchidePanou = async () => { clarPanou = null; await deseneaza(); };
     // prețul (lista MAGAZINE) numai la inventarul din magazine; la Showroom și depozite nu (Eugen, 12.12.2026)
     const cuPret = (GEST_MAP[s.cod_depozit] || {}).tip === 'magazin';
+    const numeGest = (GEST_MAP[s.cod_depozit] || {}).nume || s.cod_depozit;   // stocul din gestiunea sesiunii (19l, numai admin)
     // INV2-G9: înainte de confirmare se recitește grupul; dacă între timp a primit alt cod, se cere încă o confirmare.
     const grupulEAcelasi = async c => {
       const r2 = await stare.client.rpc('ar_inv_de_clarificat', { p_sesiune: id });
@@ -1465,9 +1466,9 @@ async function pagInventarSesiune(id) {
         });
         document.getElementById('inv-clar-inapoi').addEventListener('click', () => { c.faza = 'cauta'; c.inlocuieste = false; deseneazaPanou(); });
       } else {
-        panou.innerHTML = `<div class="mesaj">Leagă ${c.coduri.length === 1 ? 'codul' : 'codurile'} <b>${escapeHtml(c.coduri.join(', '))}</b> de un produs. Caută după o bucată de denumire sau de cod (cel puțin 3 caractere):
+        panou.innerHTML = `<div class="mesaj">Leagă ${c.coduri.length === 1 ? 'codul' : 'codurile'} <b>${escapeHtml(c.coduri.join(', '))}</b> de un produs. Caută după o bucată de denumire, de cod intern sau de cod de bare (cel puțin 3 caractere). Produsele cu stoc în gestiune apar primele:
           <div class="inv-clar-rand"><input id="inv-clar-text" maxlength="100" value="${escapeHtml(c.text || '')}"> <button id="inv-clar-cauta">Caută</button> <button id="inv-clar-renunta" class="btn-secundar">Renunță</button></div>
-          <div id="inv-clar-rez">${(c.rezultate || []).length ? c.rezultate.map((a, j) => `<button class="btn-secundar inv-clar-art" data-j="${j}">${a.cod_bare ? escapeHtml(a.cod_bare) + ' — ' : ''}${escapeHtml(a.cod_art)} — ${escapeHtml(a.nume_art || '')}${cuPret && a.pret != null ? ' — ' + fmtNr(a.pret, 2) + ' lei' : ''}${a.vechi ? ' — vechi' : ''}</button>`).join('') : (c.rezultate ? '<p class="mic">Nimic găsit.</p>' : '')}</div></div>`;
+          <div id="inv-clar-rez">${(c.rezultate || []).length ? c.rezultate.map((a, j) => `<button class="btn-secundar inv-clar-art" data-j="${j}">${a.cod_bare ? escapeHtml(a.cod_bare) + ' — ' : ''}${escapeHtml(a.cod_art)} — ${escapeHtml(a.nume_art || '')}${cuPret && a.pret != null ? ' — ' + fmtNr(a.pret, 2) + ' lei' : ''}${a.stoc != null ? ' — <b>stoc ' + escapeHtml(numeGest) + ': ' + fmtNr(Number(a.stoc), Number.isInteger(Number(a.stoc)) ? 0 : 2) + '</b>' : ''}${a.vechi ? ' — vechi' : ''}</button>`).join('') : (c.rezultate ? '<p class="mic">Nimic găsit.</p>' : '')}</div></div>`;
         const cauta = async () => {
           c.text = document.getElementById('inv-clar-text').value;
           const { data: rz, error: ez } = await stare.client.rpc('ar_inv_cauta_text', { p_sesiune: id, p_text: c.text });
