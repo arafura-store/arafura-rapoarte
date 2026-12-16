@@ -249,6 +249,14 @@ window.ARAFURA_INSTRUCTIUNI = {
         <p>Aici se reglează, o dată pe lună, stocurile negative din magazine: fiecare produs cu stoc sub zero („minusul”) se stinge dintr-un produs al aceluiaşi magazin care are stoc (de obicei marfă vândută pe codul greşit). La sfârşit pagina face fişierul Excel pe care îl operează în TEAM cel care face transferurile prin gestiunea INV.</p>
         <ul>
           <li><strong>Reglează un singur om:</strong> o reglare o face cap-coadă un singur reglator (dintre cei din listă), fără să aştepte pe altcineva; dacă e nevoie, pot lucra şi doi deodată, pagina se ţine la zi singură. Nu există „aprobare”: cine închide reglarea răspunde de ea, iar istoricul arată cine ce a făcut.</li>
+          <li><strong>Când se face: imediat după sfârşitul lunii, cât mai repede.</strong> Cu cât se aşteaptă, cu atât se vinde mai mult din surse (şi reglarea poate face un minus nou în luna următoare), iar minusurile se adună. Ordinea, în fiecare lună:
+            <ol>
+              <li><strong>pe 1</strong> (prima zi lucrătoare): se scoate balanţa lunii, pe toată firma, şi se pune în <code>ARAFURA-CORECTII-NEGATIVE</code>; tot atunci se pune şi balanţa săptămânală, ca „Stocul de azi” să fie proaspăt;</li>
+              <li><strong>pe 1–2</strong>: reglatorii fac reglarea pe toate magazinele, din această pagină, şi descarcă fişierele pentru TEAM;</li>
+              <li><strong>pe 2–3</strong>: cel care operează în TEAM face transferurile, apoi se apasă „Operat în TEAM”;</li>
+              <li>abia apoi se închide luna în contabilitate.</li>
+            </ol>
+            Uită-te la „Stocul de azi: din …”: dacă ziua e veche de mai multe zile, cere întâi balanţa săptămânală nouă.</li>
           <li><strong>De unde iei balanţa</strong> (regula celor două foldere):
             <ul>
               <li>balanţa de <strong>sfârşit de lună</strong>, scoasă din backoffice înainte de reglare, pe toată firma, de la 1 la ultima zi a lunii, cu numele <code>AAAA-LL-ZZ-FIRMA.xlsx</code> (ziua = ultima zi a lunii) → se pune în folderul <code>ARAFURA-CORECTII-NEGATIVE</code> din Drive;</li>
