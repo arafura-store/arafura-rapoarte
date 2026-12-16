@@ -5,6 +5,8 @@
 window.ARAFURA_INSTRUCTIUNI = {
   sectiuni: [
     { cheie: 'laCe',      titlu: 'La ce foloseşte pagina' },
+    { cheie: 'pasCuPas',  titlu: 'Pas cu pas: ce faci tu şi ce face pagina' },
+    { cheie: 'rationament', titlu: 'Cum gândeşte programul (raţionamentul)' },
     { cheie: 'cifre',     titlu: 'Ce înseamnă fiecare coloană / cifră' },
     { cheie: 'filtre',    titlu: 'Cum se filtrează şi se descarcă' },
     { cheie: 'atentie',   titlu: 'Ce faci când vezi roşu / o atenţionare' },
@@ -240,6 +242,132 @@ window.ARAFURA_INSTRUCTIUNI = {
         <dl>
           <dt>De ce „Stare" e goală la unele gestiuni?</dt><dd>Starea se pune numai la marfa de rulaj din magazine, şi numai când ajunge pentru mai puţin de 2 săptămâni.</dd>
           <dt>De ce văd atât de puţine săptămâni?</dt><dd>Fişa arată ultimele 20 de rânduri, iar fiecare gestiune are rândul ei pentru fiecare săptămână: un produs vândut în 6 magazine acoperă doar 3–4 săptămâni.</dd>
+        </dl>`,
+    },
+    'reglare-negative': {
+      laCe: `
+        <p>Aici se reglează, o dată pe lună, stocurile negative din magazine: fiecare produs cu stoc sub zero („minusul”) se stinge dintr-un produs al aceluiaşi magazin care are stoc (de obicei marfă vândută pe codul greşit). La sfârşit pagina face fişierul Excel pe care îl operează în TEAM cel care face transferurile prin gestiunea INV.</p>
+        <ul>
+          <li><strong>Reglează un singur om:</strong> o reglare o face cap-coadă un singur reglator (dintre cei din listă), fără să aştepte pe altcineva; dacă e nevoie, pot lucra şi doi deodată, pagina se ţine la zi singură. Nu există „aprobare”: cine închide reglarea răspunde de ea, iar istoricul arată cine ce a făcut.</li>
+          <li><strong>De unde iei balanţa</strong> (regula celor două foldere):
+            <ul>
+              <li>balanţa de <strong>sfârşit de lună</strong>, scoasă din backoffice înainte de reglare, pe toată firma, de la 1 la ultima zi a lunii, cu numele <code>AAAA-LL-ZZ-FIRMA.xlsx</code> (ziua = ultima zi a lunii) → se pune în folderul <code>ARAFURA-CORECTII-NEGATIVE</code> din Drive;</li>
+              <li>balanţa <strong>de inventar</strong> (cea scoasă în dimineaţa numărării) → stă în folderul <code>ARAFURA-INVENTAR</code>;</li>
+              <li>balanţele din <code>ARAFURA-CORECTII\\BALANTE</code> NU sunt pentru reglare (sunt pentru corectura lunară).</li>
+            </ul>
+            Deocamdată fişierul se încarcă <strong>de pe calculator</strong>: îl iei din folderul potrivit şi îl alegi cu „Încarcă balanța de pe calculator”.</li>
+          <li><strong>Paşii</strong> şi <strong>regulile</strong> programului sunt mai jos, în secţiunile „Pas cu pas” şi „Cum gândeşte programul”.</li>
+          <li><strong>Unde se vede istoricul:</strong> pagina de început („Reglare negative”) e tabelul lunilor, cu fiecare magazin; în fiecare reglare, fila „Istoric” are Jurnalul (toate faptele, cu cine şi când) şi Perechile (toate rândurile, şi cele respinse sau dezlegate, tăiate).</li>
+        </ul>`,
+      pasCuPas: `
+        <ol>
+          <li><strong>Alegi magazinul şi luna.</strong> Pe pagina de început („Reglare negative”) e tabelul lunilor: un rând pe lună, o căsuţă pe magazin. Apeşi „Încarcă balanța” în căsuţa magazinului (sau „Reglare nouă” şi alegi magazinul şi felul „Sfârșit de lună”).</li>
+          <li><strong>Încarci balanţa</strong> (fişierul <code>AAAA-LL-ZZ-FIRMA.xlsx</code>). Pagina citeşte din fişier numai rândurile magazinului ales: stocul de început, intrările, ieşirile, stocul final, valoarea şi costul fiecărui produs. Verifică singură că fişierul e de la 1 la ultima zi a lunii, că are coloanele cunoscute şi că se potriveşte cu magazinul.</li>
+          <li><strong>Citeşti rezumatul</strong> de dinainte de „Confirmă”: câte produse, câte minusuri, câţi lei, câte produse pe minus nu au cost, de unde se ia marfa pe drum şi marfa din depozit. Dacă vrei doar să încerci, bifezi <strong>„de probă”</strong>. Apoi „Confirmă”.</li>
+          <li><strong>Pagina pregăteşte datele</strong> („pasul N din M”), cu ce mai trebuie din bază, pentru fiecare produs al magazinului:
+            <ul>
+              <li><strong>stocul de azi</strong> — din cea mai nouă balanţă săptămânală (arată dacă marfa mai există azi);</li>
+              <li><strong>rezerva</strong> — cât s-a vândut din produs (bonuri fiscale şi facturi) în ultimele 4 săptămâni până la ziua stocului de azi; atâta marfă nu se ia, ca să rămână de vânzare;</li>
+              <li><strong>stinse recent</strong> — produsele care în ultimele 3 luni au fost ele însele stinse (la o reglare sau un inventar); nu se iau ca sursă;</li>
+              <li><strong>marfa pe drum şi marfa din depozit</strong> pe acelaşi cod;</li>
+              <li><strong>denumirea, furnizorul, grupa, preţul de raft</strong> şi dacă produsul e marfă (nu obiect de inventar, servicii etc.);</li>
+              <li><strong>costul de azi</strong> — folosit numai pentru produsele fără cost în balanţă;</li>
+              <li><strong>perechile ştiute</strong> — set şi bucata lui (cu câte bucăţi are setul), perechi găsite în reglările făcute până acum.</li>
+            </ul>
+            Dacă se întrerupe, apeşi „Continuă încărcarea”: bucăţile făcute nu se pierd.</li>
+          <li><strong>Calculul propunerii</strong> porneşte singur, în calculatorul tău (sub 20 de secunde; la magazinele mari până la un minut). Regulile sunt cele din secţiunea următoare. Rezultatul se scrie în bază: rândurile propuse şi, pentru minusurile rămase, până la 5 sugestii.</li>
+          <li><strong>Fila „Propunerea”</strong>: fiecare rând = un minus stins dintr-o sursă, cu treapta (T1–T3b), bucăţile, costurile, „Același furnizor” şi însemnările. Accepţi sau respingi pe rând, pe toată treapta sau tot. Un rând respins îl pui la loc cu „pune la loc”.</li>
+          <li><strong>Fila „De stins de mână”</strong>: minusurile pe care programul nu le-a putut stinge (cu motivul) şi cele ale căror rânduri le-ai respins. Pentru fiecare alegi o sursă: din sugestii sau cu „Caută o sursă” (orice produs al magazinului cu stoc). Scrii bucăţile şi „Leagă”. Pagina te avertizează dacă iei din rezervă, dacă sursa nu mai are stoc azi etc.; hotărăşti tu.</li>
+          <li><strong>Închizi reglarea</strong> când sus scrie cu verde „Toate cele N minusuri sunt stinse” şi niciun rând nu mai e „propus”. La închidere pagina mai verifică o dată sursele faţă de cea mai nouă balanţă săptămânală.</li>
+          <li><strong>Descarci fişierul pentru TEAM</strong> şi îl dai celui care operează. După operare: „Operat în TEAM” — reglarea nu se mai schimbă.</li>
+        </ol>`,
+      rationament: `
+        <p><strong>Ideea:</strong> un produs ajunge pe minus aproape mereu pentru că s-a vândut pe codul lui marfă care era de fapt pe alt cod (alt set, altă culoare, alt cod al aceluiaşi produs). Reglarea mută bucăţile înapoi: <strong>intră</strong> pe minus (din gestiunea INV) şi <strong>ies</strong> din produsul care are în plus (spre INV). Programul caută, pentru fiecare minus, produsul cel mai probabil „vinovat”, din <strong>acelaşi magazin</strong>.</p>
+        <p><strong>Ce e un minus:</strong> un produs cu stocul final sub zero în balanţa încărcată. Se stinge întreg: luna nu se închide cu minusuri.</p>
+        <p><strong>Ce produs poate fi sursă</strong> (toate condiţiile deodată):</p>
+        <ul>
+          <li>are stoc peste zero şi la sfârşitul lunii, şi azi;</li>
+          <li>nu e el însuşi pe minus, nu a fost stins în ultimele 3 luni şi e marfă;</li>
+          <li>are <strong>stoc liber</strong>: cel mai mic dintre stocul de la sfârşitul lunii şi stocul de azi, minus rezerva (vânzarea pe 4 săptămâni), minus ce au luat deja din el alte minusuri din aceeaşi propunere. Exemplu: 20 la sfârşitul lunii, 15 azi, s-au vândut 6 în 4 săptămâni → liber 15 − 6 = 9. La set–bucată (treapta T1) rezerva nu se scade — vezi mai jos.</li>
+        </ul>
+        <p><strong>Stocul de azi şi balanţa săptămânală.</strong> Pe lângă balanţa lunii încărcată de tine, programul se uită şi la <strong>cea mai nouă balanţă săptămânală</strong> din bază (cea pusă în Drive în luna următoare). Ziua ei se vede în pagină la „Stocul de azi”. Ea se foloseşte de trei ori:</p>
+        <ol>
+          <li><strong>stocul sursei</strong> = cel mai mic dintre stocul de la sfârşitul lunii şi cel din balanţa săptămânală: dacă între timp s-a vândut din sursă, programul nu ia marfă care nu mai există;</li>
+          <li><strong>rezerva</strong> = vânzările (bonuri fiscale şi facturi) din cele 4 săptămâni de dinaintea zilei balanţei săptămânale, nu din luna reglată;</li>
+          <li><strong>la închidere</strong> pagina verifică încă o dată sursele faţă de cea mai nouă balanţă săptămânală (dacă între timp a venit una nouă, se ia aceea).</li>
+        </ol>
+        <p>Deci din sursă se scad şi vânzările de după sfârşitul lunii (prin stocul de azi), şi încă 4 săptămâni de vânzare (prin rezervă). Singura excepţie: setul din care se stinge bucata lui (T1). Dacă minusul a crescut de la sfârşitul lunii până azi, înseamnă că se vinde în continuare pe codul greşit.</p>
+        <p><strong>Treptele</strong>, în ordinea în care le încearcă programul; trece la treapta următoare numai pentru ce a rămas nestins:</p>
+        <dl>
+          <dt>T1 — setul şi bucata lui</dt><dd>minusul e o bucată (cod terminat în BUC sau pereche set–bucată ştiută), iar setul ei are stoc. Programul stinge numai <strong>bucăţi întregi</strong>; din set ia exact câte seturi fac acele bucăţi: bucăţi ÷ câte bucăţi are setul. Virgula apare numai la set (ex. 41 de bucăţi dintr-un set de 3 = 13,667 seturi; 6 bucăţi = 2 seturi). <strong>La set–bucată nu se scade rezerva</strong>: bucata vândută pe codul BUC a ieşit dintr-un set desfăcut, deci setul are în program exact atâtea seturi în plus faţă de raft — nu e marfă de păstrat pentru vânzare. Limita e cel mai mic dintre stocul setului de la sfârşitul lunii şi cel de azi, minus ce au luat deja alte rânduri. Câte bucăţi are setul se ia, în ordine: din tabelul completat de om; din reglările făcute până acum; din denumire („3 buc/set”). Dacă nu se ştie, minusul rămâne de mână („factor necunoscut”).</dd>
+          <dt>T2 — fraţii</dt><dd>acelaşi produs pe alt cod: <strong>aceeaşi rădăcină de cod</strong> (codul fără „BUC”, fără „S”/„S1” la sfârşit şi fără ce e după punct: 12345.1 şi 12345.2 sunt fraţi) <strong>şi acelaşi preţ de raft</strong> — sau o pereche „frate” ştiută. Bucată la bucată. Întâi fratele cu cel mai mult stoc liber.</dd>
+          <dt>T3a / T3b — acelaşi fel de produs</dt><dd>alt produs, dar de acelaşi fel, cu toate trei condiţiile:
+            <ul>
+              <li><strong>acelaşi fel</strong> = primul cuvânt care spune ceva din denumire (fără cifre, fără cuvinte ca „de”, „cu”, „buc”); la cuvintele largi („set”, „hârtie”, „bloc”, „mapă”, „burete”…) se ia şi cuvântul următor; la baterii contează şi mărimea (AA, AAA, CR2032…);</li>
+              <li><strong>preţ de raft apropiat</strong>: cel mult 20% mai mare sau mai mic decât al minusului;</li>
+              <li><strong>aceeaşi grupă</strong> de produse.</li>
+            </ul>
+            <strong>T3a</strong> = de la <strong>acelaşi furnizor</strong> (sau o pereche confirmată de om); <strong>T3b</strong> = de la alt furnizor. Ordinea: perechea confirmată de om, apoi T3a înaintea T3b, apoi perechile din reglările de până acum, apoi denumirea cea mai asemănătoare, apoi cel mai mult stoc liber. Bucată la bucată.</dd>
+          <dt>Cel mult 3 surse</dt><dd>un minus se stinge din cel mult 3 produse; ce rămâne ajunge la „De stins de mână” („acoperit parțial”).</dd>
+          <dt>Bucăţi întregi</dt><dd>la toate treptele programul stinge numai bucăţi întregi, rotunjit în jos: o sursă cu 5,43 libere dă cel mult 5, iar una cu mai puţin de o bucată liberă nu e folosită. Ce nu ajunge pentru o bucată întreagă rămâne la „De stins de mână”. Numai un minus care e el însuşi cu virgulă (ex. −0,33) se stinge cu virgulă.</dd>
+          <dt>Ordinea minusurilor</dt><dd>minusurile se iau în ordinea codului; o sursă folosită de un minus are mai puţin liber pentru următoarele.</dd>
+        </dl>
+        <p><strong>Când programul NU propune nimic</strong> (minusul ajunge la „De stins de mână”, cu motivul):</p>
+        <ul>
+          <li><em>marfă pe drum (recepție nefăcută)</em> — pe acelaşi cod e marfă trimisă spre magazin, cel puţin cât minusul: probabil minusul dispare la recepţie;</li>
+          <li><em>set fără stoc</em> / <em>factor necunoscut</em> — bucata are set, dar setul nu mai are destul stoc (la lună sau azi), nu poate fi sursă (stins recent, pe minus, nu e marfă) sau nu se ştie câte bucăţi are;</li>
+          <li><em>același fel există, dar la alt preț: COD</em> sau <em>în altă grupă: COD</em> — există un produs de acelaşi fel, dar nu trece de preţ sau de grupă; e prima sugestie, îl poţi lega tu;</li>
+          <li><em>fără denumire</em>, <em>nicio sursă potrivită</em>, <em>acoperit parțial</em>;</li>
+          <li><em>marfă în depozit pe același cod (transfer neoperat?)</em> — se adaugă la motiv: poate minusul se rezolvă cu un transfer din depozit, nu cu reglare.</li>
+        </ul>
+        <p><strong>Sugestiile</strong> (cel mult 5 pe minus), în ordinea: produsul din motiv; setul bucăţii; acelaşi fel (preţul cel mai apropiat întâi); aceeaşi rădăcină de cod; acelaşi furnizor (denumirea cea mai asemănătoare). Numai produse cu stoc liber. Aici stocul liber e socotit cu rezervă, şi la set.</p>
+        <p><strong>Costul</strong> fiecărui produs vine din balanţa încărcată: valoarea ÷ stocul, când stocul e peste zero; altfel coloana „Cost”; dacă lipseşte sau e zero, <em>costul de azi</em> (însemnat pe rând); dacă nici acesta nu există, <em>fără cost</em> (0). <strong>Lei</strong> = bucăţi × cost. „Diferenţa lei” dintre minus şi sursă vine numai din costuri diferite; stocurile ies corecte oricum.</p>
+        <p><strong>De ce omul are ultimul cuvânt:</strong> programul ştie numai coduri, denumiri, preţuri şi stocuri. Respingi un rând când ştii că produsele nu au legătură (alt produs, alt furnizor cu marfă diferită, altă mărime). „Același furnizor” e cel mai bun semn: marfa de la acelaşi furnizor se încurcă cel mai des. „Altă grupă”, „alt preț”, „ALT furnizor” sunt informaţii, nu opresc nimic.</p>
+        <p><strong>Ce iese în fişierul pentru TEAM</strong> (numai rândurile acceptate şi legate):</p>
+        <ul>
+          <li>„INTRARE din INV” — minusurile: fiecare cod o dată, cu bucăţile stinse, costul minusului şi valoarea, plus TOTAL;</li>
+          <li>„IEȘIRE spre INV” — sursele: fiecare cod o dată, cu bucăţile luate, costul sursei şi valoarea, plus TOTAL;</li>
+          <li>„Perechi” — controlul: ce minus din ce sursă, costuri, preţuri de vânzare, lei pe fiecare parte, diferenţa, „Același furnizor”, cine a stabilit, însemnări şi TOTAL (egal cu TOTAL-urile celorlalte două foi).</li>
+        </ul>
+        <p>În antet: magazinul, perioada balanţei, cine a închis şi versiunea regulilor.</p>`,
+      cifre: `
+        <dl>
+          <dt>Minusuri</dt><dd>produsele magazinului cu stoc sub zero în balanţă: câte sunt, câte bucăţi, câţi lei la cost.</dd>
+          <dt>Mai sunt N minusuri nestinse / Toate cele N minusuri sunt stinse</dt><dd>un minus e stins când rândurile acceptate şi legate îl acoperă întreg. Rândurile încă „propuse” nu se socotesc.</dd>
+          <dt>Lei: intră din INV / ies spre INV</dt><dd>valoarea la cost a bucăţilor care intră pe minusuri şi a celor care ies din surse (numai rândurile acceptate şi legate). Diferenţa vine din costuri diferite.</dd>
+          <dt>Treptele propunerii</dt><dd><strong>T1</strong> = setul şi bucata lui (ex. un set de 3 pentru 3 bucăţi); <strong>T2</strong> = „fraţii” (acelaşi produs, altă culoare sau variantă); <strong>T3a</strong> = acelaşi fel de produs, acelaşi furnizor, preţ apropiat (±20%); <strong>T3b</strong> = acelaşi fel, alt furnizor, preţ apropiat.</dd>
+          <dt>Același furnizor</dt><dd>„da” / „NU — furnizorul sursei” / „furnizor necunoscut”: dacă sursa e de la acelaşi furnizor ca minusul.</dd>
+          <dt>Însemnări</dt><dd>„altă grupă”, „alt preț” (preţ de raft cu peste 20% diferit), „fără cost” — sunt informaţii, nu opresc nimic.</dd>
+          <dt>Semnalele</dt><dd><strong>fără mișcare în lună</strong> = minusul nu are nicio intrare sau ieşire în luna reglată (vine din urmă); <strong>marfă pe drum: N buc</strong> = pe acelaşi cod e marfă trimisă spre magazin, încă nerecepţionată; <strong>marfă în depozit pe același cod: N buc</strong> = depozitul are produsul. Sunt pentru ochiul omului: poate minusul se rezolvă altfel decât din alt produs.</dd>
+          <dt>Liber</dt><dd>cât se mai poate lua dintr-o sursă: stocul din balanţă minus ce iau deja alte rânduri minus rezerva (vânzarea pe 4 săptămâni). La set–bucată programul nu scade rezerva.</dd>
+          <dt>Stocul de azi</dt><dd>ziua celei mai noi balanţe săptămânale din bază, la încărcare; arată dacă sursa mai are marfă azi.</dd>
+        </dl>`,
+      filtre: `
+        <ul>
+          <li>Pe fiecare filă: „caută cod, denumire, motiv…” şi filtrul de stare (propus / acceptat / respins; legat / dezlegat). „Descarcă lista” ia rândurile alese, într-un fişier care se deschide în Excel.</li>
+          <li>„Caută o sursă” (la un minus de stins): fără nimic scris arată sursele alese altă dată („ai ales-o data trecută”) şi sugestiile programului; cu cel puţin 3 litere caută în tot magazinul (cod, denumire, furnizor, cod de bare), orice produs cu stoc — fără nicio condiţie de fel, grupă sau preţ.</li>
+          <li>După ce alegi sursa: „bucăți stinse din minus” şi „bucăți luate din sursă” (virgulă sau punct, cel mult 3 zecimale). Câmpul „câte bucăți are un set” calculează singur bucăţile luate (ex. 25 de bucăţi dintr-un top de 100 → 0,25).</li>
+          <li>Istoricul: filtru după om şi după text, „Descarcă lista” pe Jurnal şi pe Perechi.</li>
+        </ul>`,
+      atentie: `
+        <ul>
+          <li><strong>„Leagă totuși”</strong>: la legare, pagina te avertizează când iei din rezervă, când sursa nu mai are destul stoc azi, când sursa a fost ea însăşi stinsă recent, nu e marfă sau nu are cost. Citeşte şi hotărăşte; nu e o interdicţie. Când legi o bucată de setul ei, avertizarea de rezervă se poate trece: nici programul nu ţine rezerva la set–bucată.</li>
+          <li><strong>„Închide reglarea” stins</strong>: sub buton scrie de ce (minusuri nestinse sau rânduri încă propuse).</li>
+          <li><strong>„Închide totuși”</strong>: la închidere pagina mai verifică o dată sursele faţă de cea mai nouă balanţă săptămânală şi produsele fără cost. Fişierul e datat în ultima zi a lunii; dacă marfa trebuie să existe şi azi hotărăşte cel care operează în TEAM.</li>
+          <li><strong>„X a schimbat ceva acum”</strong>: altcineva lucrează pe aceeaşi reglare; listele s-au recitit singure. Dacă vrei să închizi şi între timp s-a schimbat ceva, închiderea e refuzată: uită-te din nou.</li>
+          <li><strong>Banner roşu „Fișierul descărcat … NU mai e bun”</strong>: reglarea a fost redeschisă după descărcare. Spune-i celui care operează în TEAM să aştepte fişierul nou; după următoarea închidere fişierul se numeşte „… - refăcut 2” (3, …).</li>
+          <li><strong>„Redeschide reglarea”</strong> (cu motiv): numai înainte de „Operat în TEAM”; reglarea se întoarce „în lucru”.</li>
+          <li><strong>„Operat în TEAM”</strong>: se poate numai după ce fişierul închiderii de acum a fost descărcat. După asta reglarea nu se mai schimbă şi nu se mai redeschide; o greşeală găsită după operare se îndreaptă în TEAM. Un marcaj pus din greşeală îl poate scoate numai administratorul (cu motiv).</li>
+          <li>O reglare <strong>de probă</strong> (bifa „de probă” la încărcare) nu apare în tabelul lunilor şi se poate şterge; legările făcute pe ea <strong>nu</strong> se ţin minte pentru „data trecută”.</li>
+        </ul>`,
+      intrebari: `
+        <dl>
+          <dt>Fişierul pentru TEAM nu apare.</dt><dd>Apare numai după „Închide reglarea”, iar reglarea se închide numai când toate minusurile magazinului sunt stinse şi niciun rând nu mai e „propus”.</dd>
+          <dt>Pot stinge un minus din orice produs?</dt><dd>Da: orice produs al aceluiaşi magazin cu stoc. Pagina scrie lângă el „altă grupă”, „alt preț”, „ALT furnizor”, ca să vezi ce alegi.</dd>
+          <dt>Ce e „ai ales-o data trecută”?</dt><dd>o pereche legată de mână într-o reglare mai veche a aceluiaşi magazin; apare prima, dar nu se pune singură — tot omul o leagă.</dd>
+          <dt>Am respins din greşeală un rând.</dt><dd>„pune la loc” îl face iar „propus”. Un rând legat de mână se desface cu „Dezleagă”. Nimic nu se şterge: totul rămâne în istoric.</dd>
+          <dt>Am încărcat fişierul greşit.</dt><dd>„Anulează reglarea” (cu motiv), apoi încarci din nou aceeaşi lună şi acelaşi magazin.</dd>
+          <dt>Cine vede pagina?</dt><dd>reglatorii şi administratorul. Ceilalţi nu o au în meniu.</dd>
         </dl>`,
     },
     'inventar': {

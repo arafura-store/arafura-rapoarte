@@ -212,5 +212,108 @@
     return zip(partiXlsx(randuri || []).map(([n, t]) => [n, enc.encode(t)]));
   }
 
-  return { FOI, CAP_DOCUMENT, CAP_LINIE, randuriTeam, numeFisierTeam, construiesteXlsx, crc32 };
+  // ------------------------------------------------------------------ fișier cu mai multe foi (REGLARE NEGATIVE — decizia 81)
+  // foi = [{nume, randuri: [[celula]], latimi?: [număr]}]; celula: text (string), {text, gros}, {n, fel, gros}
+  // (fel: 'cant' = cel mult 3 zecimale, 'cost' = 4 zecimale, 'lei' = 2 zecimale) sau goală (null / undefined / '').
+  // Nu atinge construiesteXlsx (fișierul TEAM al inventarului rămâne octet cu octet același).
+  const FEL_NUMAR = { cant: [3, 2], cost: [4, 3], lei: [2, 4] };   // [zecimale, stil]; stilul gros = stil + 4
+  function textZecimale(n, z) {
+    const p = Math.pow(10, z);
+    let r = Math.round(n * p) / p;
+    if (Object.is(r, -0)) r = 0;
+    if (Number.isInteger(r)) return String(r);
+    return r.toFixed(z).replace(/0+$/, '').replace(/\.$/, '');
+  }
+  function partiXlsxFoi(foi) {
+    if (!Array.isArray(foi) || foi.length === 0) throw new Error('Excel: lista de foi e goală');
+    const vazute = new Set();
+    foi.forEach(f => {
+      const n = f && typeof f.nume === 'string' ? f.nume : '';
+      if (!n.trim()) throw new Error('Excel: o foaie nu are nume');
+      if ([...n].length > 31) throw new Error('Excel: numele foii „' + n + '” are peste 31 de caractere');
+      if (/[\\/:*?\[\]]/.test(n)) throw new Error('Excel: numele foii „' + n + '” are semne nepermise');
+      if (vazute.has(n.toLowerCase())) throw new Error('Excel: foaia „' + n + '” apare de două ori');
+      vazute.add(n.toLowerCase());
+    });
+    const texte = [], index = new Map();
+    const s = t => {
+      const k = faraControl(t);
+      if (!index.has(k)) { index.set(k, texte.length); texte.push(k); }
+      return index.get(k);
+    };
+    const celula = (ref, c) => {
+      if (c === null || c === undefined || c === '') return '';
+      if (typeof c === 'string') return '<c r="' + ref + '" s="1" t="s"><v>' + s(c) + '</v></c>';
+      if (typeof c === 'object' && typeof c.text === 'string') {
+        if (c.text === '') return '';
+        return '<c r="' + ref + '" s="' + (c.gros ? 5 : 1) + '" t="s"><v>' + s(c.text) + '</v></c>';
+      }
+      if (typeof c === 'object' && typeof c.n === 'number') {
+        if (!Number.isFinite(c.n)) throw new Error('Excel: număr greșit în celula ' + ref);
+        const f = FEL_NUMAR[c.fel || 'cant'];
+        if (!f) throw new Error('Excel: fel de număr necunoscut „' + c.fel + '” în celula ' + ref);
+        return '<c r="' + ref + '" s="' + (c.gros ? f[1] + 4 : f[1]) + '"><v>' + textZecimale(c.n, f[0]) + '</v></c>';
+      }
+      throw new Error('Excel: celulă necunoscută în ' + ref);
+    };
+    const foiXml = foi.map(f => {
+      const r = (f.randuri || []).map((rr, k) => {
+        const nr = k + 1;
+        const cc = (rr || []).map((c, i) => celula(coloana(i) + nr, c)).join('');
+        return cc ? '<row r="' + nr + '">' + cc + '</row>' : '';
+      }).join('');
+      const latimi = Array.isArray(f.latimi) && f.latimi.length
+        ? '<cols>' + f.latimi.map((l, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + l + '" customWidth="1"/>').join('') + '</cols>'
+        : '';
+      return ANTET + '<worksheet xmlns="' + NS + '">' + latimi + (r ? '<sheetData>' + r + '</sheetData>' : '<sheetData/>') + '</worksheet>';
+    });
+    const sst = ANTET + '<sst xmlns="' + NS + '" count="' + texte.length + '" uniqueCount="' + texte.length + '">'
+      + texte.map(t => '<si><t' + (/^\s|\s$/.test(t) ? ' xml:space="preserve"' : '') + '>' + xml(t) + '</t></si>').join('')
+      + '</sst>';
+    const xf = (fmt, font) => '<xf numFmtId="' + fmt + '" fontId="' + font + '" fillId="0" borderId="0" xfId="0"'
+      + (fmt ? ' applyNumberFormat="1"' : '') + (font ? ' applyFont="1"' : '') + '/>';
+    const stiluri = ANTET + '<styleSheet xmlns="' + NS + '">'
+      + '<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.0000"/><numFmt numFmtId="165" formatCode="#,##0.00"/>'
+      + '<numFmt numFmtId="166" formatCode="#,##0.###"/></numFmts>'
+      + '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
+      + '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
+      + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+      + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+      + '<cellXfs count="9">' + xf(0, 0) + xf(49, 0) + xf(0, 0) + xf(164, 0) + xf(165, 0)
+      + xf(49, 1) + xf(0, 1) + xf(164, 1) + xf(165, 1) + '</cellXfs>'
+      + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+      + '</styleSheet>';
+    const workbook = ANTET + '<workbook xmlns="' + NS + '" xmlns:r="' + NS_R + '"><sheets>'
+      + foi.map((f, i) => '<sheet name="' + xml(f.nume) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('')
+      + '</sheets></workbook>';
+    const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
+    const wbRels = ANTET + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      + foi.map((f, i) => '<Relationship Id="rId' + (i + 1) + '" Type="' + REL + 'worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('')
+      + '<Relationship Id="rId' + (foi.length + 1) + '" Type="' + REL + 'styles" Target="styles.xml"/>'
+      + '<Relationship Id="rId' + (foi.length + 2) + '" Type="' + REL + 'sharedStrings" Target="sharedStrings.xml"/>'
+      + '</Relationships>';
+    const rels = ANTET + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      + '<Relationship Id="rId1" Type="' + REL + 'officeDocument" Target="xl/workbook.xml"/></Relationships>';
+    const CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+    const tipuri = ANTET + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+      + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+      + '<Default Extension="xml" ContentType="application/xml"/>'
+      + '<Override PartName="/xl/workbook.xml" ContentType="' + CT + 'sheet.main+xml"/>'
+      + foi.map((f, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="' + CT + 'worksheet+xml"/>').join('')
+      + '<Override PartName="/xl/styles.xml" ContentType="' + CT + 'styles+xml"/>'
+      + '<Override PartName="/xl/sharedStrings.xml" ContentType="' + CT + 'sharedStrings+xml"/>'
+      + '</Types>';
+    const parti = [
+      ['[Content_Types].xml', tipuri], ['_rels/.rels', rels], ['xl/workbook.xml', workbook],
+      ['xl/_rels/workbook.xml.rels', wbRels], ['xl/styles.xml', stiluri], ['xl/sharedStrings.xml', sst],
+    ];
+    foiXml.forEach((x, i) => parti.push(['xl/worksheets/sheet' + (i + 1) + '.xml', x]));
+    return parti;
+  }
+  function construiesteXlsxFoi(foi) {
+    const enc = new TextEncoder();
+    return zip(partiXlsxFoi(foi).map(([n, t]) => [n, enc.encode(t)]));
+  }
+
+  return { FOI, CAP_DOCUMENT, CAP_LINIE, randuriTeam, numeFisierTeam, construiesteXlsx, crc32, construiesteXlsxFoi };
 }));

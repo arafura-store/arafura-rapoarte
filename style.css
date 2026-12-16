@@ -798,3 +798,83 @@ table.inv-clar td.mono { font-family: monospace; }
 .inv-clar-rand { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
 .inv-clar-rand input { flex: 1 1 22rem; min-width: 14rem; }
 #inv-clar-rez { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 8px; }
+
+/* ======== REGLARE NEGATIVE (PLAN.md, faza C: RN-C14) ======== */
+.rn-pas { margin: 12px 0; padding: 10px 12px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+.rn-alege { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.rn-alege button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--card);
+            color: var(--text); cursor: pointer; text-align: left; max-width: 28rem; }
+.rn-alege button.activ { border-color: var(--accent); background: var(--accent); color: #fff; }
+.rn-alege button.activ .mic { color: #fff; }
+.rn-alege button:disabled { cursor: default; opacity: .6; }
+#continut .buton { display: inline-block; font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent);
+            background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; margin: 6px 8px 6px 0; }
+#continut .buton.dezactivat { opacity: .45; cursor: default; }
+.rn-rezumat, .rn-cap { margin: 12px 0; padding: 12px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+.rn-fel-mare { font-size: 22px; font-weight: 700; letter-spacing: .03em; margin-bottom: 8px; }
+table.rn-cifre td { padding: 3px 12px 3px 0; border: 0; vertical-align: top; }
+table.rn-cifre td:first-child { color: var(--text-dim); white-space: nowrap; }
+.rosu { color: var(--danger); font-weight: 600; }
+#continut button:disabled { opacity: .5; cursor: default; }
+#rn-stare .mesaj, #rn-calcul .mesaj { text-align: left; padding: 12px 16px; margin: 8px 0; }
+#rn-stare button, #rn-calcul button, .rn-anulare button, #rn-sterge { font: inherit; padding: 6px 14px; border-radius: 6px; cursor: pointer;
+            border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+#rn-stare button.secundar, #rn-sterge.secundar { background: transparent; color: var(--text); border-color: var(--border); }
+.rn-anulare { margin: 12px 0; }
+.rn-anulare input { font: inherit; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--text); }
+table.rn-luni td { vertical-align: top; min-width: 9rem; }
+a.rn-casuta { display: block; color: inherit; text-decoration: none; padding: 4px 6px; border-radius: 6px; border-left: 4px solid var(--border); }
+a.rn-casuta:hover { background: var(--bg); }
+a.rn-casuta.rn-in_lucru, a.rn-casuta.rn-incarcata { border-left-color: var(--warn); }
+a.rn-casuta.rn-inchisa { border-left-color: var(--accent); }
+a.rn-casuta.rn-operata { border-left-color: var(--ok); }
+a.rn-incarca { font-size: 13px; }
+/* reglare: listele (RN-C16) */
+.rn-numaratoare { font-size: 20px; font-weight: 700; margin: 10px 0; }
+.rn-numaratoare.verde { color: var(--ok); }
+.rn-file { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 8px; border-bottom: 1px solid var(--border); }
+.rn-file button { font: inherit; padding: 6px 14px; border: 1px solid var(--border); border-bottom: 0; border-radius: 6px 6px 0 0;
+            background: var(--bg); color: var(--text); cursor: pointer; }
+.rn-file button.activ { background: var(--card); font-weight: 700; border-color: var(--accent); }
+.rn-filtru { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.rn-filtru input, .rn-filtru select { font: inherit; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--text); }
+#rn-lucru button { font: inherit; padding: 5px 12px; border-radius: 6px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+#rn-lucru button.secundar { background: transparent; color: var(--text); border-color: var(--border); }
+#rn-lucru .rn-file button { border-color: var(--border); background: var(--bg); color: var(--text); }
+#rn-lucru .rn-file button.activ { background: var(--card); border-color: var(--accent); }
+#rn-lucru button.rn-mic { padding: 2px 8px; font-size: 13px; margin: 2px 4px 2px 0; }
+#rn-lucru h3 button.rn-mic { margin-left: 10px; vertical-align: middle; }
+table.rn-lista td { vertical-align: top; }
+table.rn-lista td.rn-butoane { white-space: nowrap; }
+table.rn-lista tr.rn-acceptat td:first-child, table.rn-lista tr.rn-legat td:first-child { border-left: 4px solid var(--ok); }
+table.rn-lista tr.rn-respins, table.rn-lista tr.rn-dezlegat { opacity: .6; }
+table.rn-lista tr.rn-propus td:first-child { border-left: 4px solid var(--warn); }
+.rn-semnal { color: var(--warn); font-weight: 600; }
+.rn-sugestie { margin: 2px 0 6px; }
+table.rn-lista td.rn-furn-nu, .rn-panou .rn-furn-nu { color: var(--warn); font-weight: 600; }
+table.rn-lista td.rn-furn-necunoscut, .rn-panou .rn-furn-necunoscut { color: var(--muted, #888); }
+/* reglare: panoul „Caută o sursă” (RN-C17) */
+.rn-panou { border: 2px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 12px 0; background: var(--card); }
+.rn-panou-cap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+/* RN-P6: produsul cu minus rămâne sus când derulezi; rezultatele au derulare proprie */
+.rn-panou-cap { position: sticky; top: 53px; z-index: 6; background: var(--card); padding: 6px 0; border-bottom: 1px solid var(--border); }
+.rn-panou .tabel-wrap { max-height: 55vh; }
+.rn-panou-cap button { margin-left: auto; }
+.rn-cantitati { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; margin: 8px 0; }
+.rn-cantitati label { display: flex; flex-direction: column; gap: 3px; }
+.rn-panou input[type=text], .rn-dezleg input { font: inherit; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+.rn-semn { color: var(--accent); font-size: 12px; font-weight: 600; }
+.rn-panou .rn-furn-da { color: var(--ok); }
+.rn-dezleg { margin-top: 4px; display: flex; gap: 4px; flex-wrap: wrap; }
+/* reglare: închiderea, Excelul, „Operat în TEAM” (RN-P3) */
+.rn-inchidere { margin: 8px 0 14px; }
+.rn-inchidere button { font: inherit; padding: 6px 14px; border-radius: 6px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+.rn-inchidere button.secundar { background: transparent; color: var(--text); border-color: var(--border); }
+.rn-inchidere button:disabled { opacity: .5; cursor: not-allowed; }
+.rn-inchidere input { font: inherit; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+.rn-butoane-inchisa { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; margin: 8px 0; }
+.rn-banner { font-size: 16px; }
+.rn-propuse { font-size: 16px; margin: 4px 0; }
+/* reglare: istoricul (RN-P4) */
+table.rn-lista tr.rn-taiat td:not(:nth-last-child(2)) { text-decoration: line-through; }
+.rn-filtru button.rn-mic { font: inherit; font-size: 13px; padding: 4px 10px; }

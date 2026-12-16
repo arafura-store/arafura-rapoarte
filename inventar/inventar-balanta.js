@@ -19,6 +19,17 @@
   Object.keys(MAGAZINE).forEach(k => { NUME_MAGAZIN[MAGAZINE[k]] = k; });
   const COLOANE = ['Cod Depozit', 'Cod Articol', 'Nume Articol', 'Stoc Final', 'Cod de Bare'];
   const NUME_RE = /^(\d{4})-(\d{2})-(\d{2})-(.+)\.xlsx$/i;
+  // REGLARE NEGATIVE (PLAN.md, faza C: deciziile 85, 92, 93, 98): opțiuni oprite implicit.
+  // coloaneExtra: numerele se adună pe articol, „Cost” = cel mai mare dintre rândurile care îl au (gol → null);
+  // cuVecini: pentru codurile gestiunii, `tranzit` (gestiunea X, locația DC-<gestiune>) și `depozit` (70 + 10).
+  const CHEIE_EXTRA = { 'Stoc Initial': 'stoc_initial', 'Total Intrari': 'intrari', 'Total Iesiri': 'iesiri',
+    'Valoare Stoc in Cost': 'valoare', 'Cost': 'cost' };
+  const DEPOZITE_VECINE = ['70', '10'];
+  function optiuniReglare(o) {
+    const extra = o && Array.isArray(o.coloaneExtra) ? o.coloaneExtra.slice() : [];
+    const vecini = !!(o && o.cuVecini);
+    return { extra, vecini, toate: extra.concat(vecini ? ['Cod Locatie'] : []) };
+  }
 
   const MAX_FISIER = 50 * 1024 * 1024;        // 50 MB
   const MAX_DESFACUT = 400 * 1024 * 1024;     // 400 MB pe o parte a arhivei („bombă” zip)
@@ -179,9 +190,13 @@
 
   // Adună rândurile unei foi, unul câte unul (ca bucla din citeste din Python).
   // .cap(coloane, rand2) — Refuz la coloane lipsă sau fără perioadă; .rand({coloană: valoare}); .gata().
-  function Adunator(cod) {
-    if (!(this instanceof Adunator)) return new Adunator(cod);
+  function Adunator(cod, optiuni) {
+    if (!(this instanceof Adunator)) return new Adunator(cod, optiuni);
     this.cod = cod;
+    this.opt = optiuniReglare(optiuni);
+    this.extraNecitit = 0;
+    this.tranzit = new Map();
+    this.depozit = new Map();
     this.peArt = new Map();
     this.alte = new Map();
     this.randuriDep = 0;
@@ -192,7 +207,7 @@
     this.la = null;
   }
   Adunator.prototype.cap = function (coloane, rand2) {
-    const lipsa = COLOANE.filter(c => coloane.indexOf(c) < 0);
+    const lipsa = COLOANE.concat(this.opt.toate).filter(c => coloane.indexOf(c) < 0);
     if (lipsa.length) {
       throw new Refuz('lipsesc coloanele: ' + lipsa.join(', ') + ' (trebuie balanța din backoffice, în forma de luni)');
     }
@@ -205,6 +220,15 @@
     const dep = codDepozit(r['Cod Depozit']);
     const art = normText(r['Cod Articol']);
     if (!art) { this.faraArt++; return; }
+    if (dep !== this.cod && this.opt.vecini) {
+      const loc = normText(r['Cod Locatie']);
+      const tinta = dep === 'X' && loc === 'DC-' + this.cod ? this.tranzit
+        : DEPOZITE_VECINE.indexOf(dep) >= 0 ? this.depozit : null;
+      if (tinta) {
+        const v = normNumber(r['Stoc Final']);
+        tinta.set(art, (tinta.get(art) || 0) + ((v === null || v === 0) ? 0 : v));
+      }
+    }
     if (dep !== this.cod) { this.alte.set(dep, (this.alte.get(dep) || 0) + 1); return; }
     this.randuriDep++;
     let x = this.peArt.get(art);
@@ -214,6 +238,23 @@
     x.stoc += (v === null || v === 0) ? 0 : v;    // ca „v or 0.0”: NaN rămâne NaN
     x.nume_art = x.nume_art || normText(r['Nume Articol']);
     x.cod_bare = x.cod_bare || normText(r['Cod de Bare']);
+    this.opt.extra.forEach(c => {
+      const k = CHEIE_EXTRA[c] || c;
+      const eroare = typeof r[c] === 'number' && Number.isNaN(r[c]);        // celulă cu eroare (#N/A …)
+      const t = eroare ? '#' : normText(r[c]);
+      const n = eroare ? NaN : normNumber(r[c]);
+      if (t !== null && (n === null || Number.isNaN(n))) this.extraNecitit++;
+      if (c === 'Cost') {
+        if (!(k in x)) x[k] = null;
+        if (t !== null) {
+          if (n === null || Number.isNaN(n)) x[k] = NaN;                 // se vede: nu devine 0 pe tăcute
+          else if (x[k] === null) x[k] = n;
+          else if (!Number.isNaN(x[k])) x[k] = Math.max(x[k], n);
+        }
+      } else {
+        x[k] = (x[k] || 0) + (t === null ? 0 : (n === null ? NaN : n));
+      }
+    });
   };
   Adunator.prototype.gata = function () {
     if (this.peArt.size === 0) throw new Refuz('fișierul nu are niciun rând pentru gestiunea ' + this.cod);
@@ -242,7 +283,25 @@
       gestiuni_ignorate: this.alte.size,
       fara_cod_articol: this.faraArt,
     };
-    return { de: this.de, la: this.la, randuri, control };
+    const rez = { de: this.de, la: this.la, randuri, control };
+    if (this.opt.extra.length) {
+      control.extra_necitit = this.extraNecitit;
+      randuri.forEach(x => this.opt.extra.forEach(c => {
+        const k = CHEIE_EXTRA[c] || c;
+        if (!(k in x)) x[k] = c === 'Cost' ? null : 0;
+        else if (c !== 'Cost' && Number.isFinite(x[k])) x[k] = Math.round(x[k] * 1e6) / 1e6;
+      }));
+    }
+    if (this.opt.vecini) {
+      const filtru = m => {
+        const o = {};
+        randuri.forEach(x => { const v = m.get(x.cod_art); if (v) o[x.cod_art] = round3(v); });
+        return o;
+      };
+      rez.tranzit = filtru(this.tranzit);
+      rez.depozit = filtru(this.depozit);
+    }
+    return rez;
   };
 
   // Lista de atenționări sau Refuz (verifica_perioada din Python). Datele sunt texte AAAA-LL-ZZ; ziua poate lipsi.
@@ -440,8 +499,9 @@
   // ------------------------------------------------------------------ foile
   // O foaie, citită rând cu rând: rândurile 2 și 3 (rândul 2 lipit, capul), apoi datele spre un Adunator.
   // Rândurile goale dintre date se numără (ca la pandas); cele de la sfârșit, nu.
-  function Foaie(cod) {
-    this.ad = new Adunator(cod);
+  function Foaie(cod, optiuni) {
+    this.ad = new Adunator(cod, optiuni);
+    this.coloane = COLOANE.concat(this.ad.opt.toate);
     this.refuz = null;
     this.r2 = [];
     this.cap = null;
@@ -459,7 +519,7 @@
     });
     this.cap = nume;
     this.index = {};
-    COLOANE.forEach(c => { const i = nume.indexOf(c); if (i >= 0) this.index[c] = i; });
+    this.coloane.forEach(c => { const i = nume.indexOf(c); if (i >= 0) this.index[c] = i; });
     const rand2 = (this.r2 || []).map(v => pyStr(v)).filter(s => pyStrip(s)).join(' ');
     this.rand2 = rand2;
     try { this.ad.cap(nume, rand2); } catch (e) { if (e instanceof Refuz) this.refuz = e; else throw e; }
@@ -467,7 +527,7 @@
   Foaie.prototype.randDate = function (valori) {
     if (this.refuz) return;
     const o = {};
-    COLOANE.forEach(c => { const i = this.index[c]; o[c] = (i === undefined || valori[i] === undefined) ? '' : valori[i]; });
+    this.coloane.forEach(c => { const i = this.index[c]; o[c] = (i === undefined || valori[i] === undefined) ? '' : valori[i]; });
     this.ad.rand(o);
   };
   Foaie.prototype.rand = function (nr, valori) {
@@ -493,7 +553,7 @@
   };
 
   async function citesteFoaia(parte, cod, comune, optiuni, progres) {
-    const f = new Foaie(cod);
+    const f = new Foaie(cod, optiuni);
     let nr = 0;
     await pePerElemente(parte, 'row', xml => {
       const capat = xml.indexOf('>');

@@ -48,6 +48,7 @@ const PAGINI = [
   { cod: 'lipsuri',           titlu: 'Lipsuri' },
   { cod: 'stagneaza',         titlu: 'Marfă care stagnează' },
   { cod: 'stocuri-negative',  titlu: 'Stocuri negative' },
+  { cod: 'reglare-negative',  titlu: 'Reglare negative', doarReglare: true },
   { cod: 'retururi',          titlu: 'Retururi spre depozit' },
   { cod: 'stoc',              titlu: 'Stoc' },
   { cod: 'verificare-stocuri', titlu: 'Magazin vs. depozit' },
@@ -464,13 +465,35 @@ async function dupaLogin() {
     return;
   }
 
-  await Promise.all([incarcaStareDatelor(), incarcaSurse()]);
+  await Promise.all([incarcaStareDatelor(), incarcaSurse(), incarcaDreptReglare()]);
   construiesteMeniu();
   document.getElementById('ecran-auth').style.display = 'none';
   document.getElementById('aplicatie').style.display = '';
   document.getElementById('user-nume').textContent = stare.utilizator.nume;
   await logActivitate(null, 'login');
   routeaza();
+}
+
+// Reglare negative (PLAN.md, faza C: RN-C14): cine vede pagina — reglatorii și adminul. Fără răspuns → pagina nu apare.
+async function incarcaDreptReglare() {
+  try {
+    const { data, error } = await stare.client.rpc('ar_rn_drept');
+    stare.dreptReglare = error ? null : data;
+  } catch (e) { stare.dreptReglare = null; }
+}
+function incarcaReglarePagina() {
+  if (window.ReglarePagina) return Promise.resolve(window.ReglarePagina);
+  return new Promise((ok, nu) => {
+    const sc = document.createElement('script');
+    sc.src = 'reglare/reglare.js?v=20261215q';
+    sc.onload = () => window.ReglarePagina ? ok(window.ReglarePagina) : nu(new Error('reglare.js nu s-a încărcat'));
+    sc.onerror = () => { sc.remove(); nu(new Error('nu pot încărca reglare.js (internet?)')); };
+    document.head.appendChild(sc);
+  });
+}
+async function pagReglareNegative(filtre) {
+  const P = await incarcaReglarePagina();
+  await P.pagina(filtre);
 }
 
 async function incarcaStareDatelor() {
@@ -483,6 +506,7 @@ function construiesteMeniu() {
   meniu.innerHTML = '';
   for (const p of PAGINI) {
     if (p.doarAdmin && stare.utilizator?.rol !== 'admin') continue;
+    if (p.doarReglare && !stare.dreptReglare?.vede) continue;     // reglatorii și adminul (decizia 106)
     const a = document.createElement('a');
     a.href = '#/' + p.cod;
     a.textContent = p.titlu;
@@ -505,6 +529,7 @@ async function routeaza() {
   inchideInstructiuni();          // „Înapoi" al browserului cu fereastra de instrucţiuni deschisă
   document.title = document.title.replace(/^\(\d+\)\s*/, '');   // „(N)” de la codurile de clarificat
   opresteInventarTimer();         // pagina Inventar îşi cere singură datele la 10 s; la plecare se opreşte
+  if (window.ReglarePagina) window.ReglarePagina.opreste();   // reglarea: ce făcea pagina veche nu mai desenează
   const h = location.hash || '#/pe-scurt';
   const fara = h.replace(/^#\//, '');
   const [rutaBruta, qs] = fara.split('?');
@@ -598,6 +623,7 @@ async function routeaza() {
       case 'fisa':             await pagFisa(param, filtre); break;
       case 'verificare-stocuri': await pagVerificareStocuri(filtre); break;
       case 'inventar':         await pagInventar(filtre); break;
+      case 'reglare-negative': await pagReglareNegative(filtre); break;
       case 'activitate':       await pagActivitate(filtre); break;
       default:                 await pagPeScurt(); break;
     }
