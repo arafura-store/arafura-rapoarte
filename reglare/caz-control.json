@@ -1,0 +1,1071 @@
+{
+ "intrari": {
+  "balanta": [
+   {
+    "cod_art": "Q100BUC",
+    "cost": 0.25,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Folie test bucata",
+    "stoc": -250,
+    "stoc_initial": -250,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q100",
+    "cost": 25,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Folie test set 100",
+    "stoc": 4,
+    "stoc_initial": 4,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q150BUC",
+    "cost": 0.5,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Mina test bucata",
+    "stoc": -10,
+    "stoc_initial": -10,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q150",
+    "cost": 1.4,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Mina test set 3",
+    "stoc": 2.33,
+    "stoc_initial": 2.33,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q200.1",
+    "cost": 1.1,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Pix test rosu",
+    "stoc": -3,
+    "stoc_initial": -3,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q200.2",
+    "cost": 1.1,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Pix test albastru",
+    "stoc": 9,
+    "stoc_initial": 9,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q300",
+    "cost": 4.3,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Caiet test A4 matematica",
+    "stoc": -2,
+    "stoc_initial": -2,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q301",
+    "cost": 4.5,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Caiet test A4 dictando",
+    "stoc": 6,
+    "stoc_initial": 6,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q400",
+    "cost": 0.9,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Burete test vase",
+    "stoc": -1,
+    "stoc_initial": -1,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q401",
+    "cost": 1.0,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Burete test vase mare",
+    "stoc": 5,
+    "stoc_initial": 5,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q500",
+    "cost": 3.0,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Dosar test plic",
+    "stoc": -2,
+    "stoc_initial": -2,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q501",
+    "cost": 9.0,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Dosar test plic carton",
+    "stoc": 4,
+    "stoc_initial": 4,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q502",
+    "cost": 20.0,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Dosar test plic mare",
+    "stoc": 2,
+    "stoc_initial": 2,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q600BUC",
+    "cost": 0.5,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Rezerva test bucata",
+    "stoc": -7,
+    "stoc_initial": -7,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q600",
+    "cost": 5.0,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Rezerva test set",
+    "stoc": 3,
+    "stoc_initial": 3,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q700.1",
+    "cost": 2.2,
+    "iesiri": 0,
+    "intrari": 0,
+    "nume_art": "Lipici test stick",
+    "stoc": -2,
+    "stoc_initial": -2,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q700.5",
+    "cost": 2.6,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Lipici test lichid",
+    "stoc": 1,
+    "stoc_initial": 1,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q700.9",
+    "cost": 9.0,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Adeziv test spray",
+    "stoc": 5,
+    "stoc_initial": 5,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q800",
+    "cost": 12.0,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Agenda test 2027",
+    "stoc": -4,
+    "stoc_initial": -4,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q801",
+    "cost": 8.0,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Calendar test birou",
+    "stoc": 6,
+    "stoc_initial": 6,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q900",
+    "cost": 1.0,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Fara stoc test",
+    "stoc": 0,
+    "stoc_initial": 0,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q901",
+    "cost": 1.0,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Nemarfa test",
+    "stoc": 3,
+    "stoc_initial": 3,
+    "valoare": null
+   }
+  ],
+  "cost_azi": {},
+  "depozit": {
+   "Q500": 2
+  },
+  "fel": "luna",
+  "gestiune": "16",
+  "iesiri_28": {
+   "Q150": 1,
+   "Q401": 1
+  },
+  "perechi_fixe": [
+   {
+    "confirmat": "",
+    "factor": 100,
+    "fel": "set-bucata",
+    "minus": "Q100BUC",
+    "sursa": "Q100"
+   },
+   {
+    "confirmat": "",
+    "factor": 3,
+    "fel": "set-bucata",
+    "minus": "Q150BUC",
+    "sursa": "Q150"
+   }
+  ],
+  "perioada_de": "2026-11-01",
+  "perioada_la": "2026-11-30",
+  "produse": {
+   "Q100": {
+    "e_marfa": true,
+    "furnizor": "F1",
+    "grupa": "Papetarie",
+    "nume": "Folie test set 100",
+    "pret": 40
+   },
+   "Q100BUC": {
+    "e_marfa": true,
+    "furnizor": "F1",
+    "grupa": "Papetarie",
+    "nume": "Folie test bucata",
+    "pret": 0.4
+   },
+   "Q150": {
+    "e_marfa": true,
+    "furnizor": "F6",
+    "grupa": "Papetarie",
+    "nume": "Mina test set 3",
+    "pret": 3
+   },
+   "Q150BUC": {
+    "e_marfa": true,
+    "furnizor": "F6",
+    "grupa": "Papetarie",
+    "nume": "Mina test bucata",
+    "pret": 1
+   },
+   "Q200.1": {
+    "e_marfa": true,
+    "furnizor": "F1",
+    "grupa": "Papetarie",
+    "nume": "Pix test rosu",
+    "pret": 2
+   },
+   "Q200.2": {
+    "e_marfa": true,
+    "furnizor": "F1",
+    "grupa": "Papetarie",
+    "nume": "Pix test albastru",
+    "pret": 2
+   },
+   "Q300": {
+    "e_marfa": true,
+    "furnizor": "F1",
+    "grupa": "Papetarie",
+    "nume": "Caiet test A4 matematica",
+    "pret": 6
+   },
+   "Q301": {
+    "e_marfa": true,
+    "furnizor": "F1",
+    "grupa": "Papetarie",
+    "nume": "Caiet test A4 dictando",
+    "pret": 6.5
+   },
+   "Q400": {
+    "e_marfa": true,
+    "furnizor": "F1",
+    "grupa": "Curatenie",
+    "nume": "Burete test vase",
+    "pret": 1.5
+   },
+   "Q401": {
+    "e_marfa": true,
+    "furnizor": "F9",
+    "grupa": "Curatenie",
+    "nume": "Burete test vase mare",
+    "pret": 1.6
+   },
+   "Q500": {
+    "e_marfa": true,
+    "furnizor": "F2",
+    "grupa": "Papetarie",
+    "nume": "Dosar test plic",
+    "pret": 4
+   },
+   "Q501": {
+    "e_marfa": true,
+    "furnizor": "F2",
+    "grupa": "Papetarie",
+    "nume": "Dosar test plic carton",
+    "pret": 12
+   },
+   "Q502": {
+    "e_marfa": true,
+    "furnizor": "F2",
+    "grupa": "Arhivare",
+    "nume": "Dosar test plic mare",
+    "pret": 30
+   },
+   "Q600": {
+    "e_marfa": true,
+    "furnizor": "F3",
+    "grupa": "Papetarie",
+    "nume": "Rezerva test set",
+    "pret": 8
+   },
+   "Q600BUC": {
+    "e_marfa": true,
+    "furnizor": "F3",
+    "grupa": "Papetarie",
+    "nume": "Rezerva test bucata",
+    "pret": 0.8
+   },
+   "Q700.1": {
+    "e_marfa": true,
+    "furnizor": "F4",
+    "grupa": "Papetarie",
+    "nume": "Lipici test stick",
+    "pret": 3
+   },
+   "Q700.5": {
+    "e_marfa": true,
+    "furnizor": "F4",
+    "grupa": "Papetarie",
+    "nume": "Lipici test lichid",
+    "pret": 3.5
+   },
+   "Q700.9": {
+    "e_marfa": true,
+    "furnizor": "F4",
+    "grupa": "Papetarie",
+    "nume": "Adeziv test spray",
+    "pret": 15
+   },
+   "Q800": {
+    "e_marfa": true,
+    "furnizor": "F5",
+    "grupa": "Agende",
+    "nume": "Agenda test 2027",
+    "pret": 20
+   },
+   "Q801": {
+    "e_marfa": true,
+    "furnizor": "F5",
+    "grupa": "Calendare",
+    "nume": "Calendar test birou",
+    "pret": 14
+   },
+   "Q900": {
+    "e_marfa": true,
+    "furnizor": "F1",
+    "grupa": "Papetarie",
+    "nume": "Fara stoc test",
+    "pret": 2
+   },
+   "Q901": {
+    "e_marfa": false,
+    "furnizor": "F1",
+    "grupa": "Papetarie",
+    "nume": "Nemarfa test",
+    "pret": 2
+   }
+  },
+  "stinse_recent": [],
+  "stoc_azi": {
+   "Q200.2": 8,
+   "Q301": 6
+  },
+  "stoc_azi_la": "2026-12-08",
+  "tranzit": {}
+ },
+ "rezultat": {
+  "control": {
+   "bucati": 281.0,
+   "cost_de_azi": 0,
+   "de_verificat_pe_motive": {
+    "acelasi fel exista, dar la alt pret": 1,
+    "acoperit partial": 1,
+    "factor necunoscut (set-bucata)": 1,
+    "nicio sursa potrivita": 1,
+    "set fara stoc": 1
+   },
+   "din_urma": 1,
+   "fara_cost": 0,
+   "lei": 142.2,
+   "marfa_in_depozit": 1,
+   "marfa_pe_drum": 0,
+   "minusuri": 9,
+   "pe_trepte": {
+    "T1": {
+     "bucati": 256.0,
+     "randuri": 2
+    },
+    "T2": {
+     "bucati": 3.0,
+     "randuri": 1
+    },
+    "T3a": {
+     "bucati": 3.0,
+     "randuri": 2
+    },
+    "T3b": {
+     "bucati": 1.0,
+     "randuri": 1
+    },
+    "T4": {
+     "bucati": 18.0,
+     "randuri": 5
+    }
+   }
+  },
+  "fel": "luna",
+  "gestiune": "16",
+  "minusuri": [
+   {
+    "cod": "Q100BUC",
+    "cost": 0.25,
+    "de_stins": 0.0,
+    "depozit": 0.0,
+    "minus": 250.0,
+    "motiv": "",
+    "nota_cost": "",
+    "nume": "Folie test bucata",
+    "semnal_din_urma": false,
+    "tranzit": 0.0
+   },
+   {
+    "cod": "Q150BUC",
+    "cost": 0.5,
+    "de_stins": 4.0,
+    "depozit": 0.0,
+    "minus": 10.0,
+    "motiv": "set fara stoc",
+    "nota_cost": "",
+    "nume": "Mina test bucata",
+    "semnal_din_urma": false,
+    "tranzit": 0.0
+   },
+   {
+    "cod": "Q200.1",
+    "cost": 1.1,
+    "de_stins": 0.0,
+    "depozit": 0.0,
+    "minus": 3.0,
+    "motiv": "",
+    "nota_cost": "",
+    "nume": "Pix test rosu",
+    "semnal_din_urma": false,
+    "tranzit": 0.0
+   },
+   {
+    "cod": "Q300",
+    "cost": 4.3,
+    "de_stins": 0.0,
+    "depozit": 0.0,
+    "minus": 2.0,
+    "motiv": "",
+    "nota_cost": "",
+    "nume": "Caiet test A4 matematica",
+    "semnal_din_urma": false,
+    "tranzit": 0.0
+   },
+   {
+    "cod": "Q400",
+    "cost": 0.9,
+    "de_stins": 0.0,
+    "depozit": 0.0,
+    "minus": 1.0,
+    "motiv": "",
+    "nota_cost": "",
+    "nume": "Burete test vase",
+    "semnal_din_urma": false,
+    "tranzit": 0.0
+   },
+   {
+    "cod": "Q500",
+    "cost": 3.0,
+    "de_stins": 2.0,
+    "depozit": 2.0,
+    "minus": 2.0,
+    "motiv": "acelasi fel exista, dar la alt pret: Q501 (12.00); marfa in depozit pe acelasi cod (transfer neoperat?)",
+    "nota_cost": "",
+    "nume": "Dosar test plic",
+    "semnal_din_urma": false,
+    "tranzit": 0.0
+   },
+   {
+    "cod": "Q600BUC",
+    "cost": 0.5,
+    "de_stins": 7.0,
+    "depozit": 0.0,
+    "minus": 7.0,
+    "motiv": "factor necunoscut (set-bucata)",
+    "nota_cost": "",
+    "nume": "Rezerva test bucata",
+    "semnal_din_urma": false,
+    "tranzit": 0.0
+   },
+   {
+    "cod": "Q700.1",
+    "cost": 2.2,
+    "de_stins": 1.0,
+    "depozit": 0.0,
+    "minus": 2.0,
+    "motiv": "acoperit partial",
+    "nota_cost": "",
+    "nume": "Lipici test stick",
+    "semnal_din_urma": true,
+    "tranzit": 0.0
+   },
+   {
+    "cod": "Q800",
+    "cost": 12.0,
+    "de_stins": 4.0,
+    "depozit": 0.0,
+    "minus": 4.0,
+    "motiv": "nicio sursa potrivita",
+    "nota_cost": "",
+    "nume": "Agenda test 2027",
+    "semnal_din_urma": false,
+    "tranzit": 0.0
+   }
+  ],
+  "parametri": {
+   "acelasi_fel": true,
+   "alt_furnizor": true,
+   "bucati_intregi": true,
+   "cere_aceeasi_grupa": true,
+   "cuvinte_largi": [
+    "band",
+    "bloc",
+    "buret",
+    "cart",
+    "carton",
+    "col",
+    "copert",
+    "cut",
+    "etichet",
+    "fol",
+    "hart",
+    "joc",
+    "jucar",
+    "map",
+    "marker",
+    "min",
+    "pachet",
+    "plic",
+    "registru",
+    "rezerv",
+    "rol",
+    "set",
+    "solut",
+    "suport"
+   ],
+   "cuvinte_sarite": [
+    "de",
+    "cu",
+    "la",
+    "si",
+    "din",
+    "in",
+    "pt",
+    "pentru",
+    "tip",
+    "buc",
+    "bucati",
+    "file",
+    "coli",
+    "foi",
+    "amb",
+    "gr",
+    "mp",
+    "mm",
+    "cm",
+    "ml"
+   ],
+   "fel_baterii": true,
+   "luni_fara_stingere": 3,
+   "marimi_baterii": [
+    [
+     "AG0*(\\d{1,2})",
+     "ag\\1"
+    ],
+    [
+     "CR(\\d{4})",
+     "cr\\1"
+    ],
+    [
+     "ZA(\\d{2,3})",
+     "za\\1"
+    ],
+    [
+     "L?R0?6",
+     "aa"
+    ],
+    [
+     "L?R0?3",
+     "aaa"
+    ],
+    [
+     "L?R14",
+     "c"
+    ],
+    [
+     "L?R20",
+     "d"
+    ],
+    [
+     "AA",
+     "aa"
+    ],
+    [
+     "AAA",
+     "aaa"
+    ],
+    [
+     "9V|6LF22|6LR61|6F22",
+     "9v"
+    ],
+    [
+     "23A|A23|LR23A|V23GA|MN21",
+     "23a"
+    ],
+    [
+     "27A|A27|LR27A|MN27",
+     "27a"
+    ],
+    [
+     "MN11|11A|A11",
+     "mn11"
+    ],
+    [
+     "[SL]R(\\d{2,4})(?:SW|W)?",
+     "sr\\1"
+    ]
+   ],
+   "max_surse": 3,
+   "prefixe_baterie": [
+    "new",
+    "set"
+   ],
+   "pret_apropiat": 0.2,
+   "saptamani_rezerva": 4,
+   "sinonime_fel": {
+    "accesoriu": "accesorii",
+    "activitatile": "activitati",
+    "baloane": "balon",
+    "carioci": "carioca",
+    "coala": "coli",
+    "creioane": "creion",
+    "detergen": "detergent",
+    "dinozauri": "dinozaur",
+    "enciclopedia": "enciclopedie",
+    "fabulele": "fabule",
+    "foi": "foaie",
+    "stickers": "sticker"
+   },
+   "t1_fara_rezerva": true,
+   "versiune": "5"
+  },
+  "perioada_de": "2026-11-01",
+  "perioada_la": "2026-11-30",
+  "randuri": [
+   {
+    "aceeasi_grupa": "da",
+    "acelasi_furnizor": "da",
+    "buc_stinse": 250,
+    "buc_sursa": 2.5,
+    "cod_minus": "Q100BUC",
+    "cod_sursa": "Q100",
+    "cost_minus": 0.25,
+    "cost_sursa": 25.0,
+    "diferenta_lei": 0.0,
+    "dovada": "",
+    "fel_minus": "fol test",
+    "fel_sursa": "fol test",
+    "lei_minus": 62.5,
+    "lei_sursa": 62.5,
+    "magazin": "16",
+    "minus_total": 250.0,
+    "motiv": "",
+    "nota_cost_minus": "",
+    "nota_cost_sursa": "",
+    "nume_minus": "Folie test bucata",
+    "nume_sursa": "Folie test set 100",
+    "pereche_confirmata": "",
+    "sursa_rezerva": 0.0,
+    "sursa_stoc_azi": 4.0,
+    "sursa_stoc_luna": 4.0,
+    "treapta": "T1"
+   },
+   {
+    "aceeasi_grupa": "da",
+    "acelasi_furnizor": "da",
+    "buc_stinse": 6,
+    "buc_sursa": 2.0,
+    "cod_minus": "Q150BUC",
+    "cod_sursa": "Q150",
+    "cost_minus": 0.5,
+    "cost_sursa": 1.4,
+    "diferenta_lei": 0.2,
+    "dovada": "",
+    "fel_minus": "min test",
+    "fel_sursa": "min test",
+    "lei_minus": 3.0,
+    "lei_sursa": 2.8,
+    "magazin": "16",
+    "minus_total": 10.0,
+    "motiv": "",
+    "nota_cost_minus": "",
+    "nota_cost_sursa": "",
+    "nume_minus": "Mina test bucata",
+    "nume_sursa": "Mina test set 3",
+    "pereche_confirmata": "",
+    "sursa_rezerva": 1.0,
+    "sursa_stoc_azi": 2.33,
+    "sursa_stoc_luna": 2.33,
+    "treapta": "T1"
+   },
+   {
+    "aceeasi_grupa": "",
+    "acelasi_furnizor": "",
+    "buc_stinse": 4.0,
+    "buc_sursa": 0.0,
+    "cod_minus": "Q150BUC",
+    "cod_sursa": "",
+    "cost_minus": 0.5,
+    "cost_sursa": null,
+    "diferenta_lei": 2.0,
+    "dovada": "",
+    "fel_minus": "min test",
+    "fel_sursa": "",
+    "lei_minus": 2.0,
+    "lei_sursa": 0.0,
+    "magazin": "16",
+    "minus_total": 10.0,
+    "motiv": "set fara stoc",
+    "nota_cost_minus": "",
+    "nota_cost_sursa": "",
+    "nume_minus": "Mina test bucata",
+    "nume_sursa": null,
+    "pereche_confirmata": "",
+    "sursa_rezerva": null,
+    "sursa_stoc_azi": null,
+    "sursa_stoc_luna": null,
+    "treapta": "T4"
+   },
+   {
+    "aceeasi_grupa": "da",
+    "acelasi_furnizor": "da",
+    "buc_stinse": 3.0,
+    "buc_sursa": 3.0,
+    "cod_minus": "Q200.1",
+    "cod_sursa": "Q200.2",
+    "cost_minus": 1.1,
+    "cost_sursa": 1.1,
+    "diferenta_lei": 0.0,
+    "dovada": "",
+    "fel_minus": "pix",
+    "fel_sursa": "pix",
+    "lei_minus": 3.3,
+    "lei_sursa": 3.3,
+    "magazin": "16",
+    "minus_total": 3.0,
+    "motiv": "",
+    "nota_cost_minus": "",
+    "nota_cost_sursa": "",
+    "nume_minus": "Pix test rosu",
+    "nume_sursa": "Pix test albastru",
+    "pereche_confirmata": "",
+    "sursa_rezerva": 0.0,
+    "sursa_stoc_azi": 8.0,
+    "sursa_stoc_luna": 9.0,
+    "treapta": "T2"
+   },
+   {
+    "aceeasi_grupa": "da",
+    "acelasi_furnizor": "da",
+    "buc_stinse": 2.0,
+    "buc_sursa": 2.0,
+    "cod_minus": "Q300",
+    "cod_sursa": "Q301",
+    "cost_minus": 4.3,
+    "cost_sursa": 4.5,
+    "diferenta_lei": -0.4,
+    "dovada": "",
+    "fel_minus": "caiet",
+    "fel_sursa": "caiet",
+    "lei_minus": 8.6,
+    "lei_sursa": 9.0,
+    "magazin": "16",
+    "minus_total": 2.0,
+    "motiv": "",
+    "nota_cost_minus": "",
+    "nota_cost_sursa": "",
+    "nume_minus": "Caiet test A4 matematica",
+    "nume_sursa": "Caiet test A4 dictando",
+    "pereche_confirmata": "",
+    "sursa_rezerva": 0.0,
+    "sursa_stoc_azi": 6.0,
+    "sursa_stoc_luna": 6.0,
+    "treapta": "T3a"
+   },
+   {
+    "aceeasi_grupa": "da",
+    "acelasi_furnizor": "nu",
+    "buc_stinse": 1.0,
+    "buc_sursa": 1.0,
+    "cod_minus": "Q400",
+    "cod_sursa": "Q401",
+    "cost_minus": 0.9,
+    "cost_sursa": 1.0,
+    "diferenta_lei": -0.1,
+    "dovada": "",
+    "fel_minus": "buret test",
+    "fel_sursa": "buret test",
+    "lei_minus": 0.9,
+    "lei_sursa": 1.0,
+    "magazin": "16",
+    "minus_total": 1.0,
+    "motiv": "",
+    "nota_cost_minus": "",
+    "nota_cost_sursa": "",
+    "nume_minus": "Burete test vase",
+    "nume_sursa": "Burete test vase mare",
+    "pereche_confirmata": "",
+    "sursa_rezerva": 1.0,
+    "sursa_stoc_azi": 5.0,
+    "sursa_stoc_luna": 5.0,
+    "treapta": "T3b"
+   },
+   {
+    "aceeasi_grupa": "",
+    "acelasi_furnizor": "",
+    "buc_stinse": 2.0,
+    "buc_sursa": 0.0,
+    "cod_minus": "Q500",
+    "cod_sursa": "",
+    "cost_minus": 3.0,
+    "cost_sursa": null,
+    "diferenta_lei": 6.0,
+    "dovada": "",
+    "fel_minus": "dosar",
+    "fel_sursa": "",
+    "lei_minus": 6.0,
+    "lei_sursa": 0.0,
+    "magazin": "16",
+    "minus_total": 2.0,
+    "motiv": "acelasi fel exista, dar la alt pret: Q501 (12.00); marfa in depozit pe acelasi cod (transfer neoperat?)",
+    "nota_cost_minus": "",
+    "nota_cost_sursa": "",
+    "nume_minus": "Dosar test plic",
+    "nume_sursa": null,
+    "pereche_confirmata": "",
+    "sursa_rezerva": null,
+    "sursa_stoc_azi": null,
+    "sursa_stoc_luna": null,
+    "treapta": "T4"
+   },
+   {
+    "aceeasi_grupa": "",
+    "acelasi_furnizor": "",
+    "buc_stinse": 7.0,
+    "buc_sursa": 0.0,
+    "cod_minus": "Q600BUC",
+    "cod_sursa": "",
+    "cost_minus": 0.5,
+    "cost_sursa": null,
+    "diferenta_lei": 3.5,
+    "dovada": "",
+    "fel_minus": "rezerv test",
+    "fel_sursa": "",
+    "lei_minus": 3.5,
+    "lei_sursa": 0.0,
+    "magazin": "16",
+    "minus_total": 7.0,
+    "motiv": "factor necunoscut (set-bucata)",
+    "nota_cost_minus": "",
+    "nota_cost_sursa": "",
+    "nume_minus": "Rezerva test bucata",
+    "nume_sursa": null,
+    "pereche_confirmata": "",
+    "sursa_rezerva": null,
+    "sursa_stoc_azi": null,
+    "sursa_stoc_luna": null,
+    "treapta": "T4"
+   },
+   {
+    "aceeasi_grupa": "da",
+    "acelasi_furnizor": "da",
+    "buc_stinse": 1.0,
+    "buc_sursa": 1.0,
+    "cod_minus": "Q700.1",
+    "cod_sursa": "Q700.5",
+    "cost_minus": 2.2,
+    "cost_sursa": 2.6,
+    "diferenta_lei": -0.4,
+    "dovada": "",
+    "fel_minus": "lipic",
+    "fel_sursa": "lipic",
+    "lei_minus": 2.2,
+    "lei_sursa": 2.6,
+    "magazin": "16",
+    "minus_total": 2.0,
+    "motiv": "",
+    "nota_cost_minus": "",
+    "nota_cost_sursa": "",
+    "nume_minus": "Lipici test stick",
+    "nume_sursa": "Lipici test lichid",
+    "pereche_confirmata": "",
+    "sursa_rezerva": 0.0,
+    "sursa_stoc_azi": 1.0,
+    "sursa_stoc_luna": 1.0,
+    "treapta": "T3a"
+   },
+   {
+    "aceeasi_grupa": "",
+    "acelasi_furnizor": "",
+    "buc_stinse": 1.0,
+    "buc_sursa": 0.0,
+    "cod_minus": "Q700.1",
+    "cod_sursa": "",
+    "cost_minus": 2.2,
+    "cost_sursa": null,
+    "diferenta_lei": 2.2,
+    "dovada": "",
+    "fel_minus": "lipic",
+    "fel_sursa": "",
+    "lei_minus": 2.2,
+    "lei_sursa": 0.0,
+    "magazin": "16",
+    "minus_total": 2.0,
+    "motiv": "acoperit partial",
+    "nota_cost_minus": "",
+    "nota_cost_sursa": "",
+    "nume_minus": "Lipici test stick",
+    "nume_sursa": null,
+    "pereche_confirmata": "",
+    "sursa_rezerva": null,
+    "sursa_stoc_azi": null,
+    "sursa_stoc_luna": null,
+    "treapta": "T4"
+   },
+   {
+    "aceeasi_grupa": "",
+    "acelasi_furnizor": "",
+    "buc_stinse": 4.0,
+    "buc_sursa": 0.0,
+    "cod_minus": "Q800",
+    "cod_sursa": "",
+    "cost_minus": 12.0,
+    "cost_sursa": null,
+    "diferenta_lei": 48.0,
+    "dovada": "",
+    "fel_minus": "agend",
+    "fel_sursa": "",
+    "lei_minus": 48.0,
+    "lei_sursa": 0.0,
+    "magazin": "16",
+    "minus_total": 4.0,
+    "motiv": "nicio sursa potrivita",
+    "nota_cost_minus": "",
+    "nota_cost_sursa": "",
+    "nume_minus": "Agenda test 2027",
+    "nume_sursa": null,
+    "pereche_confirmata": "",
+    "sursa_rezerva": null,
+    "sursa_stoc_azi": null,
+    "sursa_stoc_luna": null,
+    "treapta": "T4"
+   }
+  ],
+  "versiune": "5"
+ },
+ "sugestii": {
+  "Q150BUC": [],
+  "Q500": [
+   {
+    "cod": "Q501",
+    "cost": 9.0,
+    "eticheta": "același fel, alt preț",
+    "nume": "Dosar test plic carton",
+    "pret": 12,
+    "stoc_liber": 4.0
+   },
+   {
+    "cod": "Q502",
+    "cost": 20.0,
+    "eticheta": "același fel, altă grupă, alt preț",
+    "nume": "Dosar test plic mare",
+    "pret": 30,
+    "stoc_liber": 2.0
+   }
+  ],
+  "Q600BUC": [
+   {
+    "cod": "Q600",
+    "cost": 5.0,
+    "eticheta": "setul lui — scrie câte bucăți are un set",
+    "nume": "Rezerva test set",
+    "pret": 8,
+    "stoc_liber": 3.0
+   }
+  ],
+  "Q700.1": [
+   {
+    "cod": "Q700.9",
+    "cost": 9.0,
+    "eticheta": "același cod-rădăcină",
+    "nume": "Adeziv test spray",
+    "pret": 15,
+    "stoc_liber": 5.0
+   }
+  ],
+  "Q800": [
+   {
+    "cod": "Q801",
+    "cost": 8.0,
+    "eticheta": "același furnizor",
+    "nume": "Calendar test birou",
+    "pret": 14,
+    "stoc_liber": 6.0
+   }
+  ]
+ }
+}
