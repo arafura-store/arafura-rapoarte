@@ -72,7 +72,7 @@
       document.head.appendChild(sc);
     });
   }
-  const incarcaLogica = () => incarcaScript('reglare/reglare-logica-pagina.js?v=20261217d', 'ReglareLogica');
+  const incarcaLogica = () => incarcaScript('reglare/reglare-logica-pagina.js?v=20261217h', 'ReglareLogica');
   const incarcaExcel = () => incarcaScript('reglare/reglare-excel.js?v=20261217a', 'ReglareExcel');
 
   // Firul de calcul: Pyodide + cele două fișiere păzite + cazul de control (RN-C13).
@@ -542,11 +542,12 @@
           <td class="mic">${(m.sugestii || []).length ? sugestiiOrdonate(m).map(g => {
               const areSt = g.in_stoc_acum != null;
               const inSt = Math.max(0, Number(areSt ? g.in_stoc_acum : (g.stoc_liber_acum ?? g.stoc_liber)) || 0);
-              const f = RL().factorSet(m.cod, g.cod, g.nume, undefined, undefined, undefined, { costMinus: m.cost, costSursa: g.cost }).factor;
+              const f = RL().factorSet(m.cod, g.cod, g.nume, undefined, undefined, g.factor, { costMinus: m.cost, costSursa: g.cost }).factor;
+              const cpr = g.factor && !g.faraStoc ? RL().cantitatiPropuse({ deStins: Number(m.de_stins), inStoc: inSt, factor: g.factor }) : null;
               const avert = !g.faraStoc && (areSt && g.rezerva != null
                 ? RL().stareSursa({ inStoc: inSt, rezerva: g.rezerva, iau: iauDin(Number(m.de_stins), f, inSt) }).avert : !!g.repede);
               return `<div class="rn-sugestie${g.faraStoc ? ' rn-sugestie-gri' : ''}">${escapeHtml(g.cod)} ${escapeHtml(g.nume || '')}
-              <br><span class="mic">${escapeHtml(g.eticheta || '')}; ${areSt ? 'în stoc' : 'liber acum'} ${escapeHtml(RL().textStoc(inSt, f))}; cost ${g.cost ? fmtNr(g.cost, 4) : '—'}</span>${g.faraStoc ? `<br><span class="mic">${escapeHtml(g.motiv)}</span>` : ''}${avert ? `<br><span class="mic rn-furn-nu">${escapeHtml(avertRepede(g.rezerva))}</span>` : ''}${'furnizor' in g && 'furnizor' in m ? (() => {
+              <br><span class="mic">${escapeHtml(g.eticheta || '')}; ${areSt ? 'în stoc' : 'liber acum'} ${escapeHtml(RL().textStoc(inSt, f))}; cost ${g.cost ? fmtNr(g.cost, 4) : '—'}</span>${cpr ? `<br><span class="mic">propus: ${escapeHtml(scrieNr(cpr.stinse))} din minus = ${escapeHtml(scrieNr(cpr.din))} din sursă</span>` : ''}${g.faraStoc ? `<br><span class="mic">${escapeHtml(g.motiv)}</span>` : ''}${avert ? `<br><span class="mic rn-furn-nu">${escapeHtml(avertRepede(g.rezerva))}</span>` : ''}${'furnizor' in g && 'furnizor' in m ? (() => {
                 const k = acelasiFurnizor(m.furnizor, g.furnizor).k;
                 return `<br><span class="mic rn-furn-${k}">${k === 'da' ? 'același furnizor' : k === 'nu' ? 'ALT furnizor (' + escapeHtml(String(g.furnizor).trim()) + ')' : 'furnizor necunoscut'}</span>`;
               })() : ''}
@@ -828,6 +829,11 @@
       }
       deseneazaPanou();
     };
+    // decizia 160 (v7): factorul pe care l-a găsit programul pentru această sursă, dacă e printre sugestiile minusului
+    const factorSugestie = (codMinus, codSursa) => {
+      const s0 = ((minusDupaCod()[codMinus] || {}).sugestii || []).find(x => x.cod === codSursa);
+      return s0 && Number(s0.factor) > 0 ? Number(s0.factor) : undefined;
+    };
     const alegeSursa = g => {
       const p = ui.panou;
       // RN-P6b, decizia 144: „în stoc” (fără rezervă) când baza îl dă; altfel „liber”, ca înainte
@@ -835,10 +841,9 @@
       const liber = Math.max(0, Number(areInStoc ? g.in_stoc : g.liber) || 0);
       // decizia 147: setul — perechea de data trecută, apoi minusul de data trecută (numai dacă îl confirmă costul),
       // apoi denumirea sursei (numai BUC ← set și numai dacă o confirmă costul)
-      const fs = RL().factorSet(p.minus, g.cod, g.nume, g.factor, p.factorDT, undefined, { costMinus: p.cost, costSursa: g.cost });
+      const fs = RL().factorSet(p.minus, g.cod, g.nume, g.factor, p.factorDT, factorSugestie(p.minus, g.cod), { costMinus: p.cost, costSursa: g.cost });
       const set = fs.factor;
-      const stinse = p.de_stins;
-      const din = set ? r3(stinse / set) : stinse;
+      const { stinse, din } = RL().cantitatiPropuse({ deStins: p.de_stins, inStoc: liber, factor: set });
       p.ales = { ...g, stinse, din, set, deUnde: fs.deUnde, dtRespins: fs.dtRespins || null, liberNr: liber, areInStoc };
       p.atentionari = null; p.insemnari = null; p.mesaj = '';
       deseneazaPanou();
@@ -872,7 +877,7 @@
             <label>bucăți stinse din minus <input type="text" id="rn-buc-stinse" value="${escapeHtml(scrieNr(g.stinse))}" size="8"></label>
             <label>bucăți luate din sursă <input type="text" id="rn-buc-sursa" value="${escapeHtml(scrieNr(g.din))}" size="8"></label>
             <label class="mic">câte bucăți are un set (ajutor) <input type="text" id="rn-set" value="${g.set ? escapeHtml(scrieNr(g.set)) : ''}" size="6"></label>
-            ${g.set && g.deUnde ? `<span class="mic" id="rn-set-deunde">${g.deUnde === 'denumire' ? 'citit din denumire — verifică' : 'data trecută: ' + scrieNr(g.set) + ' bucăți la set'}</span>`
+            ${g.set && g.deUnde ? `<span class="mic" id="rn-set-deunde">${g.deUnde === 'sugestie' ? 'propus de program — verifică; ' + escapeHtml(RL().textFactor(g.set)) : g.deUnde === 'denumire' ? 'citit din denumire — verifică' : 'data trecută: ' + scrieNr(g.set) + ' bucăți la set'}</span>`
               : !g.set && g.dtRespins ? `<span class="mic" id="rn-set-deunde">data trecută: ${escapeHtml(scrieNr(g.dtRespins))} bucăți la set — costurile de acum nu arată la fel, nu l-am completat; scrie-l tu dacă e cazul</span>` : ''}
           </div>
           <p class="mic rn-furn-nu" id="rn-nr-avert"></p>
@@ -896,7 +901,7 @@
           ${rr.map((g, i) => `<tr><td><b>${escapeHtml(g.cod)}</b><br>${escapeHtml(g.nume || '')}${g.semn ? `<br><span class="rn-semn">${escapeHtml(g.semn)}</span>` : ''}</td>
             ${(() => {
               const areSt = g.in_stoc != null, v = Math.max(0, Number(areSt ? g.in_stoc : g.liber) || 0);
-              const f = RL().factorSet(p.minus, g.cod, g.nume, g.factor, p.factorDT, undefined, { costMinus: p.cost, costSursa: g.cost }).factor;
+              const f = RL().factorSet(p.minus, g.cod, g.nume, g.factor, p.factorDT, factorSugestie(p.minus, g.cod), { costMinus: p.cost, costSursa: g.cost }).factor;
               const av = areSt && g.rezerva != null && v > 0.0005 && RL().stareSursa({ inStoc: v, rezerva: g.rezerva, iau: iauDin(p.de_stins, f, v) }).avert;
               return `<td class="nr">${v > 0.0005 ? escapeHtml(RL().textStoc(v, f)) : `<span class="rosu">${nr3(v)}</span>`}${av ? `<br><span class="mic rn-furn-nu">${escapeHtml(avertRepede(g.rezerva))}</span>` : ''}</td>`;
             })()}
@@ -924,7 +929,7 @@
       if (by('rn-panou-alta')) by('rn-panou-alta').onclick = () => { p.ales = null; p.atentionari = null; p.mesaj = ''; deseneazaPanou(); };
       const st0 = by('rn-buc-stinse'), sr = by('rn-buc-sursa'), set = by('rn-set');
       const avert = () => { const el = by('rn-liber-avert'), x = citesteNr(sr && sr.value); if (el && p.ales) el.innerHTML = avertAles(p.ales, x); };
-      const dinSet = () => { const a = citesteNr(st0.value), k = citesteNr(set.value); if (a && k) sr.value = scrieNr(r3(a / k)); avert(); };
+      const dinSet = () => { const a = citesteNr(st0.value), k = RL().setDinCamp(citesteNr(set.value), p.ales && p.ales.set); if (a && k) sr.value = scrieNr(r3(a / k)); avert(); };
       if (set) set.oninput = dinSet;
       if (st0) st0.oninput = () => { p.atentionari = null; if (set.value.trim()) dinSet(); else { const a = citesteNr(st0.value); if (a) sr.value = scrieNr(a); avert(); } const b = by('rn-leaga'); if (b) b.textContent = 'Leagă'; };
       if (sr) sr.oninput = () => { p.atentionari = null; avert(); const b = by('rn-leaga'); if (b) b.textContent = 'Leagă'; };
@@ -945,7 +950,7 @@
       const a = citesteNr(by('rn-buc-stinse').value), b = citesteNr(by('rn-buc-sursa').value);
       p.ales.stinse = a ?? by('rn-buc-stinse').value; p.ales.din = b ?? by('rn-buc-sursa').value;
       const set0 = p.ales.set;
-      p.ales.set = citesteNr(by('rn-set').value);
+      p.ales.set = RL().setDinCamp(citesteNr(by('rn-set').value), set0);
       if (p.ales.set !== set0) p.ales.deUnde = null;      // numărul scris de om nu mai e „data trecută” / „din denumire”
       const nota = by('rn-nota').value;
       if (a === null || b === null) { p.mesaj = 'cantitățile: numere mai mari ca zero, cu cel mult 3 zecimale (virgulă sau punct)'; deseneazaPanou(); return; }

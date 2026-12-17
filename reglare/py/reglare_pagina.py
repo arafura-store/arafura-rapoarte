@@ -159,9 +159,9 @@ def verifica(minusuri, candidati, rez, P):
 
 
 def propune_gestiune(intrari: dict, parametri: dict | None = None) -> dict:
-    """Propunerea pe o gestiune, implicit cu regulile v6 (`parametri` = alți parametri, de ex. `L.PARAMETRI_V5`
+    """Propunerea pe o gestiune, implicit cu regulile v7 (`parametri` = alți parametri, de ex. `L.PARAMETRI_V6`
     pentru reglările vechi). Ieșire numai cu tipuri simple (se poate face JSON)."""
-    P = dict(parametri or L.PARAMETRI_V6)
+    P = dict(parametri or L.PARAMETRI_V7)
     g, fel, de, la, minusuri, candidati, note = construieste(intrari)
     rez = L.propune(minusuri, candidati, intrari.get("perechi_fixe") or [], P)
     verifica(minusuri, candidati, rez, P)
@@ -219,8 +219,11 @@ def sugestii_gestiune(intrari: dict, rezultat: dict, cate: int = 5, parametri: d
     furnizor, apoi prețul cel mai apropiat (produsul din motiv își păstrează eticheta); aceeași rădăcină de cod; același
     furnizor. După ele, cel mult `sugestii_se_vand_repede` produse care se vând repede (au marfă, dar nu și stoc liber
     cu rezervă), numai din set / același fel / aceeași rădăcină, cu cheia `se_vinde_repede`.
+    Versiunea 7 (deciziile 153–160, `sugestii_potriviri`): grupurile set, altă ambalare, același fel (cu sinonimele
+    aprobate și asemănarea cuvintelor), aceeași marcă, aceeași rădăcină, baterie de altă mărime, același furnizor (cu
+    legătură), cu cote; cheile noi `potrivire`, `factor`, `stins_recent` (vezi `_sugestii_v7`).
     Nu schimbă nici `intrari`, nici `rezultat`. Întoarce {cod minus: [ {cod, nume, eticheta, stoc_liber, cost, pret} ]}."""
-    P = dict(parametri or L.PARAMETRI_V6)
+    P = dict(parametri or L.PARAMETRI_V7)
     g, _, _, _, minusuri, candidati, _ = construieste(intrari)
     luat = defaultdict(float)
     for r in rezultat.get("randuri") or []:
@@ -245,6 +248,8 @@ def sugestii_gestiune(intrari: dict, rezultat: dict, cate: int = 5, parametri: d
     repezi = sorted(cod for (_, cod), c in candidati.items() if real(cod) > TOL and liber(cod) <= TOL) if cate_repezi else []
     fel_r = {cod: L.fel_produs(candidati[(g, cod)].get("nume"), P) for cod in repezi}
     pe_minus = {m["cod"]: m for m in minusuri}
+    if P.get("sugestii_potriviri"):
+        return _sugestii_gestiune_v7(rezultat, P, g, minusuri, candidati, luat, liber, real, cate)
     rez = {}
     for mi in rezultat.get("minusuri") or []:
         if float(mi.get("de_stins") or 0) <= TOL:
@@ -372,3 +377,382 @@ def _sugestii_v6(m, cod_m, mo, candidati, g, P, surse, fel, repezi, fel_r, liber
             adauga(cod, et, "se_vinde_repede")
             n += 1
     return alese
+
+
+# ---------------------------------------------------------------- versiunea 7 (RN-P6c, deciziile 153–160)
+_RE_FORMAT = re.compile(r"[abc][0-9]")
+_MOTIV_STINS = "; a fost el însuși pe minus în ultimele 3 luni — verifică-i stocul"
+
+
+def _cuvinte_text(nume):
+    return re.sub(r"[^0-9a-z]+", " ", L._fara_diacritice(str(nume or "")).lower()).split()
+
+
+def cuvinte_potrivire(nume, P) -> frozenset:
+    """Decizia 154: rădăcinile cuvintelor fără cifre (≥ 3 litere, fără cele sărite) și formatele „a4”, „b5”…"""
+    sarite = set(P.get("cuvinte_sarite") or L.CUVINTE_SARITE)
+    sin = P.get("sinonime_fel") or L.SINONIME_FEL
+    out = set()
+    for w in _cuvinte_text(nume):
+        if _RE_FORMAT.fullmatch(w):
+            out.add(w)
+        elif len(w) >= 3 and w not in sarite and not any(ch.isdigit() for ch in w):
+            out.add(L._radacina_cuvant(w, sin))
+    return frozenset(out)
+
+
+def pondere(df_w: int, n: int) -> int:
+    """Decizia 154: ponderea unui cuvânt care apare în `df_w` din `n` denumiri (număr întreg, fără logaritm)."""
+    return (n // max(1, df_w)).bit_length()
+
+
+def e_rar(w, df_w: int, n: int, P) -> bool:
+    """Decizia 154: cuvânt rar = în cel mult max(2, n·‰/1000) denumiri; nu e format, nu e tăiat de Eugen."""
+    return (not _RE_FORMAT.fullmatch(w) and w not in set(P.get("sugestii_nu_marca") or ())
+            and df_w <= max(2, n * int(P.get("sugestii_rar_la_mie") or 5) // 1000))
+
+
+def e_cuvant_de_fel(df_fel0_w: int, df_w: int) -> bool:
+    """Decizia 157 (îndreptată 17.12.2026): cel puțin jumătate din denumirile cu acest cuvânt ÎNCEP cu el → e un fel
+    de produs („minge”), nu o marcă."""
+    return df_fel0_w > 0 and 2 * df_fel0_w >= df_w
+
+
+def e_pachet(nume, P) -> bool:
+    """Decizia 155: denumirea spune că e pachet („set”, „top”, „amb.”…)."""
+    pachet = set(P.get("sugestii_cuvinte_pachet") or L.CUVINTE_PACHET_V7)
+    return any(w in pachet for w in _cuvinte_text(nume))
+
+
+def fel_sinonim(fel_m, fel_c, P):
+    """Decizia 156 (schimbată 17.12.2026): perechea aprobată care face felurile egale, pe ULTIMA rădăcină; altfel None."""
+    if not fel_m or not fel_c or tuple(fel_m) == tuple(fel_c) or fel_m[0] == "bater" or fel_c[0] == "bater":
+        return None
+    if len(fel_m) == 2 and len(fel_c) == 2 and fel_m[0] != fel_c[0]:
+        return None
+    sin = P.get("sinonime_fel") or L.SINONIME_FEL
+    for a, b in P.get("sugestii_sinonime") or ():
+        ra, rb = L._radacina_cuvant(a, sin), L._radacina_cuvant(b, sin)
+        if ra != rb and {fel_m[-1], fel_c[-1]} == {ra, rb}:
+            return (a, b)
+    return None
+
+
+def _stinsa_recent_cu_stoc(c) -> bool:
+    """Decizia 158a: singura piedică a sursei e „stinsă recent”."""
+    return bool(c.get("stins_recent")) and L._poate_fi_sursa(dict(c, stins_recent=False))
+
+
+def _alta_baterie(nume_m, nume_c, fel_m, fel_c, P):
+    """Decizia 158: amândouă baterii, cu mărimi cunoscute și diferite (AG1 față de AG10) → (mărime minus, mărime sursă)."""
+    if not fel_m or not fel_c or fel_m[0] != "bater" or fel_c[0] != "bater":
+        return None
+    a, b = L.marime_baterie(nume_m, P), L.marime_baterie(nume_c, P)
+    return (a, b) if a and b and a != b else None
+
+
+def _raport_pret(m, c):
+    """Decizia 155: (preț sursă ÷ preț minus, „prețul”) sau, fără prețuri, costurile; altfel (None, None)."""
+    pm, pc = m.get("pret"), c.get("pret")
+    if pm not in (None, "") and pc not in (None, "") and float(pm) > 0 and float(pc) > 0:
+        return round(float(pc) / float(pm), 6), "prețul"
+    cm, cc = m.get("cost"), c.get("cost")
+    if cm not in (None, "") and cc not in (None, "") and float(cm) > 0 and float(cc) > 0:
+        return round(float(cc) / float(cm), 6), "costul"
+    return None, None
+
+
+def potrivire_ambalare(cod_m, m, c, P, numai_sursa_pachet=False):
+    """Decizia 155: (K, abatere, eticheta) când factorul din denumiri e confirmat de preț; altfel None.
+    K = câte unități de minus face o unitate de sursă."""
+    nm, nc = m.get("nume"), c.get("nume")
+    fm, fc = L.factor_din_nume(nm), L.factor_din_nume(nc)
+    pm, pc, ebm = e_pachet(nm, P), e_pachet(nc, P), L.e_buc(cod_m)
+    variante = []
+    if fc and (ebm or numai_sursa_pachet or (pc and not pm)):
+        variante.append((1, float(fc)))
+    if not numai_sursa_pachet:
+        if fm and pm and not ebm:
+            variante.append((2, 1.0 / fm))
+        if fm and fc and fm != fc and pm and pc and not ebm:
+            variante.append((3, float(fc) / fm))
+    if not variante:
+        return None
+    R, ce = _raport_pret(m, c)
+    if R is None:
+        return None
+
+    def abatere(k):
+        return round(max(R / k, k / R), 6)
+    nr, K = min(variante, key=lambda t: (abatere(t[1]), t[0]))
+    ab = abatere(K)
+    if not (ab <= float(P.get("sugestii_prag_ambalare") or 2.0) and ab < max(R, 1.0 / R)):
+        return None
+    if numai_sursa_pachet:
+        et = f"setul lui: pachet de {fc} — 1 din sursă = {fc} din minus; verificat cu {ce}"
+    elif nr == 1:
+        et = f"altă ambalare: sursa e pachet de {fc} — 1 din sursă = {fc} din minus; verificat cu {ce}"
+    elif nr == 2:
+        et = f"altă ambalare: minusul e pachet de {fm}, sursa e la bucată — 1 din minus = {fm} din sursă; verificat cu {ce}"
+    else:
+        et = f"altă ambalare: pachet de {fm} (minusul), pachet de {fc} (sursa); verificat cu {ce}"
+    return round(K, 6), ab, et
+
+
+def _sugestii_gestiune_v7(rezultat, P, g, minusuri, candidati, luat, liber, real, cate):
+    """Deciziile 153–160: un index pe gestiune, apoi grupurile fiecărui minus (vezi `_sugestii_v7`)."""
+    cod_toti = sorted(cod for (_, cod) in candidati)
+    info = {}
+    df = defaultdict(int)
+    for cod in cod_toti:
+        c = candidati[(g, cod)]
+        cuv = cuvinte_potrivire(c.get("nume"), P) if c.get("nume") else frozenset()
+        info[cod] = (L.fel_produs(c.get("nume"), P), cuv)
+        for w in cuv:
+            df[w] += 1
+    n = sum(1 for cod in cod_toti if candidati[(g, cod)].get("nume"))
+    idx_fel0, idx_ultim, idx_cuv, idx_furn, idx_rad = (defaultdict(list) for _ in range(5))
+    for cod in cod_toti:
+        fel, cuv = info[cod]
+        if fel:
+            idx_fel0[fel[0]].append(cod)
+            idx_ultim[fel[-1]].append(cod)
+        for w in cuv:
+            idx_cuv[w].append(cod)
+        f = str(candidati[(g, cod)].get("furnizor") or "").strip().upper()
+        if f:
+            idx_furn[f].append(cod)
+        idx_rad[L.radacina(cod)].append(cod)
+    libere = {cod for cod in cod_toti if liber(cod) > TOL}
+    cate_repezi = int(P.get("sugestii_se_vand_repede") or 0)
+    repezi = {cod for cod in cod_toti if real(cod) > TOL and liber(cod) <= TOL} if cate_repezi else set()
+    cate_stinse = int(P.get("sugestii_stinse_recent") or 0)
+    stinse = ({cod for cod in cod_toti if _stinsa_recent_cu_stoc(candidati[(g, cod)])
+               and L.stoc_liber(candidati[(g, cod)]["stoc_luna"], candidati[(g, cod)]["stoc_azi"], 0.0, luat[cod]) > TOL}
+              if cate_stinse else set())
+    ctx = dict(P=P, g=g, candidati=candidati, info=info, df=df, n=n, idx_fel0=idx_fel0, idx_ultim=idx_ultim,
+               idx_cuv=idx_cuv, idx_furn=idx_furn, idx_rad=idx_rad, liber=liber)
+    pe_minus = {m["cod"]: m for m in minusuri}
+    rez = {}
+    for mi in rezultat.get("minusuri") or []:
+        if float(mi.get("de_stins") or 0) <= TOL:
+            continue
+        cod_m = L._norm(mi["cod"])
+        mo = _RE_COD_MOTIV.search(mi.get("motiv") or "")
+        rez[cod_m] = _sugestii_v7(pe_minus[cod_m], cod_m, mo, ctx, libere, repezi, stinse, cate, cate_repezi, cate_stinse)
+    return rez
+
+
+def _grupuri_v7(m, cod_m, mo, ctx, pool, cu_furnizor):
+    """Deciziile 155–158: grupurile 1–6 (fiecare o listă ordonată de (cod, eticheta, potrivire, factor)) dintr-un
+    „pool” de coduri. Un cod ține de primul grup care îl prinde."""
+    P, g, candidati, info, df, n = ctx["P"], ctx["g"], ctx["candidati"], ctx["info"], ctx["df"], ctx["n"]
+    fel_m, cuv_m = info[cod_m]
+    pm = m.get("pret")
+    fur_m = str(m.get("furnizor") or "").strip().upper()
+    vazute = {cod_m}
+    grupuri = {k: [] for k in ("set", "ambalare", "fel", "marca", "radacina", "baterie", "furnizor")}
+
+    def c_(cod):
+        return candidati[(g, cod)]
+
+    def furn(cod):
+        return 0 if L._egal_nenul(c_(cod).get("furnizor"), m.get("furnizor")) else 1
+
+    def dist(cod):
+        pc = c_(cod).get("pret")
+        return abs(float(pc) - float(pm)) if pc is not None and pm is not None else float("inf")
+
+    def baterie_alta(cod):
+        return P.get("sugestii_fara_alt_tip_baterie") and _alta_baterie(m.get("nume"), c_(cod).get("nume"), fel_m,
+                                                                        info[cod][0], P)
+
+    def rare_comune(cod):
+        comune = [w for w in cuv_m & info[cod][1] if w not in set(fel_m or ()) and e_rar(w, df[w], n, P)]
+        return sorted(comune, key=lambda w: (-pondere(df[w], n), w))
+
+    def poate_fi_marca(w):
+        return not (P.get("sugestii_marca_fara_fel") and e_cuvant_de_fel(len(ctx["idx_fel0"].get(w, ())), df[w]))
+
+    def marci_comune(cod):
+        """Decizia 157, „Ce cuvânt poate fi marcă”: nu e felul sursei, nu e cuvânt de fel în magazin."""
+        rare = rare_comune(cod)
+        if not P.get("sugestii_marca_fara_fel"):
+            return rare
+        fel_c = set(info[cod][0] or ())
+        return [w for w in rare if w not in fel_c and poate_fi_marca(w)]
+
+    def pune(grup, lista):
+        for cod, et, factor in lista:
+            if cod in vazute:
+                continue
+            vazute.add(cod)
+            grupuri[grup].append((cod, et, grup, factor))
+
+    # 1. setul bucății (pe cod)
+    s = L.set_pentru_buc(cod_m)
+    if s and s in pool and not baterie_alta(s):
+        a = potrivire_ambalare(cod_m, m, c_(s), P, numai_sursa_pachet=True)
+        pune("set", [(s, a[2], a[0]) if a else (s, "setul lui — scrie câte bucăți are un set", None)])
+    # 2. altă ambalare
+    if fel_m:
+        amb = []
+        for cod in ctx["idx_fel0"].get(fel_m[0], ()):
+            if cod in vazute or cod not in pool or baterie_alta(cod):
+                continue
+            a = potrivire_ambalare(cod_m, m, c_(cod), P)
+            if a:
+                amb.append(((furn(cod), 0 if info[cod][0] == fel_m else 1, a[1], cod), (cod, a[2], a[0])))
+        pune("ambalare", [x for _, x in sorted(amb)])
+    # 3. același fel (cu produsul din motiv și cu sinonimele aprobate)
+    din_motiv = {}
+    if mo:
+        din_motiv[L._norm(mo.group(2))] = ("același fel, alt preț" if mo.group(1) == "la alt pret"
+                                           else "același fel, altă grupă")
+    fel_lista = {}
+    if fel_m:
+        for cod in ctx["idx_fel0"].get(fel_m[0], ()):
+            if info[cod][0] == fel_m:
+                fel_lista[cod] = None
+        for a, b in P.get("sugestii_sinonime") or ():
+            sin = P.get("sinonime_fel") or L.SINONIME_FEL
+            for w in (L._radacina_cuvant(a, sin), L._radacina_cuvant(b, sin)):
+                for cod in ctx["idx_ultim"].get(w, ()):
+                    if cod not in fel_lista:
+                        pereche = fel_sinonim(fel_m, info[cod][0], P)
+                        if pereche:
+                            fel_lista[cod] = pereche
+    for cod in din_motiv:
+        fel_lista.setdefault(cod, None)
+    fel_sort = []
+    for cod, pereche in fel_lista.items():
+        if cod in vazute or cod not in pool or baterie_alta(cod):
+            continue
+        c = c_(cod)
+        if cod in din_motiv:
+            et = din_motiv[cod]
+        else:
+            et = f"același fel, alt cuvânt ({pereche[0]} ≈ {pereche[1]})" if pereche else "același fel"
+            if L._grupa_fata_de(c, m) != "da":
+                et += ", altă grupă"
+            if not L._pret_in_prag(pm, c.get("pret"), P["pret_apropiat"]):
+                et += ", alt preț"
+        rare = rare_comune(cod)
+        if rare:
+            et += "; în comun: " + ", ".join(w.upper() for w in rare[:2])
+        asem = sum(pondere(df[w], n) for w in cuv_m & info[cod][1])
+        fel_sort.append(((furn(cod), 1 if pereche else 0, -asem, dist(cod), cod), (cod, et, None)))
+    pune("fel", [x for _, x in sorted(fel_sort)])
+    # 4. aceeași marcă sau serie
+    marca = []
+    cand = sorted({cod for w in cuv_m if w not in set(fel_m or ()) and e_rar(w, df[w], n, P) and poate_fi_marca(w)
+                   for cod in ctx["idx_cuv"].get(w, ())})
+    for cod in cand:
+        if cod in vazute or cod not in pool or baterie_alta(cod):
+            continue
+        c = c_(cod)
+        if not (furn(cod) == 0 or L._grupa_fata_de(c, m) == "da"):
+            continue
+        rare = marci_comune(cod)
+        if not rare:
+            continue
+        et = "aceeași marcă sau serie: " + ", ".join(w.upper() for w in rare[:2])
+        if L._grupa_fata_de(c, m) != "da":
+            et += ", altă grupă"
+        marca.append(((furn(cod), -sum(pondere(df[w], n) for w in rare), dist(cod), cod), (cod, et, None)))
+    pune("marca", [x for _, x in sorted(marca)])
+    # 5. aceeași rădăcină de cod
+    pune("radacina", [(cod, "același cod-rădăcină", None) for cod in ctx["idx_rad"].get(L.radacina(cod_m), ())
+                      if cod in pool and not baterie_alta(cod)])
+    if not cu_furnizor:
+        return grupuri
+    # 5a. baterie de altă mărime (decizia 158, numai cu parametrul peste 0)
+    if int(P.get("sugestii_baterii_alta_marime") or 0) > 0 and fel_m and fel_m[0] == "bater":
+        bat = []
+        for cod in ctx["idx_fel0"].get("bater", ()):
+            if cod in vazute or cod not in pool:
+                continue
+            mar = _alta_baterie(m.get("nume"), c_(cod).get("nume"), fel_m, info[cod][0], P)
+            if mar and (furn(cod) == 0 or L._grupa_fata_de(c_(cod), m) == "da"):
+                et = (f"baterie de ALTĂ mărime: {mar[1].upper()} (minusul e {mar[0].upper()}) — "
+                      "numai dacă nu ai mărimea potrivită")
+                bat.append(((furn(cod), dist(cod), cod), (cod, et, None)))
+        pune("baterie", [x for _, x in sorted(bat)])
+    # 6. același furnizor (cu legătură)
+    if fur_m:
+        nm = str(m.get("nume") or "").upper()
+        fur = []
+        for cod in ctx["idx_furn"].get(fur_m, ()):
+            if cod in vazute or cod not in pool or baterie_alta(cod):
+                continue
+            if P.get("sugestii_furnizor_cu_legatura"):
+                comun = [w for w in cuv_m & info[cod][1] if not _RE_FORMAT.fullmatch(w)]
+                if not comun and L._grupa_fata_de(c_(cod), m) != "da":
+                    continue
+            fur.append(cod)
+        fur.sort(key=lambda c: (-round(difflib.SequenceMatcher(None, str(c_(c).get("nume") or "").upper(), nm).ratio(), 6), c))
+        pune("furnizor", [(cod, "același furnizor", None) for cod in fur])
+    return grupuri
+
+
+_ORDINE_V7 = ("set", "ambalare", "fel", "marca", "radacina", "baterie", "furnizor")
+
+
+def _sugestii_v7(m, cod_m, mo, ctx, libere, repezi, stinse, cate, cate_repezi, cate_stinse):
+    """Decizia 159: cel mult `cate` cu stoc liber (cu cote), apoi cel mult `cate_repezi` care se vând repede (grupurile
+    1–5), apoi cel mult `cate_stinse` stinse recent (grupurile 1–3)."""
+    P, g, candidati, liber = ctx["P"], ctx["g"], ctx["candidati"], ctx["liber"]
+    cote = P.get("sugestii_cote") or {}
+    gr = _grupuri_v7(m, cod_m, mo, ctx, libere, True)
+    ales = []      # (index grup, loc în grup, element)
+
+    def ia(grup, cat):
+        k = 0
+        for loc, x in enumerate(gr[grup]):
+            if len(ales) >= cate or k >= cat:
+                break
+            if any(y[2] is x for y in ales):
+                continue
+            ales.append((_ORDINE_V7.index(grup), loc, x))
+            k += 1
+    inf = 10 ** 9
+    for grup, cat in (("set", inf), ("ambalare", int(cote.get("ambalare", inf))), ("fel", int(cote.get("fel", inf))),
+                      ("marca", int(cote.get("marca", inf))), ("radacina", inf)):
+        ia(grup, cat)
+    for grup in ("ambalare", "fel", "marca"):
+        ia(grup, inf)
+    ia("baterie", int(P.get("sugestii_baterii_alta_marime") or 0))
+    ia("furnizor", inf)
+    ales.sort(key=lambda t: (t[0], t[1]))
+    out, vazute = [], {cod_m}
+
+    def adauga(x, stoc, cheie=None, sufix=""):
+        cod, et, potrivire, factor = x
+        vazute.add(cod)
+        c = candidati[(g, cod)]
+        d = {"cod": cod, "nume": c.get("nume"), "eticheta": et + sufix, "stoc_liber": stoc, "cost": c.get("cost"),
+             "pret": c.get("pret"), "potrivire": potrivire}
+        if factor is not None:
+            d["factor"] = factor
+        if cheie:
+            d[cheie] = True
+        out.append(d)
+    for _, _, x in ales:
+        adauga(x, round(liber(x[0]), 4))
+    if cate_repezi and repezi:
+        gr_r = _grupuri_v7(m, cod_m, mo, ctx, repezi, False)
+        k = 0
+        for grup in ("set", "ambalare", "fel", "marca", "radacina"):
+            for x in gr_r[grup]:
+                if k < cate_repezi and x[0] not in vazute:
+                    adauga(x, round(liber(x[0]), 4), "se_vinde_repede")
+                    k += 1
+    if cate_stinse and stinse:
+        gr_s = _grupuri_v7(m, cod_m, mo, ctx, stinse, False)
+        k = 0
+        for grup in ("set", "ambalare", "fel"):
+            for x in gr_s[grup]:
+                if k < cate_stinse and x[0] not in vazute:
+                    adauga(x, 0.0, "stins_recent", _MOTIV_STINS)
+                    k += 1
+    return out

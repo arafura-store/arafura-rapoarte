@@ -2,6 +2,7 @@
 
 Aceleași reguli le folosesc programul de citire (reglare_negative.py) și, mai târziu, pagina.
 Orice schimbare de regulă = VERSIUNE nouă (decizia 19).
+Versiunea 7 (RN-P6c, deciziile 151–163): propunerea e cea din v6; se schimbă numai sugestiile (reglare_pagina.py).
 """
 from __future__ import annotations
 
@@ -611,6 +612,37 @@ PRESCURTARI_V6 = {"amb": "ambalaj", "cop": "coperta", "ferm": "fermoar", "pov": 
 SINONIME_FEL_V6 = dict(SINONIME_FEL, **PRESCURTARI_V6)
 PARAMETRI_V6 = dict(PARAMETRI_V5, versiune="6", sinonime_fel=dict(SINONIME_FEL_V6), depozit_numai_fara_intrari=True,
                     sugestii_furnizor_intai=True, sugestii_se_vand_repede=3)
+
+# ---------------------------------------------------------------- versiunea 7: sugestiile care găsesc singure potrivirile (decizii 151–163)
+# Propunerea e cea din v6; cheile noi sunt citite numai de sugestii (reglare_pagina.py).
+CUVINTE_PACHET_V7 = ("set", "top", "pachet", "pac", "cutie", "amb", "ambalaj", "bax")
+# Răspunsul 46 (Eugen, 17.12.2026): „da”, numai la sugestii; alte perechi numai cu „da”-ul lui. NU intră în sinonime_fel.
+SINONIME_SUGESTII_V7 = (("detartrant", "anticalcar"),)
+# Decizia 157 („Ce cuvânt poate fi marcă”, 17.12.2026): cuvinte care nu pot fi marcă; aici se adaugă și cele tăiate de
+# Eugen la RN-P6c sub-pasul g (cuvântul întreg, litere mici, fără diacritice).
+NU_MARCA_V7 = (
+    # unități și măsuri
+    "bucata", "bucati", "coala", "coli", "foaie", "pach", "pachete", "role", "dimensiune", "dimensiuni", "micron",
+    "microni", "strat", "straturi", "grame", "litri", "metri",
+    # culori
+    "alb", "alba", "negru", "neagra", "rosu", "rosie", "galben", "galbena", "verde", "albastru", "albastra", "bleu",
+    "bleumarin", "turcoaz", "mov", "violet", "lila", "roz", "fuchsia", "magenta", "orange", "oranj", "portocaliu",
+    "portocalie", "maro", "bej", "crem", "gri", "auriu", "aurie", "argintiu", "argintie", "ivory", "transparent",
+    "transparenta", "color", "colorat", "colorata", "culoare", "culori", "multicolor", "neon", "pastel",
+    # cuvinte generale (văzute la măsurătoare)
+    "simplu", "simpla", "simple", "forte", "new", "ink", "tematic", "tematica",
+    # tăiate de Eugen la RN-P6c sub-pasul g (17.12.2026)
+    "trandafir", "paste",
+)
+NU_MARCA_RADACINI_V7 = tuple(sorted({_radacina_cuvant(w, SINONIME_FEL_V6)
+                                     for w in (*NU_MARCA_V7, *CUVINTE_PACHET_V7, *PREFIXE_BATERIE)}))
+# Răspunsurile 48 și 50 (Eugen, 17.12.2026): bateriile de altă mărime la coadă, cel mult 2; stinse recent ultimele, cel mult 2.
+PARAMETRI_V7 = dict(PARAMETRI_V6, versiune="7", sugestii_potriviri=True, sugestii_cuvinte_pachet=list(CUVINTE_PACHET_V7),
+                    sugestii_prag_ambalare=2.0, sugestii_rar_la_mie=5,
+                    sugestii_sinonime=[list(x) for x in SINONIME_SUGESTII_V7], sugestii_nu_marca=list(NU_MARCA_RADACINI_V7),
+                    sugestii_cote={"ambalare": 2, "fel": 3, "marca": 2}, sugestii_fara_alt_tip_baterie=True,
+                    sugestii_baterii_alta_marime=2, sugestii_stinse_recent=2, sugestii_furnizor_cu_legatura=True,
+                    sugestii_marca_fara_fel=True)
 
 
 def clasa_legaturii_v2(iesire: dict, intrari: list[dict]):

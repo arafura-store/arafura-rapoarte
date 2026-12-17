@@ -219,9 +219,33 @@
   function textStoc(cantitate, factor) {
     const q = Number(cantitate) || 0;
     const f = Number(factor);
-    if (factor != null && f > 0 && f !== 1) return nr(q) + ' seturi × ' + nr(f) + ' = ' + nr(q * f) + ' buc.';
+    // v7: un factor sub 1 (minusul e pachetul, sursa e la bucată) nu face din sursă „seturi”
+    if (factor != null && f > 1) return nr(q) + ' seturi × ' + nr(f) + ' = ' + nr(q * f) + ' buc.';
     if (Math.abs(q - Math.round(q)) <= TOLERANTA) return nr(Math.round(q)) + ' buc.';
     return nr(q) + ' (set sau pachet — nu bucăți)';
+  }
+  // Decizia 160 (v7): cantitățile propuse cu factorul (al sugestiei sau oricare altul); tăiate la cât are sursa în stoc.
+  function cantitatiPropuse({ deStins, inStoc, factor }) {
+    const r3 = n => Math.round(n * 1000) / 1000;
+    const d = Number(deStins) || 0, st = Math.max(0, Number(inStoc) || 0);
+    const f = Number(factor) > 0 ? Number(factor) : 1;
+    const tot = { stinse: d, din: r3(d / f), taiat: false };
+    if (d / f <= st + TOLERANTA) return tot;
+    const cat = st * f + 1e-9;
+    const stinse = Math.abs(d - Math.round(d)) <= 1e-9 ? Math.floor(cat) : Math.floor(cat * 1000) / 1000;
+    if (stinse <= 0) return tot;
+    return { stinse, din: r3(stinse / f), taiat: true };
+  }
+  // Câmpul setului arată factorul cu 3 zecimale (ex. 1/12 → „0,083”); cât timp omul nu l-a schimbat, socoteala
+  // folosește factorul exact, ca 2 stinse dintr-un pachet de 12 să dea 24, nu 24,096 (revizorul, RN-P6c).
+  function setDinCamp(citit, factorExact) {
+    const f = Number(factorExact);
+    if (citit === null || citit === undefined) return citit;
+    return f > 0 && Math.abs(Number(citit) - Math.round(f * 1000) / 1000) < 1e-9 ? f : citit;
+  }
+  function textFactor(factor) {
+    const f = Number(factor);
+    return f >= 1 ? '1 din sursă = ' + nr(f) + ' din minus' : '1 din minus = ' + nr(Math.round(1000 / f) / 1000) + ' din sursă';
   }
   // Decizia 144: avertismentul roșu „se vinde repede” când vânzările pe 4 săptămâni > ce rămâne după ce iei.
   function stareSursa({ inStoc, rezerva, iau }) {
@@ -229,7 +253,8 @@
     const ramane = Math.max(0, s - i);
     return { inStoc: s, ramane, avert: r > 0 && r > s - i + TOLERANTA };
   }
-  // Decizia 148: trei părți, fiecare în ordinea venită — cu stoc liber; se vând repede; fără stoc (gri, cu motiv).
+  // Decizia 148: trei părți, fiecare în ordinea venită — cu stoc liber; se vând repede; fără stoc (gri, cu motiv);
+  // decizia 158a (v7): între a doua și a treia, cele „stinse recent” cu stoc.
   function ordoneazaSugestii(sugestii, randuri) {
     const luatLa = {};
     (randuri || []).forEach(r => {
@@ -237,7 +262,7 @@
       const l = luatLa[r.cod_sursa] || (luatLa[r.cod_sursa] = []);
       if (l.indexOf(r.cod_minus) < 0) l.push(r.cod_minus);
     });
-    const libere = [], repezi = [], fara = [];
+    const libere = [], repezi = [], recente = [], fara = [];
     (sugestii || []).forEach(s => {
       const inStoc = Number(s.in_stoc_acum != null ? s.in_stoc_acum : s.stoc_liber_acum) || 0;
       if (inStoc <= TOLERANTA) {
@@ -246,15 +271,17 @@
         fara.push(Object.assign({}, s, { faraStoc: true, motiv }));
         return;
       }
+      // decizia 158a (v7): cele stinse recent, după cele care se vând repede
+      if (s.stins_recent) { recente.push(Object.assign({}, s, { stinsRecent: true })); return; }
       const repede = s.rezerva != null ? (Number(s.rezerva) > 0 && inStoc - Number(s.rezerva) <= TOLERANTA)
         : !!s.se_vinde_repede;
       if (repede) repezi.push(Object.assign({}, s, { repede: true }));
       else libere.push(Object.assign({}, s));
     });
-    return libere.concat(repezi, fara);
+    return libere.concat(repezi, recente, fara);
   }
 
   return { GESTIUNI_REGLARE, NUME_IN_FISIER, TOLERANTA, Refuz, felDupaSursa, verificaNumeReglare, verificaPerioadaReglare,
     alegeBalantaReglare, cifreControl, restMinus, ultimaZi, randuriIncarcare,
-    eBuc, factorDinNume, factorSet, textStoc, stareSursa, ordoneazaSugestii };
+    eBuc, factorDinNume, factorSet, textStoc, stareSursa, ordoneazaSugestii, cantitatiPropuse, textFactor, setDinCamp };
 }));

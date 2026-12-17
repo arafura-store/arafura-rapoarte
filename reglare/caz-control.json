@@ -272,6 +272,46 @@
     "valoare": null
    },
    {
+    "cod_art": "Q970",
+    "cost": 4.2,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Burete test vase 10 buc/set",
+    "stoc": -2,
+    "stoc_initial": -2,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q971",
+    "cost": 0.6,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Burete test vase (amb. 10 buc/set)",
+    "stoc": 50,
+    "stoc_initial": 50,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q972",
+    "cost": 6.0,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Detartrant test Marcatest",
+    "stoc": -1,
+    "stoc_initial": -1,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q973",
+    "cost": 18.0,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Solutie anticalcar test Marcatest",
+    "stoc": 5,
+    "stoc_initial": 5,
+    "valoare": null
+   },
+   {
     "cod_art": "Q900",
     "cost": 1.0,
     "iesiri": 1,
@@ -525,6 +565,34 @@
     "grupa": "Birou",
     "nume": "Capsator test rapid",
     "pret": 11
+   },
+   "Q970": {
+    "e_marfa": true,
+    "furnizor": "F11",
+    "grupa": "Curatenie test",
+    "nume": "Burete test vase 10 buc/set",
+    "pret": 7
+   },
+   "Q971": {
+    "e_marfa": true,
+    "furnizor": "F11",
+    "grupa": "Curatenie test",
+    "nume": "Burete test vase (amb. 10 buc/set)",
+    "pret": 1
+   },
+   "Q972": {
+    "e_marfa": true,
+    "furnizor": "F11",
+    "grupa": "Curatenie test",
+    "nume": "Detartrant test Marcatest",
+    "pret": 10
+   },
+   "Q973": {
+    "e_marfa": true,
+    "furnizor": "F11",
+    "grupa": "Curatenie test",
+    "nume": "Solutie anticalcar test Marcatest",
+    "pret": 30
    }
   },
   "stinse_recent": [],
@@ -537,21 +605,22 @@
  },
  "rezultat": {
   "control": {
-   "bucati": 283.0,
+   "bucati": 286.0,
    "cost_de_azi": 0,
    "de_verificat_pe_motive": {
-    "acelasi fel exista, dar la alt pret": 2,
+    "acelasi fel exista, dar la alt pret": 3,
     "acoperit partial": 1,
     "factor necunoscut (set-bucata)": 1,
+    "nicio sursa potrivita": 1,
     "nicio sursa potrivita; magazinul n-a avut marfa in luna, in depozit exista pe acelasi cod": 1,
     "set fara stoc": 1
    },
    "din_urma": 1,
    "fara_cost": 0,
-   "lei": 149.4,
+   "lei": 163.8,
    "marfa_in_depozit": 2,
    "marfa_pe_drum": 0,
-   "minusuri": 11,
+   "minusuri": 13,
    "pe_trepte": {
     "T1": {
      "bucati": 256.0,
@@ -570,8 +639,8 @@
      "randuri": 1
     },
     "T4": {
-     "bucati": 19.0,
-     "randuri": 6
+     "bucati": 22.0,
+     "randuri": 8
     }
    }
   },
@@ -707,6 +776,30 @@
     "motiv": "acelasi fel exista, dar la alt pret: Q962 (14.00)",
     "nota_cost": "",
     "nume": "Capsator test mic",
+    "semnal_din_urma": false,
+    "tranzit": 0.0
+   },
+   {
+    "cod": "Q970",
+    "cost": 4.2,
+    "de_stins": 2.0,
+    "depozit": 0.0,
+    "minus": 2.0,
+    "motiv": "acelasi fel exista, dar la alt pret: Q971 (1.00)",
+    "nota_cost": "",
+    "nume": "Burete test vase 10 buc/set",
+    "semnal_din_urma": false,
+    "tranzit": 0.0
+   },
+   {
+    "cod": "Q972",
+    "cost": 6.0,
+    "de_stins": 1.0,
+    "depozit": 0.0,
+    "minus": 1.0,
+    "motiv": "nicio sursa potrivita",
+    "nota_cost": "",
+    "nume": "Detartrant test Marcatest",
     "semnal_din_urma": false,
     "tranzit": 0.0
    }
@@ -869,10 +962,106 @@
     "univ": "universal",
     "vol": "volum"
    },
+   "sugestii_baterii_alta_marime": 2,
+   "sugestii_cote": {
+    "ambalare": 2,
+    "fel": 3,
+    "marca": 2
+   },
+   "sugestii_cuvinte_pachet": [
+    "set",
+    "top",
+    "pachet",
+    "pac",
+    "cutie",
+    "amb",
+    "ambalaj",
+    "bax"
+   ],
+   "sugestii_fara_alt_tip_baterie": true,
+   "sugestii_furnizor_cu_legatura": true,
    "sugestii_furnizor_intai": true,
+   "sugestii_marca_fara_fel": true,
+   "sugestii_nu_marca": [
+    "alb",
+    "albastr",
+    "albastru",
+    "ambalaj",
+    "argint",
+    "argintiu",
+    "aur",
+    "auriu",
+    "bax",
+    "bej",
+    "bleu",
+    "bleumarin",
+    "bucat",
+    "col",
+    "color",
+    "colorat",
+    "crem",
+    "culoar",
+    "culor",
+    "cut",
+    "dimensiun",
+    "foa",
+    "fort",
+    "fuchsi",
+    "galben",
+    "gram",
+    "gri",
+    "ink",
+    "ivory",
+    "lil",
+    "litr",
+    "magent",
+    "maro",
+    "metr",
+    "micron",
+    "mov",
+    "multicolor",
+    "neagr",
+    "negru",
+    "neon",
+    "new",
+    "orang",
+    "oranj",
+    "pac",
+    "pach",
+    "pachet",
+    "past",
+    "pastel",
+    "portocal",
+    "portocaliu",
+    "rol",
+    "ros",
+    "rosu",
+    "roz",
+    "set",
+    "simpl",
+    "simplu",
+    "strat",
+    "tematic",
+    "top",
+    "trandafir",
+    "transparent",
+    "turcoaz",
+    "verd",
+    "violet"
+   ],
+   "sugestii_potriviri": true,
+   "sugestii_prag_ambalare": 2.0,
+   "sugestii_rar_la_mie": 5,
    "sugestii_se_vand_repede": 3,
+   "sugestii_sinonime": [
+    [
+     "detartrant",
+     "anticalcar"
+    ]
+   ],
+   "sugestii_stinse_recent": 2,
    "t1_fara_rezerva": true,
-   "versiune": "6"
+   "versiune": "7"
   },
   "perioada_de": "2026-11-01",
   "perioada_la": "2026-11-30",
@@ -1240,9 +1429,65 @@
     "sursa_stoc_azi": null,
     "sursa_stoc_luna": null,
     "treapta": "T4"
+   },
+   {
+    "aceeasi_grupa": "",
+    "acelasi_furnizor": "",
+    "buc_stinse": 2.0,
+    "buc_sursa": 0.0,
+    "cod_minus": "Q970",
+    "cod_sursa": "",
+    "cost_minus": 4.2,
+    "cost_sursa": null,
+    "diferenta_lei": 8.4,
+    "dovada": "",
+    "fel_minus": "buret test",
+    "fel_sursa": "",
+    "lei_minus": 8.4,
+    "lei_sursa": 0.0,
+    "magazin": "16",
+    "minus_total": 2.0,
+    "motiv": "acelasi fel exista, dar la alt pret: Q971 (1.00)",
+    "nota_cost_minus": "",
+    "nota_cost_sursa": "",
+    "nume_minus": "Burete test vase 10 buc/set",
+    "nume_sursa": null,
+    "pereche_confirmata": "",
+    "sursa_rezerva": null,
+    "sursa_stoc_azi": null,
+    "sursa_stoc_luna": null,
+    "treapta": "T4"
+   },
+   {
+    "aceeasi_grupa": "",
+    "acelasi_furnizor": "",
+    "buc_stinse": 1.0,
+    "buc_sursa": 0.0,
+    "cod_minus": "Q972",
+    "cod_sursa": "",
+    "cost_minus": 6.0,
+    "cost_sursa": null,
+    "diferenta_lei": 6.0,
+    "dovada": "",
+    "fel_minus": "detartrant",
+    "fel_sursa": "",
+    "lei_minus": 6.0,
+    "lei_sursa": 0.0,
+    "magazin": "16",
+    "minus_total": 1.0,
+    "motiv": "nicio sursa potrivita",
+    "nota_cost_minus": "",
+    "nota_cost_sursa": "",
+    "nume_minus": "Detartrant test Marcatest",
+    "nume_sursa": null,
+    "pereche_confirmata": "",
+    "sursa_rezerva": null,
+    "sursa_stoc_azi": null,
+    "sursa_stoc_luna": null,
+    "treapta": "T4"
    }
   ],
-  "versiune": "6"
+  "versiune": "7"
  },
  "sugestii": {
   "Q150BUC": [
@@ -1251,6 +1496,7 @@
     "cost": 1.4,
     "eticheta": "setul lui — scrie câte bucăți are un set",
     "nume": "Mina test set 3",
+    "potrivire": "set",
     "pret": 3,
     "se_vinde_repede": true,
     "stoc_liber": 0.0
@@ -1262,6 +1508,7 @@
     "cost": 9.0,
     "eticheta": "același fel, alt preț",
     "nume": "Dosar test plic carton",
+    "potrivire": "fel",
     "pret": 12,
     "stoc_liber": 4.0
    },
@@ -1270,6 +1517,7 @@
     "cost": 20.0,
     "eticheta": "același fel, altă grupă, alt preț",
     "nume": "Dosar test plic mare",
+    "potrivire": "fel",
     "pret": 30,
     "stoc_liber": 2.0
    }
@@ -1280,6 +1528,7 @@
     "cost": 5.0,
     "eticheta": "setul lui — scrie câte bucăți are un set",
     "nume": "Rezerva test set",
+    "potrivire": "set",
     "pret": 8,
     "stoc_liber": 3.0
    }
@@ -1290,6 +1539,7 @@
     "cost": 9.0,
     "eticheta": "același cod-rădăcină",
     "nume": "Adeziv test spray",
+    "potrivire": "radacina",
     "pret": 15,
     "stoc_liber": 5.0
    }
@@ -1300,6 +1550,7 @@
     "cost": 8.0,
     "eticheta": "același furnizor",
     "nume": "Calendar test birou",
+    "potrivire": "furnizor",
     "pret": 14,
     "stoc_liber": 6.0
    }
@@ -1310,6 +1561,7 @@
     "cost": 18.0,
     "eticheta": "același fel, alt preț",
     "nume": "Capsator test mare",
+    "potrivire": "fel",
     "pret": 30,
     "stoc_liber": 4.0
    },
@@ -1318,6 +1570,7 @@
     "cost": 8.0,
     "eticheta": "același fel, alt preț",
     "nume": "Capsator test metal",
+    "potrivire": "fel",
     "pret": 14,
     "stoc_liber": 4.0
    },
@@ -1326,6 +1579,7 @@
     "cost": 9.0,
     "eticheta": "același fel, alt preț",
     "nume": "Capsator test plastic",
+    "potrivire": "fel",
     "pret": 15,
     "stoc_liber": 4.0
    },
@@ -1334,9 +1588,60 @@
     "cost": 6.5,
     "eticheta": "același fel",
     "nume": "Capsator test rapid",
+    "potrivire": "fel",
     "pret": 11,
     "se_vinde_repede": true,
     "stoc_liber": 0.0
+   }
+  ],
+  "Q970": [
+   {
+    "cod": "Q971",
+    "cost": 0.6,
+    "eticheta": "altă ambalare: minusul e pachet de 10, sursa e la bucată — 1 din minus = 10 din sursă; verificat cu prețul",
+    "factor": 0.1,
+    "nume": "Burete test vase (amb. 10 buc/set)",
+    "potrivire": "ambalare",
+    "pret": 1,
+    "stoc_liber": 50.0
+   },
+   {
+    "cod": "Q401",
+    "cost": 1.0,
+    "eticheta": "același fel, altă grupă, alt preț",
+    "nume": "Burete test vase mare",
+    "potrivire": "fel",
+    "pret": 1.6,
+    "stoc_liber": 3.0
+   },
+   {
+    "cod": "Q973",
+    "cost": 18.0,
+    "eticheta": "același furnizor",
+    "nume": "Solutie anticalcar test Marcatest",
+    "potrivire": "furnizor",
+    "pret": 30,
+    "stoc_liber": 5.0
+   }
+  ],
+  "Q972": [
+   {
+    "cod": "Q973",
+    "cost": 18.0,
+    "eticheta": "același fel, alt cuvânt (detartrant ≈ anticalcar), alt preț; în comun: MARCATEST",
+    "nume": "Solutie anticalcar test Marcatest",
+    "potrivire": "fel",
+    "pret": 30,
+    "stoc_liber": 5.0
+   },
+   {
+    "cod": "Q971",
+    "cost": 0.6,
+    "eticheta": "același furnizor",
+    "nume": "Burete test vase (amb. 10 buc/set)",
+    "potrivire": "furnizor",
+    "pret": 1,
+    "stoc_liber": 50.0
    }
   ]
  }
