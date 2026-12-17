@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>ARAFURA — Rapoarte</title>
-  <link rel="stylesheet" href="style.css?v=20261217a">
+  <link rel="stylesheet" href="style.css?v=20261217c">
 </head>
 <body>
 
@@ -32,10 +32,12 @@
     <div class="logo">ARAFURA</div>
     <nav id="meniu" class="meniu"></nav>
     <div class="user-box">
+      <button id="btn-mesaj" type="button" class="btn-mic btn-mesaj" style="display:none;">Scrie o problemă sau o idee</button>
       <span id="user-nume"></span>
       <button id="btn-iesire" class="btn-mic">Ieşire</button>
     </div>
   </header>
+  <div id="banda-mesaje" class="banda-mesaje" style="display:none;"></div>
 
   <aside id="filtre-bar" class="filtre-bar" style="display:none;"></aside>
 
@@ -51,8 +53,9 @@
 <!-- Supabase JS v2 de pe CDN -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="instructiuni.js?v=20261217i"></script>
-<script src="app.js?v=20261217h"></script>
+<script src="instructiuni.js?v=20261217j"></script>
+<script src="mesaje/mesaje-logica.js?v=20261217a"></script>
+<script src="app.js?v=20261217m"></script>
 
 </body>
 </html>

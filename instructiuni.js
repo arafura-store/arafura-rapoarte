@@ -26,6 +26,7 @@ window.ARAFURA_INSTRUCTIUNI = {
       <li>Filtrele rămân în adresa paginii: adresa se poate păstra sau trimite unui coleg.</li>
       <li>În magazine preţul de raft e cu TVA, în depozite fără TVA; costul e totdeauna fără TVA.</li>
       <li>Când ceva nu e limpede, vorbeşte cu Eugen.</li>
+      <li>Butonul „Scrie o problemă sau o idee”, sus pe orice pagină: scrii ce nu merge sau ce ai vrea altfel; pagina de pe care scrii se reţine singură.</li>
     </ul>`,
 
   pagini: {
@@ -502,6 +503,34 @@ window.ARAFURA_INSTRUCTIUNI = {
           <dt>De ce avizul arătat nu e cel la care mă aşteptam?</dt><dd>Avizul e socotit „primul plecat, primul primit". Dacă magazinul a primit avizele în altă ordine, apare alt aviz, dar bucăţile pe produs sunt corecte.</dd>
           <dt>De ce se schimbă valoarea în lei?</dt><dd>Valoarea e la costul de acum, care se schimbă cu fiecare factură nouă.</dd>
           <dt>De ce nu apare Magazin Servicii?</dt><dd>Nu are fişă proprie, deci nu se verifică; apare numai o atenţionare dacă rămâne marfă pe drum spre el.</dd>
+        </dl>`,
+    },
+
+    'mesaje': {
+      laCe: `
+        <p>Aici sunt mesajele scrise cu butonul „Scrie o problemă sau o idee” (sus, pe orice pagină): ce nu merge în aplicaţie şi ce ai vrea să fie altfel. Fiecare îşi vede numai mesajele lui şi răspunsurile primite; toate mesajele le vede numai cel care răspunde.</p>`,
+      pasCuPas: `
+        <ol>
+          <li>Pe pagina unde ai văzut problema apeşi „Scrie o problemă sau o idee”.</li>
+          <li>Alegi <strong>Problemă</strong> (ceva nu merge) sau <strong>Îmbunătăţire</strong> (ai vrea altfel) şi scrii, cu vorbele tale, ce ai văzut sau ce ai vrea. Pagina, numele tău şi ora se reţin singure.</li>
+          <li>Apeşi „Trimite”. Mesajul apare aici, la „Mesaje”.</li>
+          <li>Când primeşti răspuns, sus apare o bandă „Ai N răspunsuri la mesajele tale”, iar în meniu „Mesaje (N)”. Deschizi pagina şi citeşti răspunsul, marcat „răspuns nou”.</li>
+        </ol>`,
+      cifre: `
+        <dl>
+          <dt>Stările</dt><dd><strong>Nou</strong> = încă necitit; <strong>Mă uit</strong> = se lucrează la el; <strong>Rezolvat</strong> = s-a făcut; <strong>Nu facem</strong> = s-a hotărât să rămână aşa (de obicei cu un răspuns care spune de ce).</dd>
+          <dt>Pagina</dt><dd>legătura duce exact unde erai când ai scris, cu aceleaşi filtre.</dd>
+        </dl>`,
+      atentie: `
+        <ul>
+          <li>Un mesaj trimis nu se mai schimbă şi nu se şterge. Dacă ai uitat ceva, scrii un mesaj nou.</li>
+          <li>Dacă trimiterea nu merge (de ex. fără internet), textul rămâne în căsuţă; încearcă din nou.</li>
+          <li>Cel mult 4000 de semne într-un mesaj şi cel mult 30 de mesaje pe zi.</li>
+        </ul>`,
+      intrebari: `
+        <dl>
+          <dt>Cine vede ce scriu?</dt><dd>Tu şi cel care răspunde la mesaje. Colegii nu văd mesajele tale.</dd>
+          <dt>Pot răspunde la răspuns?</dt><dd>Scrie un mesaj nou; spune în el la ce mesaj te referi.</dd>
         </dl>`,
     },
   },

@@ -54,6 +54,7 @@ const PAGINI = [
   { cod: 'verificare-stocuri', titlu: 'Magazin vs. depozit' },
   { cod: 'inventar',          titlu: 'Inventar', doarAdmin: true },
   { cod: 'activitate',        titlu: 'Activitate', doarAdmin: true },
+  { cod: 'mesaje',            titlu: 'Mesaje', doarMesaje: true },     // PLAN.md, secțiunea MS
 ];
 
 // PAS 7 A: ce surse arată banda pe fiecare pagină (activitate nu are bandă).
@@ -465,8 +466,9 @@ async function dupaLogin() {
     return;
   }
 
-  await Promise.all([incarcaStareDatelor(), incarcaSurse(), incarcaDreptReglare()]);
+  await Promise.all([incarcaStareDatelor(), incarcaSurse(), incarcaDreptReglare(), incarcaDreptMesaje()]);
   construiesteMeniu();
+  puneMesajeSus();
   document.getElementById('ecran-auth').style.display = 'none';
   document.getElementById('aplicatie').style.display = '';
   document.getElementById('user-nume').textContent = stare.utilizator.nume;
@@ -507,9 +509,11 @@ function construiesteMeniu() {
   for (const p of PAGINI) {
     if (p.doarAdmin && stare.utilizator?.rol !== 'admin') continue;
     if (p.doarReglare && !stare.dreptReglare?.vede) continue;     // reglatorii și adminul (decizia 106)
+    if (p.doarMesaje && !stare.mesaje?.scrie) continue;           // MS, decizia M9
     const a = document.createElement('a');
     a.href = '#/' + p.cod;
-    a.textContent = p.titlu;
+    const n = p.cod === 'mesaje' && window.MesajeLogica ? MesajeLogica.eticheteMeniu(stare.mesaje) : 0;
+    a.textContent = n ? `${p.titlu} (${n})` : p.titlu;
     a.dataset.cod = p.cod;
     meniu.appendChild(a);
   }
@@ -625,10 +629,12 @@ async function routeaza() {
       case 'inventar':         await pagInventar(filtre); break;
       case 'reglare-negative': await pagReglareNegative(filtre); break;
       case 'activitate':       await pagActivitate(filtre); break;
+      case 'mesaje':           await pagMesaje(); break;
       default:                 await pagPeScurt(); break;
     }
     // Instrucţiuni (PLAN.md, decizia 103): butonul „? Cum se foloseşte" lângă titlu, pus o singură dată aici.
     puneButonInstructiuni(PAGINI.some(p => p.cod === ruta) || ruta === 'fisa' ? ruta : 'pe-scurt');
+    puneMesajeSus();
     // PAS 7 A: sub titlul paginii, inject banda cu sursele folosite.
     if (SURSE_PER_PAG[ruta]) {
       const continut = document.getElementById('continut');
@@ -724,6 +730,179 @@ function deschideInstructiuni(cod) {
 function inchideInstructiuni() {
   const d = document.getElementById('fereastra-ajutor');
   if (d && d.open) d.close();
+}
+
+// ============================================================================
+// MESAJE — „Scrie o problemă sau o idee” (PLAN.md, secțiunea MS; deciziile M1–M15)
+// ============================================================================
+
+async function incarcaDreptMesaje() {
+  try {
+    const { data, error } = await stare.client.rpc('ar_msg_drept');
+    stare.mesaje = error ? null : data;
+  } catch (e) { stare.mesaje = null; }
+}
+
+function poateDialog() {
+  return typeof HTMLDialogElement !== 'undefined' && 'showModal' in HTMLDialogElement.prototype;
+}
+
+// butonul de sus (M9) și banda „Ai N răspunsuri” (M6)
+function puneMesajeSus() {
+  const b = document.getElementById('btn-mesaj'), banda = document.getElementById('banda-mesaje');
+  const are = !!(stare.utilizator && stare.mesaje?.scrie && window.MesajeLogica);
+  if (b) b.style.display = are && poateDialog() ? '' : 'none';
+  if (!banda) return;
+  const n = are ? Number(stare.mesaje.raspunsuri_noi) || 0 : 0;
+  const peMesaje = (location.hash || '').startsWith('#/mesaje');
+  if (n > 0 && !peMesaje) {
+    banda.innerHTML = `Ai ${n} ${n === 1 ? 'răspuns' : 'răspunsuri'} la mesajele tale — <a href="#/mesaje">vezi</a>`;
+    banda.style.display = '';
+  } else {
+    banda.style.display = 'none';
+    banda.innerHTML = '';
+  }
+}
+
+function fereastraMesaj() {
+  let d = document.getElementById('fereastra-mesaj');
+  if (d) return d;
+  d = document.createElement('dialog');
+  d.id = 'fereastra-mesaj';
+  d.className = 'fereastra-ajutor';
+  d.setAttribute('aria-labelledby', 'mesaj-titlu');
+  d.innerHTML = `
+    <div class="ajutor-panou">
+      <div class="ajutor-antet">
+        <h2 id="mesaj-titlu">Scrie o problemă sau o idee</h2>
+        <button type="button" class="ajutor-x" aria-label="Închide">×</button>
+      </div>
+      <div class="ajutor-corp">
+        <p class="mic">Pagina: <span class="mesaj-pagina"></span></p>
+        <p><label><input type="radio" name="mesaj-fel" value="problema" checked> Problemă</label>
+           <label><input type="radio" name="mesaj-fel" value="imbunatatire"> Îmbunătăţire</label></p>
+        <textarea class="mesaj-text" maxlength="4000" rows="7" placeholder="Ce nu merge sau ce ai vrea altfel?"></textarea>
+        <p class="eroare mesaj-eroare"></p>
+      </div>
+      <div class="ajutor-subsol">
+        <button type="button" class="btn-mic mesaj-trimite">Trimite</button>
+        <button type="button" class="btn-mic mesaj-renunta">Renunţă</button>
+      </div>
+    </div>`;
+  d.querySelector('.ajutor-x').addEventListener('click', () => d.close());
+  d.querySelector('.mesaj-renunta').addEventListener('click', () => d.close());   // M13: textul rămâne
+  let jos = null;
+  d.addEventListener('mousedown', e => { jos = e.target; });
+  d.addEventListener('click', e => { if (e.target === d && jos === d) d.close(); jos = null; });
+  d.querySelector('.mesaj-trimite').addEventListener('click', () => trimiteMesaj(d));
+  document.body.appendChild(d);
+  return d;
+}
+
+function deschideMesaj() {
+  const d = fereastraMesaj();
+  const pag = MesajeLogica.paginaDinHash(location.hash);
+  d.dataset.pagina = pag;
+  d.querySelector('.mesaj-pagina').textContent = MesajeLogica.titluPagina(pag, PAGINI);
+  clearTimeout(stare.mesajCeas);
+  d.querySelector('.mesaj-eroare').textContent = '';
+  d.querySelector('.mesaj-eroare').classList.remove('reusit');
+  d.querySelector('.mesaj-trimite').disabled = false;
+  d.showModal();
+  d.querySelector('.mesaj-text').focus();
+}
+
+async function trimiteMesaj(d) {
+  const er = d.querySelector('.mesaj-eroare'), bt = d.querySelector('.mesaj-trimite'), ta = d.querySelector('.mesaj-text');
+  er.textContent = '';
+  let text;
+  try { text = MesajeLogica.curataText(ta.value); } catch (e) { er.textContent = e.message; return; }
+  const fel = d.querySelector('input[name="mesaj-fel"]:checked')?.value || 'problema';
+  bt.disabled = true;
+  let data, error;
+  try {
+    ({ data, error } = await stare.client.rpc('ar_msg_scrie',
+      { p_fel: fel, p_continut: text, p_pagina: d.dataset.pagina || MesajeLogica.paginaDinHash(location.hash) }));
+  } catch (e) { error = e; }
+  if (error) { er.textContent = error.message || String(error); bt.disabled = false; return; }
+  ta.value = '';
+  er.classList.add('reusit');
+  er.textContent = 'Mesajul a fost trimis. Îl găseşti la «Mesaje».';
+  logActivitate('mesaje', 'scrie', { id: data, fel });
+  await incarcaDreptMesaje();
+  construiesteMeniu();
+  marcheazaMeniu((location.hash || '#/pe-scurt').replace(/^#\//, '').split(/[?/]/)[0]);
+  stare.mesajCeas = setTimeout(() => { if (d.open) d.close(); er.textContent = ''; er.classList.remove('reusit'); bt.disabled = false; }, 1500);
+  if ((location.hash || '').startsWith('#/mesaje')) { try { await redeseneazaMesaje(); } catch (e) { /* lista se reface la următoarea intrare */ } }
+}
+
+// Redesenează „Mesaje” numai dacă omul e încă acolo, fără să piardă răspunsurile începute și nesalvate.
+async function redeseneazaMesaje(salvat) {
+  if (!(location.hash || '').startsWith('#/mesaje')) return;
+  const ciorne = {};
+  document.querySelectorAll('#msg-lista .msg').forEach(a => {
+    if (String(a.dataset.id) === String(salvat)) return;
+    const t = a.querySelector('.msg-raspuns-text'), st = a.querySelector('.msg-stare');
+    if (t && t.value !== t.defaultValue || st && st.value !== (st.querySelector('option[selected]') || {}).value)
+      ciorne[a.dataset.id] = { t: t && t.value, st: st && st.value };
+  });
+  await pagMesaje();
+  puneButonInstructiuni('mesaje');
+  document.querySelectorAll('#msg-lista .msg').forEach(a => {
+    const c = ciorne[a.dataset.id];
+    if (!c) return;
+    const t = a.querySelector('.msg-raspuns-text'), st = a.querySelector('.msg-stare');
+    if (t && c.t != null) t.value = c.t;
+    if (st && c.st != null) st.value = c.st;
+  });
+}
+
+async function pagMesaje() {
+  const continut = document.getElementById('continut');
+  const tot = !!stare.mesaje?.vede_tot;
+  const { data, error } = await stare.client.rpc('ar_msg_lista');
+  if (error) throw new Error(error.message || String(error));
+  if (!(location.hash || '').startsWith('#/mesaje')) return;     // omul a plecat între timp
+  const lista = Array.isArray(data) ? data : [];
+  const unelte = { fmtDataOra, titluPagina: pag => MesajeLogica.titluPagina(pag, PAGINI) };
+  const ascunde = !!stare.mesajeAscundeInchise;
+  continut.innerHTML = `<h2 class="titlu-pagina">${tot ? 'Mesaje' : 'Mesajele mele'}</h2>
+    ${lista.length ? `<p class="msg-nota"><label><input type="checkbox" id="msg-ascunde"${ascunde ? ' checked' : ''}> Ascunde-le pe cele închise (rezolvat / nu facem)</label></p>` : ''}
+    <div id="msg-lista">${lista.length ? lista.map(m => MesajeLogica.htmlMesaj(m, stare.mesaje, unelte)).join('')
+      : '<p class="msg-nota">Niciun mesaj încă. Butonul «Scrie o problemă sau o idee» e sus, pe orice pagină.</p>'}</div>`;
+  const aplicaAscunde = () => {
+    continut.querySelectorAll('.msg').forEach(el => {
+      const m = lista.find(x => String(x.id) === el.dataset.id);
+      el.style.display = stare.mesajeAscundeInchise && m && (m.stare === 'rezolvat' || m.stare === 'nu_facem') ? 'none' : '';
+    });
+  };
+  aplicaAscunde();
+  const cb = document.getElementById('msg-ascunde');
+  if (cb) cb.addEventListener('change', () => { stare.mesajeAscundeInchise = cb.checked; aplicaAscunde(); });
+  if (tot) {
+    document.getElementById('msg-lista').addEventListener('click', async e => {
+      const b = e.target.closest('.msg-salveaza');
+      if (!b) return;
+      const art = b.closest('.msg'), er = art.querySelector('.msg-eroare');
+      er.textContent = '';
+      b.disabled = true;
+      const { error: e2 } = await stare.client.rpc('ar_msg_raspunde', { p_id: Number(art.dataset.id),
+        p_stare: art.querySelector('.msg-stare').value, p_raspuns: art.querySelector('.msg-raspuns-text').value });
+      if (e2) { er.textContent = e2.message || String(e2); b.disabled = false; return; }
+      await incarcaDreptMesaje();
+      construiesteMeniu();
+      marcheazaMeniu((location.hash || '#/pe-scurt').replace(/^#\//, '').split(/[?/]/)[0]);
+      try { await redeseneazaMesaje(art.dataset.id); }
+      catch (e3) { er.textContent = e3.message || String(e3); b.disabled = false; }
+    });
+  }
+  if (Number(stare.mesaje?.raspunsuri_noi) > 0 || lista.some(m => m.nevazut)) {      // M6: le-a văzut
+    await stare.client.rpc('ar_msg_am_vazut');
+    await incarcaDreptMesaje();
+    construiesteMeniu();
+    marcheazaMeniu('mesaje');
+    puneMesajeSus();
+  }
 }
 
 // ============================================================================
@@ -4230,8 +4409,18 @@ async function init() {
     await dupaLogin();
   });
 
+  const btnMesaj = document.getElementById('btn-mesaj');
+  if (btnMesaj) btnMesaj.addEventListener('click', () => { if (window.MesajeLogica && poateDialog()) deschideMesaj(); });
+
   document.getElementById('btn-iesire').addEventListener('click', async () => {
     inchideInstructiuni();
+    { const d = document.getElementById('fereastra-mesaj');     // revizorul: ciorna nu rămâne pentru omul următor
+      if (d) { if (d.open) d.close(); d.querySelector('.mesaj-text').value = ''; d.querySelector('.mesaj-eroare').textContent = '';
+        d.querySelector('input[value="problema"]').checked = true; } }
+    stare.mesajeAscundeInchise = false;
+    clearTimeout(stare.mesajCeas);
+    stare.mesaje = null;
+    puneMesajeSus();
     await stare.client.auth.signOut();
     stare.utilizator = null;
     document.getElementById('aplicatie').style.display = 'none';

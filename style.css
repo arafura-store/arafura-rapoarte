@@ -879,3 +879,23 @@ table.rn-lista td.rn-furn-necunoscut, .rn-panou .rn-furn-necunoscut { color: var
 /* reglare: istoricul (RN-P4) */
 table.rn-lista tr.rn-taiat td:not(:nth-last-child(2)) { text-decoration: line-through; }
 .rn-filtru button.rn-mic { font: inherit; font-size: 13px; padding: 4px 10px; }
+
+/* Mesaje — „Scrie o problemă sau o idee” (PLAN.md, secțiunea MS) */
+.btn-mesaj { border-color: var(--accent); color: var(--accent); white-space: nowrap; }
+.banda-mesaje { padding: 6px 16px; font-size: 13px; background: var(--card); border-bottom: 1px solid var(--accent); }
+.msg .mic, #fereastra-mesaj .mic, .msg-nota { font-size: 12px; color: var(--text-dim); }
+#fereastra-mesaj .eroare, .msg .msg-eroare { color: var(--danger); font-size: 13px; min-height: 18px; }
+.mesaj-text { width: 100%; box-sizing: border-box; font: inherit; padding: 6px; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--bg); color: var(--text); }
+.msg { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 0 0 10px; }
+.msg-antet { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; margin-bottom: 6px; }
+.msg-cine { font-weight: 700; }
+.msg-text, .msg-raspuns { white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg-raspuns { margin-top: 6px; padding: 6px 8px; border-left: 3px solid var(--accent); background: var(--bg); }
+.msg-unelte { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+.msg-raspuns-text { flex: 1 1 280px; font: inherit; padding: 6px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--text); }
+@media (max-width: 720px) {
+  .user-box { flex-wrap: wrap; }
+}
+#fereastra-mesaj .eroare.reusit { color: var(--accent); }
