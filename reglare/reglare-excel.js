@@ -119,13 +119,21 @@
     if (!a || !b) return 'furnizor necunoscut';
     return a.toLowerCase() === b.toLowerCase() ? 'da' : 'NU — ' + b;
   }
+  // RN-P6b, decizia 146: textul însemnării de depozit, același în pagină (reglare.js) și în Excel
+  function TEXT_FARA_MARFA_IN_LUNA(n) {
+    const v = Math.round(Number(n) * 1000) / 1000;
+    return 'magazinul n-a avut marfa în lună; în depozit sunt ' + String(Number.isFinite(v) ? v : 0).replace('.', ',') + ' pe același cod';
+  }
+  const DEPOZIT_VECHI = /^marf[aă] [iî]n depozit pe acela[sș]i cod/i;    // venit din baza dinainte de RN-P6b
   function insemnari(x) {
     const l = [];
-    const ad = t => { t = text(t).trim(); if (t && !l.includes(t)) l.push(t); };
+    // decizia 149: „fara cost” scris de bază devine „fără cost” ÎNAINTE de scoaterea dublurilor
+    const ad = t => { t = text(t).trim().replace(/fara cost/g, 'fără cost'); if (t && !DEPOZIT_VECHI.test(t) && !l.includes(t)) l.push(t); };
     (Array.isArray(x.insemnari) ? x.insemnari : text(x.insemnari) ? [x.insemnari] : []).forEach(ad);
-    const nc = (n, ce) => { if (text(n).trim()) ad(text(n).trim().replace('fara cost', 'fără cost') + ' (' + ce + ')'); };
+    const nc = (n, ce) => { if (text(n).trim()) ad(text(n).trim() + ' (' + ce + ')'); };
     nc(x.nota_cost_minus, 'minus');
     nc(x.nota_cost_sursa, 'sursă');
+    if (x.fara_intrari === true) ad(TEXT_FARA_MARFA_IN_LUNA(x.depozit));
     return l.length ? l.join('; ') : '—';
   }
 
@@ -171,5 +179,6 @@
     return n + '.xlsx';
   }
 
-  return { FOAIE_INTRARE, FOAIE_IESIRE, FOAIE_PERECHI, RAND_CIORNA, CAP_PRODUSE, CAP_PERECHI, foiReglare, numeFisierReglare };
+  return { FOAIE_INTRARE, FOAIE_IESIRE, FOAIE_PERECHI, RAND_CIORNA, CAP_PRODUSE, CAP_PERECHI, foiReglare, numeFisierReglare,
+    TEXT_FARA_MARFA_IN_LUNA, insemnari };
 }));

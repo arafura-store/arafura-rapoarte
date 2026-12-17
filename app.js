@@ -485,7 +485,7 @@ function incarcaReglarePagina() {
   if (window.ReglarePagina) return Promise.resolve(window.ReglarePagina);
   return new Promise((ok, nu) => {
     const sc = document.createElement('script');
-    sc.src = 'reglare/reglare.js?v=20261215q';
+    sc.src = 'reglare/reglare.js?v=20261217e';
     sc.onload = () => window.ReglarePagina ? ok(window.ReglarePagina) : nu(new Error('reglare.js nu s-a încărcat'));
     sc.onerror = () => { sc.remove(); nu(new Error('nu pot încărca reglare.js (internet?)')); };
     document.head.appendChild(sc);

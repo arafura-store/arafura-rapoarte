@@ -184,11 +184,11 @@
    {
     "cod_art": "Q800",
     "cost": 12.0,
-    "iesiri": 1,
-    "intrari": 1,
+    "iesiri": 4,
+    "intrari": 0,
     "nume_art": "Agenda test 2027",
     "stoc": -4,
-    "stoc_initial": -4,
+    "stoc_initial": 0,
     "valoare": null
    },
    {
@@ -199,6 +199,76 @@
     "nume_art": "Calendar test birou",
     "stoc": 6,
     "stoc_initial": 6,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q950",
+    "cost": 1.2,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Prot. test documente",
+    "stoc": -1,
+    "stoc_initial": -1,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q951",
+    "cost": 1.3,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Protectie test documente",
+    "stoc": 5,
+    "stoc_initial": 5,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q960",
+    "cost": 6.0,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Capsator test mic",
+    "stoc": -1,
+    "stoc_initial": -1,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q961",
+    "cost": 18.0,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Capsator test mare",
+    "stoc": 4,
+    "stoc_initial": 4,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q962",
+    "cost": 8.0,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Capsator test metal",
+    "stoc": 4,
+    "stoc_initial": 4,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q963",
+    "cost": 9.0,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Capsator test plastic",
+    "stoc": 4,
+    "stoc_initial": 4,
+    "valoare": null
+   },
+   {
+    "cod_art": "Q964",
+    "cost": 6.5,
+    "iesiri": 1,
+    "intrari": 1,
+    "nume_art": "Capsator test rapid",
+    "stoc": 4,
+    "stoc_initial": 4,
     "valoare": null
    },
    {
@@ -224,13 +294,15 @@
   ],
   "cost_azi": {},
   "depozit": {
-   "Q500": 2
+   "Q500": 2,
+   "Q800": 3
   },
   "fel": "luna",
   "gestiune": "16",
   "iesiri_28": {
    "Q150": 1,
-   "Q401": 1
+   "Q401": 1,
+   "Q964": 9
   },
   "perechi_fixe": [
    {
@@ -404,6 +476,55 @@
     "grupa": "Papetarie",
     "nume": "Nemarfa test",
     "pret": 2
+   },
+   "Q950": {
+    "e_marfa": true,
+    "furnizor": "F10",
+    "grupa": "Papetarie",
+    "nume": "Prot. test documente",
+    "pret": 2
+   },
+   "Q951": {
+    "e_marfa": true,
+    "furnizor": "F10",
+    "grupa": "Papetarie",
+    "nume": "Protectie test documente",
+    "pret": 2.1
+   },
+   "Q960": {
+    "e_marfa": true,
+    "furnizor": "F7",
+    "grupa": "Birou",
+    "nume": "Capsator test mic",
+    "pret": 10
+   },
+   "Q961": {
+    "e_marfa": true,
+    "furnizor": "F7",
+    "grupa": "Birou",
+    "nume": "Capsator test mare",
+    "pret": 30
+   },
+   "Q962": {
+    "e_marfa": true,
+    "furnizor": "F8",
+    "grupa": "Birou",
+    "nume": "Capsator test metal",
+    "pret": 14
+   },
+   "Q963": {
+    "e_marfa": true,
+    "furnizor": "F8",
+    "grupa": "Birou",
+    "nume": "Capsator test plastic",
+    "pret": 15
+   },
+   "Q964": {
+    "e_marfa": true,
+    "furnizor": "F7",
+    "grupa": "Birou",
+    "nume": "Capsator test rapid",
+    "pret": 11
    }
   },
   "stinse_recent": [],
@@ -416,21 +537,21 @@
  },
  "rezultat": {
   "control": {
-   "bucati": 281.0,
+   "bucati": 283.0,
    "cost_de_azi": 0,
    "de_verificat_pe_motive": {
-    "acelasi fel exista, dar la alt pret": 1,
+    "acelasi fel exista, dar la alt pret": 2,
     "acoperit partial": 1,
     "factor necunoscut (set-bucata)": 1,
-    "nicio sursa potrivita": 1,
+    "nicio sursa potrivita; magazinul n-a avut marfa in luna, in depozit exista pe acelasi cod": 1,
     "set fara stoc": 1
    },
    "din_urma": 1,
    "fara_cost": 0,
-   "lei": 142.2,
-   "marfa_in_depozit": 1,
+   "lei": 149.4,
+   "marfa_in_depozit": 2,
    "marfa_pe_drum": 0,
-   "minusuri": 9,
+   "minusuri": 11,
    "pe_trepte": {
     "T1": {
      "bucati": 256.0,
@@ -441,16 +562,16 @@
      "randuri": 1
     },
     "T3a": {
-     "bucati": 3.0,
-     "randuri": 2
+     "bucati": 4.0,
+     "randuri": 3
     },
     "T3b": {
      "bucati": 1.0,
      "randuri": 1
     },
     "T4": {
-     "bucati": 18.0,
-     "randuri": 5
+     "bucati": 19.0,
+     "randuri": 6
     }
    }
   },
@@ -523,7 +644,7 @@
     "de_stins": 2.0,
     "depozit": 2.0,
     "minus": 2.0,
-    "motiv": "acelasi fel exista, dar la alt pret: Q501 (12.00); marfa in depozit pe acelasi cod (transfer neoperat?)",
+    "motiv": "acelasi fel exista, dar la alt pret: Q501 (12.00)",
     "nota_cost": "",
     "nume": "Dosar test plic",
     "semnal_din_urma": false,
@@ -557,11 +678,35 @@
     "cod": "Q800",
     "cost": 12.0,
     "de_stins": 4.0,
-    "depozit": 0.0,
+    "depozit": 3.0,
     "minus": 4.0,
-    "motiv": "nicio sursa potrivita",
+    "motiv": "nicio sursa potrivita; magazinul n-a avut marfa in luna, in depozit exista pe acelasi cod",
     "nota_cost": "",
     "nume": "Agenda test 2027",
+    "semnal_din_urma": false,
+    "tranzit": 0.0
+   },
+   {
+    "cod": "Q950",
+    "cost": 1.2,
+    "de_stins": 0.0,
+    "depozit": 0.0,
+    "minus": 1.0,
+    "motiv": "",
+    "nota_cost": "",
+    "nume": "Prot. test documente",
+    "semnal_din_urma": false,
+    "tranzit": 0.0
+   },
+   {
+    "cod": "Q960",
+    "cost": 6.0,
+    "de_stins": 1.0,
+    "depozit": 0.0,
+    "minus": 1.0,
+    "motiv": "acelasi fel exista, dar la alt pret: Q962 (14.00)",
+    "nota_cost": "",
+    "nume": "Capsator test mic",
     "semnal_din_urma": false,
     "tranzit": 0.0
    }
@@ -619,6 +764,7 @@
     "cm",
     "ml"
    ],
+   "depozit_numai_fara_intrari": true,
    "fel_baterii": true,
    "luni_fara_stingere": 3,
    "marimi_baterii": [
@@ -687,21 +833,46 @@
    "pret_apropiat": 0.2,
    "saptamani_rezerva": 4,
    "sinonime_fel": {
+    "acc": "accesorii",
     "accesoriu": "accesorii",
     "activitatile": "activitati",
+    "alim": "alimentare",
+    "amb": "ambalaj",
     "baloane": "balon",
+    "buc": "bucati",
     "carioci": "carioca",
+    "cart": "carton",
     "coala": "coli",
+    "col": "color",
+    "cop": "coperta",
     "creioane": "creion",
+    "cul": "culori",
     "detergen": "detergent",
+    "diam": "diametru",
     "dinozauri": "dinozaur",
+    "div": "diverse",
     "enciclopedia": "enciclopedie",
+    "etich": "etichete",
+    "ext": "exterior",
     "fabulele": "fabule",
+    "ferm": "fermoar",
     "foi": "foaie",
-    "stickers": "sticker"
+    "imit": "imitatie",
+    "int": "interior",
+    "mec": "mecanic",
+    "pov": "povesti",
+    "prot": "protectie",
+    "rez": "rezerva",
+    "stickers": "sticker",
+    "str": "straturi",
+    "sup": "suport",
+    "univ": "universal",
+    "vol": "volum"
    },
+   "sugestii_furnizor_intai": true,
+   "sugestii_se_vand_repede": 3,
    "t1_fara_rezerva": true,
-   "versiune": "5"
+   "versiune": "6"
   },
   "perioada_de": "2026-11-01",
   "perioada_la": "2026-11-30",
@@ -891,7 +1062,7 @@
     "lei_sursa": 0.0,
     "magazin": "16",
     "minus_total": 2.0,
-    "motiv": "acelasi fel exista, dar la alt pret: Q501 (12.00); marfa in depozit pe acelasi cod (transfer neoperat?)",
+    "motiv": "acelasi fel exista, dar la alt pret: Q501 (12.00)",
     "nota_cost_minus": "",
     "nota_cost_sursa": "",
     "nume_minus": "Dosar test plic",
@@ -1003,7 +1174,7 @@
     "lei_sursa": 0.0,
     "magazin": "16",
     "minus_total": 4.0,
-    "motiv": "nicio sursa potrivita",
+    "motiv": "nicio sursa potrivita; magazinul n-a avut marfa in luna, in depozit exista pe acelasi cod",
     "nota_cost_minus": "",
     "nota_cost_sursa": "",
     "nume_minus": "Agenda test 2027",
@@ -1013,12 +1184,78 @@
     "sursa_stoc_azi": null,
     "sursa_stoc_luna": null,
     "treapta": "T4"
+   },
+   {
+    "aceeasi_grupa": "da",
+    "acelasi_furnizor": "da",
+    "buc_stinse": 1.0,
+    "buc_sursa": 1.0,
+    "cod_minus": "Q950",
+    "cod_sursa": "Q951",
+    "cost_minus": 1.2,
+    "cost_sursa": 1.3,
+    "diferenta_lei": -0.1,
+    "dovada": "",
+    "fel_minus": "protect",
+    "fel_sursa": "protect",
+    "lei_minus": 1.2,
+    "lei_sursa": 1.3,
+    "magazin": "16",
+    "minus_total": 1.0,
+    "motiv": "",
+    "nota_cost_minus": "",
+    "nota_cost_sursa": "",
+    "nume_minus": "Prot. test documente",
+    "nume_sursa": "Protectie test documente",
+    "pereche_confirmata": "",
+    "sursa_rezerva": 0.0,
+    "sursa_stoc_azi": 5.0,
+    "sursa_stoc_luna": 5.0,
+    "treapta": "T3a"
+   },
+   {
+    "aceeasi_grupa": "",
+    "acelasi_furnizor": "",
+    "buc_stinse": 1.0,
+    "buc_sursa": 0.0,
+    "cod_minus": "Q960",
+    "cod_sursa": "",
+    "cost_minus": 6.0,
+    "cost_sursa": null,
+    "diferenta_lei": 6.0,
+    "dovada": "",
+    "fel_minus": "capsator",
+    "fel_sursa": "",
+    "lei_minus": 6.0,
+    "lei_sursa": 0.0,
+    "magazin": "16",
+    "minus_total": 1.0,
+    "motiv": "acelasi fel exista, dar la alt pret: Q962 (14.00)",
+    "nota_cost_minus": "",
+    "nota_cost_sursa": "",
+    "nume_minus": "Capsator test mic",
+    "nume_sursa": null,
+    "pereche_confirmata": "",
+    "sursa_rezerva": null,
+    "sursa_stoc_azi": null,
+    "sursa_stoc_luna": null,
+    "treapta": "T4"
    }
   ],
-  "versiune": "5"
+  "versiune": "6"
  },
  "sugestii": {
-  "Q150BUC": [],
+  "Q150BUC": [
+   {
+    "cod": "Q150",
+    "cost": 1.4,
+    "eticheta": "setul lui — scrie câte bucăți are un set",
+    "nume": "Mina test set 3",
+    "pret": 3,
+    "se_vinde_repede": true,
+    "stoc_liber": 0.0
+   }
+  ],
   "Q500": [
    {
     "cod": "Q501",
@@ -1065,6 +1302,41 @@
     "nume": "Calendar test birou",
     "pret": 14,
     "stoc_liber": 6.0
+   }
+  ],
+  "Q960": [
+   {
+    "cod": "Q961",
+    "cost": 18.0,
+    "eticheta": "același fel, alt preț",
+    "nume": "Capsator test mare",
+    "pret": 30,
+    "stoc_liber": 4.0
+   },
+   {
+    "cod": "Q962",
+    "cost": 8.0,
+    "eticheta": "același fel, alt preț",
+    "nume": "Capsator test metal",
+    "pret": 14,
+    "stoc_liber": 4.0
+   },
+   {
+    "cod": "Q963",
+    "cost": 9.0,
+    "eticheta": "același fel, alt preț",
+    "nume": "Capsator test plastic",
+    "pret": 15,
+    "stoc_liber": 4.0
+   },
+   {
+    "cod": "Q964",
+    "cost": 6.5,
+    "eticheta": "același fel",
+    "nume": "Capsator test rapid",
+    "pret": 11,
+    "se_vinde_repede": true,
+    "stoc_liber": 0.0
    }
   ]
  }

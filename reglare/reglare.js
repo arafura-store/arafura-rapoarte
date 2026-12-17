@@ -72,7 +72,8 @@
       document.head.appendChild(sc);
     });
   }
-  const incarcaLogica = () => incarcaScript('reglare/reglare-logica-pagina.js?v=20261215b', 'ReglareLogica');
+  const incarcaLogica = () => incarcaScript('reglare/reglare-logica-pagina.js?v=20261217d', 'ReglareLogica');
+  const incarcaExcel = () => incarcaScript('reglare/reglare-excel.js?v=20261217a', 'ReglareExcel');
 
   // Firul de calcul: Pyodide + cele două fișiere păzite + cazul de control (RN-C13).
   function pornesteFir() {
@@ -131,6 +132,7 @@
       return;
     }
     await incarcaLogica();
+    await incarcaExcel();          // RN-P6b: textul însemnării de depozit stă în reglare-excel.js (decizia 146)
     if (gen !== generatie) return;
     if (filtre.r) return paginaReglare(Number(filtre.r), drept, gen);
     if (filtre.nou !== undefined) return paginaNoua(filtre, drept, gen);
@@ -453,7 +455,8 @@
       return { intrat: Math.round(intrat * 100) / 100, iesit: Math.round(iesit * 100) / 100 };
     };
     // motivul algoritmului în cuvinte simple; „marfă în depozit” se vede la semnale
-    const motivSimplu = t => String(t || '').split(/;\s*/).filter(x => x && !/^marfa in depozit pe acelasi cod/.test(x)).map(x => x
+    const motivSimplu = t => String(t || '').split(/;\s*/).filter(x => x && !/^marfa in depozit pe acelasi cod/.test(x)
+      && !/^magazinul n-a avut marfa in luna/.test(x) && !/^in depozit exista pe acelasi cod/.test(x)).map(x => x
       .replace(/^nicio sursa potrivita$/, 'algoritmul n-a găsit o sursă potrivită')
       .replace(/^factor necunoscut \(set-bucata\)$/, 'nu se știe câte bucăți are setul (set–bucată)')
       .replace(/^set fara stoc$/, 'setul nu are stoc')
@@ -467,9 +470,16 @@
       const s = [];
       if (m.semnal_din_urma) s.push('fără mișcare în lună');
       if (Number(m.tranzit) > 0) s.push('marfă pe drum: ' + nr3(m.tranzit) + ' buc');
-      if (Number(m.depozit) > 0) s.push('marfă în depozit pe același cod: ' + nr3(m.depozit) + ' buc');
+      // RN-P6b, decizia 146: numai informativ, numai când magazinul n-a avut marfa în lună
+      if (m.fara_intrari === true && Number(m.depozit) > 0) s.push(window.ReglareExcel.TEXT_FARA_MARFA_IN_LUNA(m.depozit));
       return s;
     };
+    // RN-P6b (deciziile 144, 147–149): „fără cost” o singură dată; sugestiile în trei părți; „în stoc” și „se vinde repede”
+    const faraCost = l => { const o = []; (l || []).forEach(t => { t = String(t).replace(/fara cost/g, 'fără cost'); if (!o.includes(t)) o.push(t); }); return o; };
+    const sugestiiOrdonate = m => RL().ordoneazaSugestii(m.sugestii || [], randuri());
+    const avertRepede = rez => '⚠ se vinde repede' + (rez != null && Number(rez) > 0 ? ': ' + nr3(rez) + ' în ultimele 4 săptămâni' : '')
+      + ' — dacă iei din el, poate rămâne fără marfă';
+    const iauDin = (deSt, factor, inStoc) => Math.max(0, Math.min(factor ? deSt / factor : deSt, inStoc));
     // „același furnizor” (decizia 27: familia e furnizorul; T3a / T3b): da / nu / necunoscut
     const acelasiFurnizor = (fm, fs) => {
       const a = String(fm || '').trim().toLowerCase(), b = String(fs || '').trim().toLowerCase();
@@ -529,12 +539,18 @@
           <br><span class="mic">cost ${m.cost != null ? fmtNr(m.cost, 4) : '—'}${'pret' in m ? '; preț ' + (m.pret != null ? fmtNr(m.pret, 2) : '—') : ''}</span></td>
           <td class="nr">${nr3(m.minus)}</td><td class="nr"><b>${nr3(m.de_stins)}</b></td><td class="nr">${nr3(m.stins_sigur)}</td>
           <td class="mic">${escapeHtml(motivSimplu(m.motiv)) || '—'}${semnale(m).map(x => `<br><span class="rn-semnal">${escapeHtml(x)}</span>`).join('')}</td>
-          <td class="mic">${(m.sugestii || []).length ? (m.sugestii || []).map(g => `<div class="rn-sugestie">${escapeHtml(g.cod)} ${escapeHtml(g.nume || '')}
-              <br><span class="mic">${escapeHtml(g.eticheta || '')}; liber acum ${nr3(g.stoc_liber_acum ?? g.stoc_liber)} buc.; cost ${g.cost ? fmtNr(g.cost, 4) : '—'}</span>${'furnizor' in g && 'furnizor' in m ? (() => {
+          <td class="mic">${(m.sugestii || []).length ? sugestiiOrdonate(m).map(g => {
+              const areSt = g.in_stoc_acum != null;
+              const inSt = Math.max(0, Number(areSt ? g.in_stoc_acum : (g.stoc_liber_acum ?? g.stoc_liber)) || 0);
+              const f = RL().factorSet(m.cod, g.cod, g.nume, undefined, undefined, undefined, { costMinus: m.cost, costSursa: g.cost }).factor;
+              const avert = !g.faraStoc && (areSt && g.rezerva != null
+                ? RL().stareSursa({ inStoc: inSt, rezerva: g.rezerva, iau: iauDin(Number(m.de_stins), f, inSt) }).avert : !!g.repede);
+              return `<div class="rn-sugestie${g.faraStoc ? ' rn-sugestie-gri' : ''}">${escapeHtml(g.cod)} ${escapeHtml(g.nume || '')}
+              <br><span class="mic">${escapeHtml(g.eticheta || '')}; ${areSt ? 'în stoc' : 'liber acum'} ${escapeHtml(RL().textStoc(inSt, f))}; cost ${g.cost ? fmtNr(g.cost, 4) : '—'}</span>${g.faraStoc ? `<br><span class="mic">${escapeHtml(g.motiv)}</span>` : ''}${avert ? `<br><span class="mic rn-furn-nu">${escapeHtml(avertRepede(g.rezerva))}</span>` : ''}${'furnizor' in g && 'furnizor' in m ? (() => {
                 const k = acelasiFurnizor(m.furnizor, g.furnizor).k;
                 return `<br><span class="mic rn-furn-${k}">${k === 'da' ? 'același furnizor' : k === 'nu' ? 'ALT furnizor (' + escapeHtml(String(g.furnizor).trim()) + ')' : 'furnizor necunoscut'}</span>`;
               })() : ''}
-              ${poateHotari() ? ` <button type="button" class="rn-mic" data-leaga="${escapeHtml(m.cod)}" data-sursa="${escapeHtml(g.cod)}">Leagă de acesta</button>` : ''}</div>`).join('')
+              ${poateHotari() && !g.faraStoc ? ` <button type="button" class="rn-mic" data-leaga="${escapeHtml(m.cod)}" data-sursa="${escapeHtml(g.cod)}">Leagă de acesta</button>` : ''}</div>`; }).join('')
             : '<span class="mic">fără sugestii</span>'}
             ${poateHotari() ? `<div><button type="button" class="rn-mic secundar" data-cauta="${escapeHtml(m.cod)}">Caută o sursă</button></div>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
     };
@@ -560,7 +576,7 @@
           ${rr.map(y => {
             const dif0 = Math.round((Number(y.buc_stinse) * Number(y.cost_minus || 0) - Number(y.buc_sursa) * Number(y.cost_sursa || 0)) * 100) / 100;
             const dif = Math.abs(dif0) < 0.005 ? 0 : dif0;
-            const ins = [...(y.insemnari || []), ...(y.pereche ? [y.pereche] : []), ...semnale(m[y.cod_minus]), ...(y.motiv ? [motivSimplu(y.motiv)] : [])];
+            const ins = [...faraCost(y.insemnari), ...(y.pereche ? [y.pereche] : []), ...semnale(m[y.cod_minus]), ...(y.motiv ? [motivSimplu(y.motiv)] : [])];
             return `<tr class="rn-${escapeHtml(y.stare)}"><td><b>${escapeHtml(y.cod_minus)}</b><br>${escapeHtml(y.nume_minus || '')}</td>
               <td class="nr">${nr3(y.buc_stinse)}</td><td><b>${escapeHtml(y.cod_sursa)}</b><br>${escapeHtml(y.nume_sursa || '')}</td>
               <td class="nr">${nr3(y.buc_sursa)}</td><td class="nr">${y.cost_minus != null ? fmtNr(y.cost_minus, 4) : '—'}</td>
@@ -580,7 +596,7 @@
         ${rr.map(y => `<tr class="rn-${escapeHtml(y.stare)}"><td><b>${escapeHtml(y.cod_minus)}</b><br>${escapeHtml(y.nume_minus || '')}</td>
           <td class="nr">${nr3(y.buc_stinse)}</td><td><b>${escapeHtml(y.cod_sursa)}</b><br>${escapeHtml(y.nume_sursa || '')}</td><td class="nr">${nr3(y.buc_sursa)}</td>
           ${celulaFurnizor(y.furnizor_minus, y.furnizor_sursa, areFurnizor(y))}
-          <td class="mic">${[...(y.insemnari || []), ...(y.atentionari_vazute || []).map(a => 'văzut: ' + nrBaza(a)), ...(y.nota ? [y.nota] : [])].map(escapeHtml).join('<br>')}</td>
+          <td class="mic">${[...faraCost(y.insemnari), ...(y.atentionari_vazute || []).map(a => 'văzut: ' + nrBaza(a)), ...(y.nota ? [y.nota] : [])].map(escapeHtml).join('<br>')}</td>
           <td class="mic">${cineCand(y.creat_de, y.creat_la)}</td>
           <td>${escapeHtml(STARE_RAND[y.stare] || y.stare)}${y.stare === 'dezlegat' ? '<br><span class="mic">' + cineCand(y.hotarat_de, y.hotarat_la) + '</span>' : ''}
             ${poateHotari() && y.stare === 'legat' ? (ui.dezleg === Number(y.id)
@@ -657,7 +673,7 @@
             ${celulaFurnizor(y.furnizor_minus, y.furnizor_sursa, areFurnizor(y))}
             <td class="mic">${escapeHtml(cineAPus(y))}<br>${fmtDataOra(y.creat_la)}</td>
             <td class="mic"><b>${escapeHtml(STARE_RAND[y.stare] || y.stare)}</b>${y.hotarat_de ? '<br>' + escapeHtml(y.hotarat_de) + ', ' + fmtDataOra(y.hotarat_la) : ''}${mo ? '<br>„' + escapeHtml(mo.motiv) + '”' : ''}</td>
-            <td class="mic">${[...(y.insemnari || []), ...(y.nota ? [y.nota] : [])].map(escapeHtml).join('<br>')}</td></tr>`;
+            <td class="mic">${[...faraCost(y.insemnari), ...(y.nota ? [y.nota] : [])].map(escapeHtml).join('<br>')}</td></tr>`;
         }).join('')}</tbody></table></div>`;
     };
     const deseneazaIstLista = () => { const el = document.getElementById('rn-ist-lista'); if (el) el.innerHTML = htmlIstLista(); };
@@ -683,7 +699,7 @@
         { titlu: 'starea', val: 'stare' }, { titlu: 'hotărât de', val: y => y.hotarat_de || '' },
         { titlu: 'hotărât la', val: y => y.hotarat_la ? fmtDataOra(y.hotarat_la) : '' },
         { titlu: 'motiv', val: y => (mr[y.id] && mr[y.id].motiv) || '' },
-        { titlu: 'însemnări', val: y => (y.insemnari || []).join('; ') }, { titlu: 'notă', val: y => y.nota || '' }], istPerechi());
+        { titlu: 'însemnări', val: y => faraCost(y.insemnari).join('; ') }, { titlu: 'notă', val: y => y.nota || '' }], istPerechi());
     };
     const deseneazaLista = () => { const el = document.getElementById('rn-lista'); if (el) el.innerHTML = htmlLista(); };
 
@@ -695,7 +711,8 @@
           { titlu: 'cod minus', val: 'cod' }, { titlu: 'denumire', val: 'nume' }, { titlu: 'minus', val: x => Number(x.minus) },
           { titlu: 'de stins', val: x => Number(x.de_stins) }, { titlu: 'stins sigur', val: x => Number(x.stins_sigur) },
           { titlu: 'de ce a rămas', val: x => motivSimplu(x.motiv) }, { titlu: 'semnale', val: x => semnale(x).join('; ') },
-          { titlu: 'sugestii', val: x => (x.sugestii || []).map(s0 => s0.cod + ' ' + (s0.nume || '')).join(' | ') }], deStins());
+          { titlu: 'sugestii', val: x => sugestiiOrdonate(x).map(s0 => s0.cod + ' ' + (s0.nume || '') + (s0.repede ? ' (se vinde repede)' : '')
+            + (s0.faraStoc ? ' (' + s0.motiv + ')' : '')).join(' | ') }], deStins());
       }
       const lista = ui.fila === 'propunere' ? dinAlgoritm() : deMana();
       return descarcaCsv(`reglare-${g}-${z}-${ui.fila === 'propunere' ? 'propunerea' : 'legate-de-mana'}.csv`, [
@@ -705,7 +722,7 @@
         { titlu: 'cost sursă', val: x => x.cost_sursa == null ? null : Number(x.cost_sursa) },
         { titlu: 'același furnizor', val: x => areFurnizor(x) ? acelasiFurnizor(x.furnizor_minus, x.furnizor_sursa).k : '' },
         { titlu: 'furnizor minus', val: x => x.furnizor_minus || '' }, { titlu: 'furnizor sursă', val: x => x.furnizor_sursa || '' },
-        { titlu: 'însemnări', val: x => [...(x.insemnari || []), ...semnale(m[x.cod_minus])].join('; ') },
+        { titlu: 'însemnări', val: x => [...faraCost(x.insemnari), ...semnale(m[x.cod_minus])].join('; ') },
         { titlu: 'starea', val: 'stare' }, { titlu: 'cine', val: x => x.hotarat_de || x.creat_de || '' }], lista);
     };
 
@@ -813,13 +830,16 @@
     };
     const alegeSursa = g => {
       const p = ui.panou;
-      const liber = Math.max(0, Number(g.liber));
-      const factor = Number(g.factor) > 0 ? Number(g.factor) : null;      // data trecută, pe aceeași pereche
-      // bucățile stinse pornesc de la tot minusul; cele luate: din setul de data trecută, altfel unu la unu
-      const set = factor && factor !== 1 ? factor : (p.factorDT && p.factorDT !== 1 ? p.factorDT : null);
+      // RN-P6b, decizia 144: „în stoc” (fără rezervă) când baza îl dă; altfel „liber”, ca înainte
+      const areInStoc = g.in_stoc != null;
+      const liber = Math.max(0, Number(areInStoc ? g.in_stoc : g.liber) || 0);
+      // decizia 147: setul — perechea de data trecută, apoi minusul de data trecută (numai dacă îl confirmă costul),
+      // apoi denumirea sursei (numai BUC ← set și numai dacă o confirmă costul)
+      const fs = RL().factorSet(p.minus, g.cod, g.nume, g.factor, p.factorDT, undefined, { costMinus: p.cost, costSursa: g.cost });
+      const set = fs.factor;
       const stinse = p.de_stins;
       const din = set ? r3(stinse / set) : stinse;
-      p.ales = { ...g, stinse, din, set, liberNr: liber };
+      p.ales = { ...g, stinse, din, set, deUnde: fs.deUnde, dtRespins: fs.dtRespins || null, liberNr: liber, areInStoc };
       p.atentionari = null; p.insemnari = null; p.mesaj = '';
       deseneazaPanou();
     };
@@ -832,23 +852,31 @@
           <button type="button" class="rn-mic secundar" id="rn-panou-inchide">Închide</button></div>
         <div id="rn-panou-corp">${htmlPanouCorp()}</div></div>`;
     };
+    // sub sursa aleasă: peste stoc, și (decizia 144) avertismentul roșu „se vinde repede”, recalculat la fiecare tastă
+    const avertAles = (g, x) => {
+      const parti = [];
+      if (x && x > g.liberNr + 0.0005) parti.push(`sursa mai are ${g.areInStoc ? 'în stoc' : 'liber'} numai ${nr3(g.liberNr)}`);
+      if (g.areInStoc && g.rezerva != null && RL().stareSursa({ inStoc: g.liberNr, rezerva: g.rezerva, iau: x || 0 }).avert) parti.push(avertRepede(g.rezerva));
+      return parti.map(t => `<span class="rn-furn-nu">${escapeHtml(t)}</span>`).join('<br>');
+    };
     const htmlPanouCorp = () => {
       const p = ui.panou;
       if (p.ales) {
         const g = p.ales;
         const fa0 = p.areFurnizor ? acelasiFurnizor(p.furnizor, g.furnizor).k : '';
-        return `<div class="rn-ales"><p>Sursa: <b>${escapeHtml(g.cod)}</b> ${escapeHtml(g.nume || '')} <span class="mic">— liber ${nr3(g.liber)} buc. din ${nr3(g.stoc)}; cost ${g.cost ? fmtNr(g.cost, 4) : '—'}</span>
+        return `<div class="rn-ales"><p>Sursa: <b>${escapeHtml(g.cod)}</b> ${escapeHtml(g.nume || '')} <span class="mic">— ${g.areInStoc ? 'în stoc' : 'liber'} ${escapeHtml(RL().textStoc(g.liberNr, g.set))} (în balanța lunii ${nr3(g.stoc)}); cost ${g.cost ? fmtNr(g.cost, 4) : '—'}</span>
             ${fa0 ? `<span class="rn-furn-${fa0}">${fa0 === 'da' ? 'același furnizor' : fa0 === 'nu' ? 'ALT furnizor (' + escapeHtml(g.furnizor) + ')' : 'furnizor necunoscut'}</span>` : ''}
             <button type="button" class="rn-mic secundar" id="rn-panou-alta">Altă sursă</button></p>
-          ${(g.insemnari || []).length ? `<p class="mic">Însemnări pe rând: ${g.insemnari.map(escapeHtml).join(', ')}</p>` : ''}
+          ${(g.insemnari || []).length ? `<p class="mic">Însemnări pe rând: ${faraCost(g.insemnari).map(escapeHtml).join(', ')}</p>` : ''}
           <div class="rn-cantitati">
             <label>bucăți stinse din minus <input type="text" id="rn-buc-stinse" value="${escapeHtml(scrieNr(g.stinse))}" size="8"></label>
             <label>bucăți luate din sursă <input type="text" id="rn-buc-sursa" value="${escapeHtml(scrieNr(g.din))}" size="8"></label>
             <label class="mic">câte bucăți are un set (ajutor) <input type="text" id="rn-set" value="${g.set ? escapeHtml(scrieNr(g.set)) : ''}" size="6"></label>
-            ${g.set ? `<span class="mic">data trecută: ${scrieNr(g.set)} bucăți la set</span>` : ''}
+            ${g.set && g.deUnde ? `<span class="mic" id="rn-set-deunde">${g.deUnde === 'denumire' ? 'citit din denumire — verifică' : 'data trecută: ' + scrieNr(g.set) + ' bucăți la set'}</span>`
+              : !g.set && g.dtRespins ? `<span class="mic" id="rn-set-deunde">data trecută: ${escapeHtml(scrieNr(g.dtRespins))} bucăți la set — costurile de acum nu arată la fel, nu l-am completat; scrie-l tu dacă e cazul</span>` : ''}
           </div>
           <p class="mic rn-furn-nu" id="rn-nr-avert"></p>
-          <p class="mic" id="rn-liber-avert">${Number(g.din) > g.liberNr + 0.0005 ? `<span class="rn-furn-nu">sursa mai are liber numai ${nr3(g.liberNr)} buc.</span>` : ''}</p>
+          <p class="mic" id="rn-liber-avert">${avertAles(g, Number(g.din))}</p>
           <p><input type="text" id="rn-nota" placeholder="notă (nu e obligatorie)" size="40"></p>
           ${p.atentionari ? `<div class="mesaj warn"><b>Atenție:</b><ul>${p.atentionari.map(a => `<li>${escapeHtml(nrBaza(a))}</li>`).join('')}</ul></div>` : ''}
           ${p.mesaj ? `<div class="mesaj danger">${escapeHtml(p.mesaj)}</div>` : ''}
@@ -863,13 +891,18 @@
       const p = ui.panou, rr = p.rezultate;
       return `${p.mesaj ? `<p class="mic">${escapeHtml(p.mesaj)}</p>` : ''}
         ${rr === null ? '' : !rr.length ? `<p class="mic">${p.text ? 'Niciun produs cu stoc nu se potrivește.' : 'Nicio sugestie — caută în magazin.'}</p>` : `
-        <div class="tabel-wrap"><table class="rn-lista"><thead><tr><th>Produs</th><th class="nr">Liber</th><th class="nr">Cost</th><th class="nr">Preț</th>
+        <div class="tabel-wrap"><table class="rn-lista"><thead><tr><th>Produs</th><th class="nr">${rr.some(g => g.in_stoc != null) ? 'În stoc' : 'Liber'}</th><th class="nr">Cost</th><th class="nr">Preț</th>
           <th>Furnizor / grupa</th><th>Însemnări</th><th></th></tr></thead><tbody>
           ${rr.map((g, i) => `<tr><td><b>${escapeHtml(g.cod)}</b><br>${escapeHtml(g.nume || '')}${g.semn ? `<br><span class="rn-semn">${escapeHtml(g.semn)}</span>` : ''}</td>
-            <td class="nr">${Number(g.liber) > 0 ? nr3(g.liber) : `<span class="rosu">${nr3(g.liber)}</span>`}</td>
+            ${(() => {
+              const areSt = g.in_stoc != null, v = Math.max(0, Number(areSt ? g.in_stoc : g.liber) || 0);
+              const f = RL().factorSet(p.minus, g.cod, g.nume, g.factor, p.factorDT, undefined, { costMinus: p.cost, costSursa: g.cost }).factor;
+              const av = areSt && g.rezerva != null && v > 0.0005 && RL().stareSursa({ inStoc: v, rezerva: g.rezerva, iau: iauDin(p.de_stins, f, v) }).avert;
+              return `<td class="nr">${v > 0.0005 ? escapeHtml(RL().textStoc(v, f)) : `<span class="rosu">${nr3(v)}</span>`}${av ? `<br><span class="mic rn-furn-nu">${escapeHtml(avertRepede(g.rezerva))}</span>` : ''}</td>`;
+            })()}
             <td class="nr">${g.cost ? fmtNr(g.cost, 4) : '—'}</td><td class="nr">${g.pret ? fmtNr(g.pret, 2) : '—'}</td>
             <td class="mic">${escapeHtml(g.furnizor || '')}${p.areFurnizor ? `<br><span class="rn-furn-${acelasiFurnizor(p.furnizor, g.furnizor).k}">${acelasiFurnizor(p.furnizor, g.furnizor).k === 'da' ? 'același furnizor' : acelasiFurnizor(p.furnizor, g.furnizor).k === 'nu' ? 'ALT furnizor' : 'furnizor necunoscut'}</span>` : ''}<br>${escapeHtml(g.grupa || '')}</td>
-            <td class="mic">${(g.insemnari || []).map(escapeHtml).join('<br>')}</td>
+            <td class="mic">${faraCost(g.insemnari).map(escapeHtml).join('<br>')}</td>
             <td><button type="button" class="rn-mic" data-alege="${i}">Alege</button></td></tr>`).join('')}</tbody></table></div>`}`;
     };
     const deseneazaPanou = () => {
@@ -890,7 +923,7 @@
       document.querySelectorAll('#rn-panou-corp [data-alege]').forEach(b => { b.onclick = () => alegeSursa(p.rezultate[Number(b.dataset.alege)]); });
       if (by('rn-panou-alta')) by('rn-panou-alta').onclick = () => { p.ales = null; p.atentionari = null; p.mesaj = ''; deseneazaPanou(); };
       const st0 = by('rn-buc-stinse'), sr = by('rn-buc-sursa'), set = by('rn-set');
-      const avert = () => { const el = by('rn-liber-avert'), x = citesteNr(sr && sr.value); if (el && p.ales) el.innerHTML = x && x > p.ales.liberNr + 0.0005 ? `<span class="rn-furn-nu">sursa mai are liber numai ${nr3(p.ales.liberNr)} buc.</span>` : ''; };
+      const avert = () => { const el = by('rn-liber-avert'), x = citesteNr(sr && sr.value); if (el && p.ales) el.innerHTML = avertAles(p.ales, x); };
       const dinSet = () => { const a = citesteNr(st0.value), k = citesteNr(set.value); if (a && k) sr.value = scrieNr(r3(a / k)); avert(); };
       if (set) set.oninput = dinSet;
       if (st0) st0.oninput = () => { p.atentionari = null; if (set.value.trim()) dinSet(); else { const a = citesteNr(st0.value); if (a) sr.value = scrieNr(a); avert(); } const b = by('rn-leaga'); if (b) b.textContent = 'Leagă'; };
@@ -911,7 +944,9 @@
       if (!p || !p.ales || p.trimite) return;
       const a = citesteNr(by('rn-buc-stinse').value), b = citesteNr(by('rn-buc-sursa').value);
       p.ales.stinse = a ?? by('rn-buc-stinse').value; p.ales.din = b ?? by('rn-buc-sursa').value;
+      const set0 = p.ales.set;
       p.ales.set = citesteNr(by('rn-set').value);
+      if (p.ales.set !== set0) p.ales.deUnde = null;      // numărul scris de om nu mai e „data trecută” / „din denumire”
       const nota = by('rn-nota').value;
       if (a === null || b === null) { p.mesaj = 'cantitățile: numere mai mari ca zero, cu cel mult 3 zecimale (virgulă sau punct)'; deseneazaPanou(); return; }
       p.trimite = true; p.mesaj = '';
@@ -1002,7 +1037,7 @@
     };
     const incarcaReglareExcel = () => window.ReglareExcel ? Promise.resolve(window.ReglareExcel) : new Promise((ok, nu) => {
       const sc = document.createElement('script');
-      sc.src = 'reglare/reglare-excel.js?v=20261215b';
+      sc.src = 'reglare/reglare-excel.js?v=20261217a';
       sc.onload = () => window.ReglareExcel ? ok(window.ReglareExcel) : nu(new Error('reglare-excel.js nu s-a încărcat'));
       sc.onerror = () => { sc.remove(); nu(new Error('nu pot încărca reglare-excel.js (internet?)')); };
       document.head.appendChild(sc);

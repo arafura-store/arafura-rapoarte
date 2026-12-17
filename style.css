@@ -851,6 +851,7 @@ table.rn-lista tr.rn-respins, table.rn-lista tr.rn-dezlegat { opacity: .6; }
 table.rn-lista tr.rn-propus td:first-child { border-left: 4px solid var(--warn); }
 .rn-semnal { color: var(--warn); font-weight: 600; }
 .rn-sugestie { margin: 2px 0 6px; }
+.rn-sugestie-gri { color: var(--muted, #8a8f98); opacity: .75; }   /* RN-P6b, decizia 148: sugestie fără stoc */
 table.rn-lista td.rn-furn-nu, .rn-panou .rn-furn-nu { color: var(--warn); font-weight: 600; }
 table.rn-lista td.rn-furn-necunoscut, .rn-panou .rn-furn-necunoscut { color: var(--muted, #888); }
 /* reglare: panoul „Caută o sursă” (RN-C17) */

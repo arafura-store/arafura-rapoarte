@@ -292,6 +292,8 @@ def propune(minusuri: list[dict], candidati: dict, perechi_fixe: list[dict], par
       T4 nestins (cu motiv) — tot ce rămâne.
     Versiunea 5 (deciziile 135–138): la un minus întreg fiecare rând stinge bucăți întregi (rotunjit în jos; o sursă
     cu sub o bucată liberă nu e folosită), iar la T1 nu se scade rezerva (`bucati_intregi`, `t1_fara_rezerva`).
+    Versiunea 6 (deciziile 139–150): prescurtările din denumiri citite ca și cuvântul întreg (`PRESCURTARI_V6`),
+    iar „marfă în depozit” intră în motiv numai când magazinul n-a avut marfa în lună (`depozit_numai_fara_intrari`).
     minusuri: [{magazin, cod, minus (bucăți, pozitiv), cost, nume, familie, furnizor, pret,
                 tranzit, din_urma, stoc_nesigur}]
     candidati: {(magazin, cod): {stoc_luna, stoc_azi, vanzari_4s, stins_recent, pe_minus, e_marfa,
@@ -460,7 +462,11 @@ def propune(minusuri: list[dict], candidati: dict, perechi_fixe: list[dict], par
                 motiv_rest = "acoperit partial (maximum de surse)"
             elif surse > 0 and motiv_rest == "nicio sursa potrivita":
                 motiv_rest = "acoperit partial"
-            if float(m.get("depozit") or 0) > 0:
+            if P.get("depozit_numai_fara_intrari"):
+                # versiunea 6 (decizia 146): numai informativ, numai când magazinul n-a avut marfa în lună
+                if float(m.get("depozit") or 0) > 0 and m.get("fara_intrari"):
+                    motiv_rest += "; magazinul n-a avut marfa in luna, in depozit exista pe acelasi cod"
+            elif float(m.get("depozit") or 0) > 0:
                 motiv_rest += "; marfa in depozit pe acelasi cod (transfer neoperat?)"
             rand("T4", buc_stinse=rest, motiv=motiv_rest)
     return rez
@@ -594,6 +600,17 @@ PARAMETRI_V4 = dict(PARAMETRI_V3, versiune="4", cere_aceeasi_grupa=True, cuvinte
 
 # ---------------------------------------------------------------- versiunea 5: bucăți întregi, T1 fără rezervă (decizii 135–138)
 PARAMETRI_V5 = dict(PARAMETRI_V4, versiune="5", bucati_intregi=True, t1_fara_rezerva=True)
+
+# ---------------------------------------------------------------- versiunea 6: prescurtări, depozit informativ, sugestii (decizii 139–150)
+# Prescurtările aprobate de Eugen pe 17.12.2026 (răspunsul 44, listele A + B): cuvânt scurt → cuvânt întreg.
+PRESCURTARI_V6 = {"amb": "ambalaj", "cop": "coperta", "ferm": "fermoar", "pov": "povesti", "col": "color",
+                  "div": "diverse", "imit": "imitatie", "alim": "alimentare", "acc": "accesorii", "sup": "suport",
+                  "cart": "carton", "cul": "culori", "rez": "rezerva", "buc": "bucati", "univ": "universal",
+                  "vol": "volum", "etich": "etichete", "prot": "protectie", "mec": "mecanic", "str": "straturi",
+                  "ext": "exterior", "int": "interior", "diam": "diametru"}
+SINONIME_FEL_V6 = dict(SINONIME_FEL, **PRESCURTARI_V6)
+PARAMETRI_V6 = dict(PARAMETRI_V5, versiune="6", sinonime_fel=dict(SINONIME_FEL_V6), depozit_numai_fara_intrari=True,
+                    sugestii_furnizor_intai=True, sugestii_se_vand_repede=3)
 
 
 def clasa_legaturii_v2(iesire: dict, intrari: list[dict]):

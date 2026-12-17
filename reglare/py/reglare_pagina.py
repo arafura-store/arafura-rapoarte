@@ -113,7 +113,9 @@ def construieste(intrari: dict):
             minusuri.append(dict(info, magazin=g, cod=cod, minus=-x["stoc"], tranzit=_f(tranzit.get(cod)),
                                  depozit=_f(depozit.get(cod)), din_urma=False, stoc_nesigur=False, dovada="",
                                  semnal_din_urma=(x["stoc_initial"] < -TOL and abs(x["intrari"]) <= TOL
-                                                  and abs(x["iesiri"]) <= TOL)))
+                                                  and abs(x["iesiri"]) <= TOL),
+                                 # decizia 146: magazinul n-a avut marfa în lună (folosit numai de v6, nu iese în rezultat)
+                                 fara_intrari=(abs(x["stoc_initial"]) <= TOL and abs(x["intrari"]) <= TOL)))
         candidati[(g, cod)] = dict(info, stoc_luna=x["stoc"], stoc_azi=azi, vanzari_4s=_f(iesiri_28.get(cod)),
                                    stins_recent=cod in recent, pe_minus=pe_minus, e_marfa=p.get("e_marfa", True))
     return g, fel, de, la, minusuri, candidati, note
@@ -156,9 +158,10 @@ def verifica(minusuri, candidati, rez, P):
                 raise EroareReglare(f"altă grupă la {r['cod_minus']} / {r['cod_sursa']}")
 
 
-def propune_gestiune(intrari: dict) -> dict:
-    """Propunerea v5 pe o gestiune. Ieșire numai cu tipuri simple (se poate face JSON)."""
-    P = dict(L.PARAMETRI_V5)
+def propune_gestiune(intrari: dict, parametri: dict | None = None) -> dict:
+    """Propunerea pe o gestiune, implicit cu regulile v6 (`parametri` = alți parametri, de ex. `L.PARAMETRI_V5`
+    pentru reglările vechi). Ieșire numai cu tipuri simple (se poate face JSON)."""
+    P = dict(parametri or L.PARAMETRI_V6)
     g, fel, de, la, minusuri, candidati, note = construieste(intrari)
     rez = L.propune(minusuri, candidati, intrari.get("perechi_fixe") or [], P)
     verifica(minusuri, candidati, rez, P)
@@ -208,12 +211,16 @@ def propune_gestiune(intrari: dict) -> dict:
             "control": control}
 
 
-def sugestii_gestiune(intrari: dict, rezultat: dict, cate: int = 5) -> dict:
+def sugestii_gestiune(intrari: dict, rezultat: dict, cate: int = 5, parametri: dict | None = None) -> dict:
     """Decizia 113: pentru fiecare minus cu „de stins” peste zero, cel mult `cate` produse ale magazinului care
     pot fi sursă și mai au stoc liber după propunere. Ordinea: produsul din motiv; setul bucății; același fel
     (prețul cel mai apropiat întâi); aceeași rădăcină de cod; același furnizor (denumirea cea mai apropiată).
+    Versiunea 6 (decizia 143, `sugestii_furnizor_intai`): setul bucății; apoi același fel — întâi cele de la același
+    furnizor, apoi prețul cel mai apropiat (produsul din motiv își păstrează eticheta); aceeași rădăcină de cod; același
+    furnizor. După ele, cel mult `sugestii_se_vand_repede` produse care se vând repede (au marfă, dar nu și stoc liber
+    cu rezervă), numai din set / același fel / aceeași rădăcină, cu cheia `se_vinde_repede`.
     Nu schimbă nici `intrari`, nici `rezultat`. Întoarce {cod minus: [ {cod, nume, eticheta, stoc_liber, cost, pret} ]}."""
-    P = dict(L.PARAMETRI_V5)
+    P = dict(parametri or L.PARAMETRI_V6)
     g, _, _, _, minusuri, candidati, _ = construieste(intrari)
     luat = defaultdict(float)
     for r in rezultat.get("randuri") or []:
@@ -226,8 +233,17 @@ def sugestii_gestiune(intrari: dict, rezultat: dict, cate: int = 5) -> dict:
             return 0.0
         return L.stoc_liber(c["stoc_luna"], c["stoc_azi"], c["vanzari_4s"], luat[cod])
 
+    def real(cod):       # stocul real rămas, fără rezervă (decizia 143, partea a doua)
+        c = candidati.get((g, cod))
+        if not c or not L._poate_fi_sursa(c):
+            return 0.0
+        return L.stoc_liber(c["stoc_luna"], c["stoc_azi"], 0.0, luat[cod])
+
     surse = sorted(cod for (_, cod), c in candidati.items() if liber(cod) > TOL)
     fel = {cod: L.fel_produs(candidati[(g, cod)].get("nume"), P) for cod in surse}
+    cate_repezi = int(P.get("sugestii_se_vand_repede") or 0) if P.get("sugestii_furnizor_intai") else 0
+    repezi = sorted(cod for (_, cod), c in candidati.items() if real(cod) > TOL and liber(cod) <= TOL) if cate_repezi else []
+    fel_r = {cod: L.fel_produs(candidati[(g, cod)].get("nume"), P) for cod in repezi}
     pe_minus = {m["cod"]: m for m in minusuri}
     rez = {}
     for mi in rezultat.get("minusuri") or []:
@@ -246,6 +262,9 @@ def sugestii_gestiune(intrari: dict, rezultat: dict, cate: int = 5) -> dict:
                           "cost": c.get("cost"), "pret": c.get("pret")})
 
         mo = _RE_COD_MOTIV.search(mi.get("motiv") or "")
+        if P.get("sugestii_furnizor_intai"):
+            rez[cod_m] = _sugestii_v6(m, cod_m, mo, candidati, g, P, surse, fel, repezi, fel_r, liber, cate, cate_repezi)
+            continue
         if mo:
             adauga(L._norm(mo.group(2)), "același fel, alt preț" if mo.group(1) == "la alt pret" else "același fel, altă grupă")
         s = L.set_pentru_buc(cod_m)
@@ -278,3 +297,78 @@ def sugestii_gestiune(intrari: dict, rezultat: dict, cate: int = 5) -> dict:
                 adauga(cod, "același furnizor")
         rez[cod_m] = alese
     return rez
+
+
+def _sugestii_v6(m, cod_m, mo, candidati, g, P, surse, fel, repezi, fel_r, liber, cate, cate_repezi):
+    """Decizia 143: ordinea v6 a sugestiilor unui minus (vezi `sugestii_gestiune`)."""
+    alese, vazute = [], {cod_m}
+    din_motiv = {}
+    if mo:
+        din_motiv[L._norm(mo.group(2))] = ("același fel, alt preț" if mo.group(1) == "la alt pret"
+                                           else "același fel, altă grupă")
+    pm = m.get("pret")
+
+    def adauga(cod, eticheta, cheie=None):
+        if cod in vazute:
+            return
+        vazute.add(cod)
+        c = candidati[(g, cod)]
+        x = {"cod": cod, "nume": c.get("nume"), "eticheta": eticheta, "stoc_liber": round(liber(cod), 4),
+             "cost": c.get("cost"), "pret": c.get("pret")}
+        if cheie:
+            x[cheie] = True
+        alese.append(x)
+
+    def dist(cod):
+        pc = candidati[(g, cod)].get("pret")
+        return abs(float(pc) - float(pm)) if pc is not None and pm is not None else float("inf")
+
+    def eticheta_fel(cod):
+        if cod in din_motiv:
+            return din_motiv[cod]
+        c = candidati[(g, cod)]
+        et = "același fel"
+        if L._grupa_fata_de(c, m) != "da":
+            et += ", altă grupă"
+        if not L._pret_in_prag(pm, c.get("pret"), P["pret_apropiat"]):
+            et += ", alt preț"
+        return et
+
+    def tari(coduri, fel_de):
+        """Grupurile tari, în ordine: setul bucății; același fel (furnizor întâi, apoi preț); aceeași rădăcină."""
+        out = []
+        s = L.set_pentru_buc(cod_m)
+        if s and s in coduri:
+            out.append((s, "setul lui — scrie câte bucăți are un set"))
+        fm = L.fel_produs(m.get("nume"), P)
+        if fm is not None:
+            la_fel = [c for c in coduri if fel_de[c] == fm]
+            if din_motiv:
+                la_fel += [c for c in din_motiv if c in coduri and c not in la_fel]
+            for cod in sorted(la_fel, key=lambda c: (0 if L._egal_nenul(candidati[(g, c)].get("furnizor"), m.get("furnizor"))
+                                                      else 1, dist(c), c)):
+                out.append((cod, eticheta_fel(cod)))
+        else:
+            out += [(c, din_motiv[c]) for c in din_motiv if c in coduri]
+        rad = L.radacina(cod_m)
+        out += [(c, "același cod-rădăcină") for c in coduri if L.radacina(c) == rad]
+        return out
+
+    for cod, et in tari(surse, fel):
+        if len(alese) < cate:
+            adauga(cod, et)
+    if str(m.get("furnizor") or "").strip():
+        fur = [c for c in surse if L._egal_nenul(candidati[(g, c)].get("furnizor"), m.get("furnizor"))]
+        nm = str(m.get("nume") or "").upper()
+        for cod in sorted(fur, key=lambda c: (-round(difflib.SequenceMatcher(
+                None, str(candidati[(g, c)].get("nume") or "").upper(), nm).ratio(), 6), c)):
+            if len(alese) < cate:
+                adauga(cod, "același furnizor")
+    n = 0
+    for cod, et in tari(repezi, fel_r):
+        if n >= cate_repezi:
+            break
+        if cod not in vazute:
+            adauga(cod, et, "se_vinde_repede")
+            n += 1
+    return alese

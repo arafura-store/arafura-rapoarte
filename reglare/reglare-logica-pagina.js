@@ -166,6 +166,95 @@
     return { randuri, vecini };
   }
 
+  // ---------------------------------------------------------------- RN-P6b (deciziile 144, 147, 148)
+  // Decizia 147: ca e_buc din reglare_logica.py — se termină în BUC și are ceva înainte.
+  function eBuc(cod) {
+    const c = String(cod == null ? '' : cod).trim().toUpperCase();
+    return c.length > 3 && c.endsWith('BUC');
+  }
+  // Decizia 147: același tipar ca _RE_FACTOR_NUME / factor_din_nume din reglare_logica.py (testele 99 și 107).
+  function factorDinNume(nume) {
+    if (!nume) return null;
+    // sfârșitul de cuvânt ca \b din Python (Unicode): „3 bucăți” nu e „3 buc”
+    const re = /(\d+)\s*(?:buc|bucati|coli|file|foi)(?![\p{L}\p{N}_])|(?:\/|amb\.?\s*)(\d+)\s*(?:buc|bucati)?(?![\p{L}\p{N}_])/giu;
+    let m, max = null;
+    while ((m = re.exec(String(nume))) !== null) {
+      const v = m[1] || m[2];
+      const n = v ? parseInt(v, 10) : 0;
+      if (n > 1 && n <= 10000 && (max === null || n > max)) max = n;
+    }
+    return max;
+  }
+  // Decizia 147 (+ RN-P6c: al 6-lea argument, opțional): de unde vine „câte bucăți are un set”.
+  // Din denumire numai la BUC ← set și numai dacă o confirmă costurile (al 7-lea argument, {costMinus, costSursa}):
+  // r = costSursa ÷ costMinus, cu 0,5·f ≤ r ≤ 2·f și r ≥ 1,5 (schimbat la 17.12.2026, după proba 167).
+  // Data trecută (m3): numai dacă 0,5·f ≤ r ≤ 2·f și r e mai aproape de f decât de 1 (r² ≥ f la f > 1, r² ≤ f la f < 1); altfel dtRespins.
+  function factorSet(codMinus, codSursa, numeSursa, factorPereche, factorDataTrecuta, factorSugestie, costuri) {
+    const bun = f => { const n = Number(f); return f != null && f !== '' && n > 0 && n !== 1 ? n : null; };
+    if (bun(factorPereche)) return { factor: bun(factorPereche), deUnde: 'pereche' };
+    if (factorSugestie !== undefined && bun(factorSugestie)) return { factor: bun(factorSugestie), deUnde: 'sugestie' };
+    const cm = Number(costuri && costuri.costMinus), cs = Number(costuri && costuri.costSursa);
+    const fdt = bun(factorDataTrecuta);
+    let dtRespins = null;
+    if (fdt) {
+      const r = cm > 0 && cs > 0 ? cs / cm : null;
+      if (r !== null && r >= 0.5 * fdt && r <= 2 * fdt && (fdt > 1 ? r * r >= fdt : r * r <= fdt)) return { factor: fdt, deUnde: 'data trecută' };
+      dtRespins = fdt;
+    }
+    const cu = o => (dtRespins ? { ...o, dtRespins } : o);
+    if (eBuc(codMinus) && !eBuc(codSursa)) {
+      const f = factorDinNume(numeSursa);
+      if (f && cm > 0 && cs > 0) {
+        const r = cs / cm;
+        if (r >= 0.5 * f && r <= 2 * f && r >= 1.5) return cu({ factor: f, deUnde: 'denumire' });
+      }
+    }
+    return cu({ factor: null, deUnde: null });
+  }
+  function nr(x) {
+    const r = Math.round(Number(x) * 10000) / 10000;
+    return String(Object.is(r, -0) ? 0 : r).replace('.', ',');
+  }
+  // Decizia 147: „buc.” numai lângă o cantitate întreagă sau cu factorul cunoscut.
+  function textStoc(cantitate, factor) {
+    const q = Number(cantitate) || 0;
+    const f = Number(factor);
+    if (factor != null && f > 0 && f !== 1) return nr(q) + ' seturi × ' + nr(f) + ' = ' + nr(q * f) + ' buc.';
+    if (Math.abs(q - Math.round(q)) <= TOLERANTA) return nr(Math.round(q)) + ' buc.';
+    return nr(q) + ' (set sau pachet — nu bucăți)';
+  }
+  // Decizia 144: avertismentul roșu „se vinde repede” când vânzările pe 4 săptămâni > ce rămâne după ce iei.
+  function stareSursa({ inStoc, rezerva, iau }) {
+    const s = Math.max(0, Number(inStoc) || 0), r = Number(rezerva) || 0, i = Number(iau) || 0;
+    const ramane = Math.max(0, s - i);
+    return { inStoc: s, ramane, avert: r > 0 && r > s - i + TOLERANTA };
+  }
+  // Decizia 148: trei părți, fiecare în ordinea venită — cu stoc liber; se vând repede; fără stoc (gri, cu motiv).
+  function ordoneazaSugestii(sugestii, randuri) {
+    const luatLa = {};
+    (randuri || []).forEach(r => {
+      if (STARI_PROPUSE.indexOf(r.stare) < 0 || !r.cod_sursa) return;
+      const l = luatLa[r.cod_sursa] || (luatLa[r.cod_sursa] = []);
+      if (l.indexOf(r.cod_minus) < 0) l.push(r.cod_minus);
+    });
+    const libere = [], repezi = [], fara = [];
+    (sugestii || []).forEach(s => {
+      const inStoc = Number(s.in_stoc_acum != null ? s.in_stoc_acum : s.stoc_liber_acum) || 0;
+      if (inStoc <= TOLERANTA) {
+        const l = luatLa[s.cod] || [];
+        const motiv = l.length ? 'luat deja la ' + l.slice(0, 3).join(', ') + (l.length > 3 ? ', …' : '') : 'nu mai are stoc';
+        fara.push(Object.assign({}, s, { faraStoc: true, motiv }));
+        return;
+      }
+      const repede = s.rezerva != null ? (Number(s.rezerva) > 0 && inStoc - Number(s.rezerva) <= TOLERANTA)
+        : !!s.se_vinde_repede;
+      if (repede) repezi.push(Object.assign({}, s, { repede: true }));
+      else libere.push(Object.assign({}, s));
+    });
+    return libere.concat(repezi, fara);
+  }
+
   return { GESTIUNI_REGLARE, NUME_IN_FISIER, TOLERANTA, Refuz, felDupaSursa, verificaNumeReglare, verificaPerioadaReglare,
-    alegeBalantaReglare, cifreControl, restMinus, ultimaZi, randuriIncarcare };
+    alegeBalantaReglare, cifreControl, restMinus, ultimaZi, randuriIncarcare,
+    eBuc, factorDinNume, factorSet, textStoc, stareSursa, ordoneazaSugestii };
 }));
