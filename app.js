@@ -1187,8 +1187,9 @@ function opresteInventarTimer() {
 }
 
 const INV_CATEGORII = [
-  { eticheta: 'Carte (30X)',   categorie: 'Carte',          prefix: '30X' },
-  { eticheta: 'Tot magazinul', categorie: 'Tot magazinul',  prefix: '' },
+  { eticheta: 'Carte (30X)',           categorie: 'Carte',          prefix: '30X' },
+  { eticheta: 'Tot, fără carte (30X)', categorie: 'Tot fără carte', prefix: '!30X' },
+  { eticheta: 'Tot magazinul',         categorie: 'Tot magazinul',  prefix: '' },
 ];
 
 function numeGestiune(cod) { return GEST_MAP[cod]?.nume || ('gestiunea ' + cod); }

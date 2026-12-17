@@ -155,6 +155,14 @@
     return r;
   }
 
+  // Banda portocalie la un produs din altă categorie. La „Tot fără X” produsul E X; altfel textul de până acum.
+  function mesajAltaCategorie(categorie) {
+    const c = String(categorie === null || categorie === undefined ? '' : categorie).trim();
+    const m = /^tot fără (.+)$/i.exec(c);
+    const cap = m ? 'E ' + m[1] : 'Nu e ' + c;
+    return cap + ' — nu se numără azi. Pune-l deoparte (dacă tastezi bucăți, se notează separat).';
+  }
+
   // Banda galbenă pentru produsul găsit numai în istoricul firmei.
   function mesajVechi(p) {
     p = p || {};
@@ -303,7 +311,7 @@
   return {
     CANTITATE_CONFIRMARE, CANTITATE_MAXIMA, LUNGIME_COD,
     curataCod, interpreteazaCantitate, genereazaId, creeazaCoada,
-    dataRo, pretRo, etichetaUm, liniiInfo, mesajVechi,
+    dataRo, pretRo, etichetaUm, liniiInfo, mesajVechi, mesajAltaCategorie,
     creeazaBlocaj, planAlarma, interpreteazaCautare,
     INCERCARI_MAXIME, ASTEPTARE_COD_MS, LIMITA_INCERCARI_MS, randuriNecunoscute,
   };

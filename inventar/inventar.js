@@ -768,7 +768,7 @@
     st.alegeri = [];
     if (p.alta_categorie) {
       sunet(false);
-      banda('Nu e ' + st.sesiune.categorie + ' — nu se numără azi. Pune-l deoparte (dacă tastezi bucăți, se notează separat).', 'portocaliu');
+      banda(L.mesajAltaCategorie(st.sesiune.categorie), 'portocaliu');
     } else if (p.vechi) {
       sunet(true);
       banda(L.mesajVechi(p), 'galben');
