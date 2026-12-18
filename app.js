@@ -51,6 +51,7 @@ const PAGINI = [
   { cod: 'reglare-negative',  titlu: 'Reglare negative', doarReglare: true },
   { cod: 'retururi',          titlu: 'Retururi spre depozit' },
   { cod: 'stoc',              titlu: 'Stoc' },
+  { cod: 'comenzi',           titlu: 'Comenzi la furnizori', doarComenzi: true },   // PLAN.md, secțiunea CM
   { cod: 'verificare-stocuri', titlu: 'Magazin vs. depozit' },
   { cod: 'inventar',          titlu: 'Inventar', doarAdmin: true },
   { cod: 'activitate',        titlu: 'Activitate', doarAdmin: true },
@@ -466,7 +467,7 @@ async function dupaLogin() {
     return;
   }
 
-  await Promise.all([incarcaStareDatelor(), incarcaSurse(), incarcaDreptReglare(), incarcaDreptMesaje()]);
+  await Promise.all([incarcaStareDatelor(), incarcaSurse(), incarcaDreptReglare(), incarcaDreptMesaje(), incarcaDreptComenzi()]);
   construiesteMeniu();
   puneMesajeSus();
   document.getElementById('ecran-auth').style.display = 'none';
@@ -482,6 +483,33 @@ async function incarcaDreptReglare() {
     const { data, error } = await stare.client.rpc('ar_rn_drept');
     stare.dreptReglare = error ? null : data;
   } catch (e) { stare.dreptReglare = null; }
+}
+// Comenzi la furnizori (PLAN.md, CM-8): cine vede pagina — oamenii de pe lista de comenzi și adminii. Prin acțiuni.
+async function incarcaDreptComenzi() {
+  try {
+    const r = window.Actiuni ? await Actiuni.executa(stare.client, 'comenzi_drept') : { ok: false };
+    stare.dreptComenzi = r.ok ? r.rezultat : null;
+  } catch (e) { stare.dreptComenzi = null; }
+}
+function incarcaComenziPagina() {
+  if (window.ComenziPagina) return Promise.resolve(window.ComenziPagina);
+  return new Promise((ok, nu) => {
+    const sc = document.createElement('script');
+    sc.src = 'comenzi/comenzi.js?v=20261218g';
+    sc.onload = () => window.ComenziPagina ? ok(window.ComenziPagina) : nu(new Error('comenzi.js nu s-a încărcat'));
+    sc.onerror = () => { sc.remove(); nu(new Error('nu pot încărca comenzi.js (internet?)')); };
+    document.head.appendChild(sc);
+  });
+}
+async function pagComenzi(filtre) {
+  const continut = document.getElementById('continut');
+  if (!stare.dreptComenzi || !stare.dreptComenzi.vede) {
+    continut.innerHTML = '<h2 class="titlu-pagina">Comenzi la furnizori</h2>'
+      + '<div class="mesaj">Pagina de comenzi e numai pentru oamenii care fac comenzi la furnizori.</div>';
+    return;
+  }
+  const P = await incarcaComenziPagina();
+  await P.pagina(filtre);
 }
 function incarcaReglarePagina() {
   if (window.ReglarePagina) return Promise.resolve(window.ReglarePagina);
@@ -510,6 +538,7 @@ function construiesteMeniu() {
     if (p.doarAdmin && stare.utilizator?.rol !== 'admin') continue;
     if (p.doarReglare && !stare.dreptReglare?.vede) continue;     // reglatorii și adminul (decizia 106)
     if (p.doarMesaje && !stare.mesaje?.scrie) continue;           // MS, decizia M9
+    if (p.doarComenzi && !stare.dreptComenzi?.vede) continue;     // CM-8: lista de comenzi și adminii
     const a = document.createElement('a');
     a.href = '#/' + p.cod;
     const n = p.cod === 'mesaje' && window.MesajeLogica ? MesajeLogica.eticheteMeniu(stare.mesaje) : 0;
@@ -534,6 +563,7 @@ async function routeaza() {
   document.title = document.title.replace(/^\(\d+\)\s*/, '');   // „(N)” de la codurile de clarificat
   opresteInventarTimer();         // pagina Inventar îşi cere singură datele la 10 s; la plecare se opreşte
   if (window.ReglarePagina) window.ReglarePagina.opreste();   // reglarea: ce făcea pagina veche nu mai desenează
+  if (window.ComenziPagina) window.ComenziPagina.opreste();   // comenzile: salvează ce era nesalvat, nu mai desenează
   const h = location.hash || '#/pe-scurt';
   const fara = h.replace(/^#\//, '');
   const [rutaBruta, qs] = fara.split('?');
@@ -628,6 +658,7 @@ async function routeaza() {
       case 'verificare-stocuri': await pagVerificareStocuri(filtre); break;
       case 'inventar':         await pagInventar(filtre); break;
       case 'reglare-negative': await pagReglareNegative(filtre); break;
+      case 'comenzi':          await pagComenzi(filtre); break;
       case 'activitate':       await pagActivitate(filtre); break;
       case 'mesaje':           await pagMesaje(); break;
       default:                 await pagPeScurt(); break;
@@ -4422,6 +4453,8 @@ async function init() {
     clearTimeout(stare.mesajCeas);
     stare.mesaje = null;
     puneMesajeSus();
+    if (window.ComenziPagina) await window.ComenziPagina.opreste();   // comenzi: salvează ce era nesalvat cu sesiunea omului care pleacă
+    stare.dreptComenzi = null;
     await stare.client.auth.signOut();
     stare.utilizator = null;
     document.getElementById('aplicatie').style.display = 'none';

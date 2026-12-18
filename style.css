@@ -899,3 +899,32 @@ table.rn-lista tr.rn-taiat td:not(:nth-last-child(2)) { text-decoration: line-th
   .user-box { flex-wrap: wrap; }
 }
 #fereastra-mesaj .eroare.reusit { color: var(--accent); }
+
+/* Comenzi la furnizori (PLAN.md, secțiunea CM) */
+.cmd-bara { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.cmd-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 10px 0; }
+.cmd-form select { min-width: 260px; }
+.cmd-scurtaturi { margin: 4px 0 10px; color: var(--muted, #666); }
+.cmd-nota, .cmd-perioada { margin: 6px 0; }
+.cmd-carduri { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.cmd-carduri > div { border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }
+.cmd-cap { display: grid; gap: 4px; margin: 8px 0; }
+.cmd-stare { display: inline-block; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--border); font-size: .9em; }
+.cmd-stare-finala { border-color: var(--warn); }
+.cmd-stare-trimisa { border-color: #2e7d32; }
+.cmd-stare-anulata { opacity: .6; }
+.cmd-semn { display: inline-block; font-size: .8em; padding: 0 6px; border-radius: 8px; background: rgba(0,0,0,.06); }
+.cmd-dece { font-size: .85em; min-width: 260px; }
+.cmd-tabel tr.cmd-fel-stagneaza { opacity: .7; }
+.cmd-cant { width: 5.5em; text-align: right; }
+.cmd-cant.cmd-schimbat { font-weight: 600; }
+.cmd-cant.cmd-gresit { outline: 2px solid var(--danger); }
+#cmd-msg .mesaj, #cmd-msg2 .mesaj, #cmd-intreb .mesaj, #continut .cmd-bara + .mesaj { padding: 8px 12px; text-align: left; margin: 8px 0; }
+.cmd-nume { cursor: pointer; text-decoration: underline dotted; }
+.cmd-gest td { font-size: .85em; background: rgba(0,0,0,.04); }
+.cmd-g { white-space: nowrap; }
+.cmd-banda-nesalvat { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 50; padding: 10px 14px; text-align: left; }
+.cmd-semn-nevandut { color: var(--warn); }
+/* Comenzi: capul tabelului centrat (cerut de Eugen 18.12) */
+#continut .cmd-tabel thead th, #cmd-gasite thead th { text-align: center; vertical-align: middle; }
+#continut .cmd-tabel td.num, #cmd-gasite td.num { text-align: center; }
