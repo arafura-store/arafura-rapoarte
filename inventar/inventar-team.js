@@ -241,17 +241,28 @@
       if (!index.has(k)) { index.set(k, texte.length); texte.push(k); }
       return index.get(k);
     };
+    // Stiluri în plus (19.12, foaia „Comandă” a comenzilor): 9 = cap (gros, centrat, linie groasă dedesubt),
+    // 10 = text centrat, 11 = număr („cant”) centrat. Intră în styles.xml NUMAI dacă o foaie le folosește,
+    // ca fișierele de până acum (inventar, reglare) să rămână octet cu octet la fel.
+    let stiluriNoi = false, formule = false;
     const celula = (ref, c) => {
       if (c === null || c === undefined || c === '') return '';
       if (typeof c === 'string') return '<c r="' + ref + '" s="1" t="s"><v>' + s(c) + '</v></c>';
+      if (typeof c === 'object' && typeof c.f === 'string') {        // formulă scrisă de program (nu din date)
+        stiluriNoi = true; formule = true;
+        return '<c r="' + ref + '" s="' + (c.centru ? 11 : 0) + '"><f>' + xml(c.f) + '</f></c>';
+      }
       if (typeof c === 'object' && typeof c.text === 'string') {
         if (c.text === '') return '';
-        return '<c r="' + ref + '" s="' + (c.gros ? 5 : 1) + '" t="s"><v>' + s(c.text) + '</v></c>';
+        if (c.cap || c.centru) stiluriNoi = true;
+        return '<c r="' + ref + '" s="' + (c.cap ? 9 : c.centru ? 10 : c.gros ? 5 : 1) + '" t="s"><v>' + s(c.text) + '</v></c>';
       }
       if (typeof c === 'object' && typeof c.n === 'number') {
         if (!Number.isFinite(c.n)) throw new Error('Excel: număr greșit în celula ' + ref);
         const f = FEL_NUMAR[c.fel || 'cant'];
         if (!f) throw new Error('Excel: fel de număr necunoscut „' + c.fel + '” în celula ' + ref);
+        if (c.centru && (c.fel || 'cant') !== 'cant') throw new Error('Excel: „centru” merge numai pe cantități, în celula ' + ref);
+        if (c.centru) { stiluriNoi = true; return '<c r="' + ref + '" s="11"><v>' + textZecimale(c.n, f[0]) + '</v></c>'; }
         return '<c r="' + ref + '" s="' + (c.gros ? f[1] + 4 : f[1]) + '"><v>' + textZecimale(c.n, f[0]) + '</v></c>';
       }
       throw new Error('Excel: celulă necunoscută în ' + ref);
@@ -262,10 +273,21 @@
         const cc = (rr || []).map((c, i) => celula(coloana(i) + nr, c)).join('');
         return cc ? '<row r="' + nr + '">' + cc + '</row>' : '';
       }).join('');
+      const ascunse = new Set(Array.isArray(f.ascunse) ? f.ascunse : []);
       const latimi = Array.isArray(f.latimi) && f.latimi.length
-        ? '<cols>' + f.latimi.map((l, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + l + '" customWidth="1"/>').join('') + '</cols>'
+        ? '<cols>' + f.latimi.map((l, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + l + '" customWidth="1"'
+          + (ascunse.has(i) ? ' hidden="1"' : '') + '/>').join('') + '</cols>'
         : '';
-      return ANTET + '<worksheet xmlns="' + NS + '">' + latimi + (r ? '<sheetData>' + r + '</sheetData>' : '<sheetData/>') + '</worksheet>';
+      // „ingheata”: primele N rânduri rămân sus la derulare
+      const ing = Number.isInteger(f.ingheata) && f.ingheata > 0
+        ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="' + f.ingheata + '" topLeftCell="A' + (f.ingheata + 1)
+          + '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+        : '';
+      // „unite”: celule unite, ex. ['D5:E5'] (capul pe două rânduri)
+      const unite = Array.isArray(f.unite) && f.unite.length
+        ? '<mergeCells count="' + f.unite.length + '">' + f.unite.map(u => '<mergeCell ref="' + xml(String(u)) + '"/>').join('') + '</mergeCells>'
+        : '';
+      return ANTET + '<worksheet xmlns="' + NS + '">' + ing + latimi + (r ? '<sheetData>' + r + '</sheetData>' : '<sheetData/>') + unite + '</worksheet>';
     });
     const sst = ANTET + '<sst xmlns="' + NS + '" count="' + texte.length + '" uniqueCount="' + texte.length + '">'
       + texte.map(t => '<si><t' + (/^\s|\s$/.test(t) ? ' xml:space="preserve"' : '') + '>' + xml(t) + '</t></si>').join('')
@@ -277,15 +299,24 @@
       + '<numFmt numFmtId="166" formatCode="#,##0.###"/></numFmts>'
       + '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
       + '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
-      + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+      + (stiluriNoi
+        ? '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'
+          + '<border><left/><right/><top/><bottom style="medium"><color auto="1"/></bottom><diagonal/></border></borders>'
+        : '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>')
       + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-      + '<cellXfs count="9">' + xf(0, 0) + xf(49, 0) + xf(0, 0) + xf(164, 0) + xf(165, 0)
-      + xf(49, 1) + xf(0, 1) + xf(164, 1) + xf(165, 1) + '</cellXfs>'
+      + '<cellXfs count="' + (stiluriNoi ? 12 : 9) + '">' + xf(0, 0) + xf(49, 0) + xf(0, 0) + xf(164, 0) + xf(165, 0)
+      + xf(49, 1) + xf(0, 1) + xf(164, 1) + xf(165, 1)
+      + (stiluriNoi
+        ? '<xf numFmtId="49" fontId="1" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1">'
+          + '<alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+          + '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="center"/></xf>'
+          + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf>'
+        : '') + '</cellXfs>'
       + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
       + '</styleSheet>';
     const workbook = ANTET + '<workbook xmlns="' + NS + '" xmlns:r="' + NS_R + '"><sheets>'
       + foi.map((f, i) => '<sheet name="' + xml(f.nume) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('')
-      + '</sheets></workbook>';
+      + '</sheets>' + (formule ? '<calcPr calcId="191029" fullCalcOnLoad="1"/>' : '') + '</workbook>';
     const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
     const wbRels = ANTET + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
       + foi.map((f, i) => '<Relationship Id="rId' + (i + 1) + '" Type="' + REL + 'worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('')

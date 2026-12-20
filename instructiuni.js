@@ -510,70 +510,85 @@ window.ARAFURA_INSTRUCTIUNI = {
     'comenzi': {
       laCe: `
         <p>Aici faci comenzile la furnizori. Pagina o văd numai oamenii care fac comenzi (şi administratorii); magazinele nu o văd. Fiecare poate face comandă la orice furnizor şi poate vedea situaţia oricărui furnizor.</p>
-        <p>Pentru fiecare produs al furnizorului vezi pe un singur ecran: cât se vinde acum, cât s-a vândut în aceeaşi perioadă anul trecut şi acum doi ani, ce stoc e în depozit, în magazine şi pe drum, şi o cantitate propusă. Propunerea e o sugestie: cantitatea o hotărăşti tu.</p>
-        <p>Propunerea nu se bizuie pe marfa care stă nevândută într-un magazin: aceea nu se scade din necesar, dar o vezi pe rând.</p>`,
+        <p>Pentru fiecare produs al furnizorului vezi, pe un singur rând, <strong>depozitul şi fiecare magazin</strong>: ce stoc are acum, cât a vândut într-o perioadă din trecut aleasă de tine şi câte zile a stat fără marfă în acea perioadă. Din ele programul socoteşte o cantitate propusă. Propunerea e o sugestie: cantitatea o hotărăşti tu.</p>`,
       pasCuPas: `
         <ol>
           <li>Apeşi „Comandă nouă” şi alegi furnizorul.</li>
-          <li>Alegi <strong>perioada pentru care vrei să-ţi ajungă marfa</strong>: două date, „de la” şi „până la”. Le alegi la fiecare comandă. Perioada poate fi şi din viitor (de exemplu, în mai comanzi pentru septembrie, când furnizorii au oferte bune). Butoanele „2 / 4 / 6 / 8 / 12 săpt.” completează repede cele două date, începând de azi.</li>
-          <li>Apeşi „Arată propunerea”. Programul socoteşte pentru fiecare produs cât ar trebui comandat.</li>
-          <li>Te uiţi pe listă. Dacă e bine, apeşi „Fă comanda din propunere”; dacă vrei să pui tu totul de mână, apeşi „Comandă goală”.</li>
-          <li>În comandă schimbi cantităţile (0 scoate rândul), adaugi produse cu „Adaugă un produs” şi apeşi „Salvează”. Comanda e încă <strong>ciornă</strong>: n-a plecat nicăieri.</li>
-          <li>Când e gata, apeşi „Finalizează”. Apoi „Descarcă Excel pentru furnizor” (cod de bare, denumire, cantitate) şi trimiţi fişierul furnizorului, din e-mailul tău.</li>
-          <li>După ce ai trimis-o, apeşi „Am trimis-o”. Comanda devine <strong>trimisă</strong>.</li>
+          <li>Alegi <strong>perioada din trecut la care te uiţi</strong> („Mă uit la vânzările din”). E alegerea cea mai importantă: din vânzările acestei perioade se socoteşte totul. Butoanele „2 / 4 / 8 / 12 săpt.” iau ultimele săptămâni până la ziua datelor. Pentru marfa care se vinde mai ales într-o anumită parte a anului (rechizite la început de şcoală, felicitări de sărbători), apasă „Aceeaşi perioadă anul trecut”.</li>
+          <li>Alegi <strong>perioada pentru care comanzi</strong> („Comand pentru”): de la, până la. Butoanele „2 / 4 / 6 / 8 / 12 săpt.” pornesc de azi. Din această perioadă contează numai câte zile are.</li>
+          <li>Apeşi „Arată propunerea”. Te uiţi pe tabel; click pe un rând îţi arată socoteala, pentru depozit şi magazin cu magazin.</li>
+          <li>Apeşi „Fă comanda din propunere” (sau „Comandă goală”, dacă vrei să pui totul de mână).</li>
+          <li>În comandă schimbi cantităţile din coloana „Comand” (0 scoate rândul). Cu „Arată şi produsele care nu sunt în comandă” apar şi celelalte produse ale furnizorului, cu căsuţa goală: ce primeşte cantitate intră în comandă. Apeşi „Salvează”. Comanda e încă <strong>ciornă</strong>: n-a plecat nicăieri.</li>
+          <li>Când e gata, apeşi „Finalizează”, apoi „Descarcă Excel pentru furnizor” şi trimiţi fişierul furnizorului, din e-mailul tău. După ce ai trimis-o, apeşi „Am trimis-o”.</li>
         </ol>`,
       rationament: `
+        <p>Pentru fiecare produs, programul ia pe rând depozitul şi magazinele:</p>
         <ol>
-          <li><strong>Anul trecut</strong>: cât s-a vândut produsul pe toată firma în aceeaşi perioadă, anul trecut.</li>
-          <li><strong>Ritmul de acum</strong>: cât se vinde în ultimele 8 săptămâni faţă de aceleaşi 8 săptămâni de anul trecut. La produsele cu puţine vânzări se ia ritmul întregului furnizor, ca să nu sară din întâmplare. La produsele noi, fără an trecut, se porneşte de la ce se vinde acum.</li>
-          <li><strong>Estimare</strong> = vânzarea de anul trecut din perioada aleasă × ritmul de acum.</li>
-          <li><strong>Ce vom avea atunci</strong> = stocul de acum pe care ne putem bizui: depozitul, marfa pe drum şi stocul magazinelor care vând produsul. Stocul unui magazin care are produsul, dar n-a vândut nicio bucată din el în ultimele 8 săptămâni — deşi în firmă produsul se vinde — nu se pune la socoteală. Din ce rămâne se scade ce se va vinde de azi până începe perioada. Nu coboară sub zero.</li>
-          <li><strong>Propus</strong> = estimare − ce vom avea atunci, rotunjit în sus; niciodată sub zero.</li>
+          <li><strong>Vânzarea pe zi</strong> = cât a vândut magazinul în perioada din trecut ÷ zilele în care a avut marfă.</li>
+          <li><strong>Nevoia</strong> = vânzarea pe zi × zilele perioadei pentru care comanzi.</li>
+          <li><strong>Lipsa</strong> = nevoia − stocul magazinului. Dacă magazinul are mai mult decât îi trebuie, lipsa lui e zero, iar ce are în plus NU se scade din comandă (se vede la „Arată: Cu marfă de mutat” şi în Excel, foaia „Detalii pe magazine”).</li>
+          <li><strong>Depozitul</strong> se socoteşte la fel: vânzarea lui sunt facturile şi avizele (vânzarea en gros, către firme), făcute din depozit sau din Showroom. Nevoia lui = vânzarea pe zi × zilele perioadei.</li>
+          <li><strong>Necesar</strong> = nevoia depozitului + lipsurile magazinelor. <strong>Propus</strong> = necesar − stocul din depozit − marfa pe drum, rotunjit în sus; niciodată sub zero.</li>
         </ol>
-        <p><em>Exemplu inventat, perioadă care începe acum:</em> anul trecut, în aceleaşi 4 săptămâni, s-au vândut 100 de bucăţi; anul acesta produsul merge la 120%; estimarea e 120. Firma are 50 pe stoc; propus = 120 − 50 = 70.</p>
-        <p><em>Exemplu inventat, „în mai pentru septembrie”:</em> anul trecut, în septembrie, s-au vândut 300 de bucăţi; ritmul e 100%, deci estimarea e 300. Firma are acum 200, dar până în septembrie se vând cam 160, aşa că atunci vor rămâne 40; propus = 300 − 40 = 260. Estimarea porneşte de la septembrie de anul trecut, nu de la ce se vinde în mai.</p>
-        <p><em>Exemplu inventat, marfă nevândută într-un magazin:</em> estimarea e 40. Firma are 40 de bucăţi: 10 în magazinul A, care vinde, şi 30 în magazinul B, care n-a vândut niciuna în 8 săptămâni. Socotim numai cu cele 10; propus = 40 − 10 = 30. Pe rând apare semnul „30 buc. stau nevândute în magazinul B”.</p>
-        <p>Regulile mici: depozitele se socotesc mereu întregi; marfa sosită de curând într-un magazin nu e socotită nevândută; regula se aplică numai produselor care se vând în firmă cu cel puţin o bucată pe săptămână; produsul care nu se vinde nicăieri rămâne „stagnează”.</p>
-        <p>Programul socoteşte pe <strong>săptămâni întregi</strong>, de câte 7 zile, numărate de la ziua datelor, pentru că vânzările sunt ţinute pe săptămâni. De aceea, sub perioada aleasă de tine scrie şi „Socotit pe …”: perioada rotunjită la săptămâni întregi.</p>
-        <p>Produsul care nu s-a vândut deloc în 8 săptămâni, dar are stoc, <strong>stagnează</strong> şi nu se propune. Produsul care n-a avut stoc (n-a avut ce vinde) sau care e de sezon, dar anul trecut s-a vândut în perioada aleasă, se propune <strong>„după anul trecut”</strong>, cu semn vizibil: acolo hotărăşti tu.</p>`,
+        <p>Stocul depozitului se scade o singură dată: acoperă întâi vânzarea en gros, iar ce rămâne acoperă lipsa magazinelor.</p>
+        <p><strong>De ce se împarte la zilele cu marfă:</strong> un magazin care a stat jumătate din perioadă fără marfă n-a avut ce vinde în acele zile. Dacă am împărţi la toată perioada, ar părea că produsul se vinde de două ori mai încet decât se vinde de fapt.</p>
+        <p><em>Exemplu inventat.</em> Perioada din trecut: 28 de zile; comanzi pentru 28 de zile; depozitul are 4 bucăţi, pe drum nu e nimic.</p>
+        <ul>
+          <li>Magazinul A a vândut 14 bucăţi, dar a avut marfă numai 14 zile din 28: 14 ÷ 14 = 1 pe zi; nevoia = 1 × 28 = 28; are 8; lipsa = 20.</li>
+          <li>Magazinul B a vândut 7 bucăţi în 28 de zile cu marfă: 0,25 pe zi; nevoia = 7; are 12; lipsa = 0, iar 5 bucăţi „se pot muta” de la B la A.</li>
+          <li>Magazinul C a avut marfă numai 3 zile: nu se poate socoti (sub 7 zile) şi apare „?”. Hotărăşti tu dacă pui ceva pentru el.</li>
+          <li>Depozitul a vândut cu factură 28 de bucăţi în 28 de zile cu marfă: 1 pe zi; nevoia = 28.</li>
+          <li>Necesar = 28 (depozit) + 20 (magazine) = 48 (?); propus = 48 − 4 (depozit) − 0 (pe drum) = 44.</li>
+        </ul>
+        <p><strong>Showroom-ul</strong> se socoteşte ca un magazin: vânzările lui sunt bonurile date acolo. El ia marfa şi direct din depozit, de aceea „are marfă” şi în zilele în care stocul lui e zero, dar depozitul are.</p>
+        <p><strong>Stagnează</strong> (galben, la stoc) înseamnă că marfa stă într-un magazin fără să se vândă. Când perioada din trecut are cel puţin 28 de zile: magazinul a avut marfă în cel puţin 90% din zile, n-a vândut nimic, iar alte magazine sau depozitul au vândut produsul. Când perioada e mai scurtă: magazinul n-a vândut nimic în ultimele 8 săptămâni, deşi avea marfă.</p>`,
       cifre: `
         <dl>
-          <dt>Anul trecut, aceeaşi perioadă</dt><dd>bucăţile vândute pe toată firma în aceleaşi săptămâni, cu un an în urmă. Intră în calcul.</dd>
-          <dt>Acum 2 ani</dt><dd>acelaşi lucru, cu doi ani în urmă; numai de privit, nu intră în calcul. „—” înseamnă că istoricul nu ajunge atât de departe (nu că s-au vândut 0).</dd>
-          <dt>Vândut 8 săpt.*</dt><dd>ce s-a vândut în ultimele 8 săptămâni pe toată firma: bonuri, facturi şi avize, pe toate gestiunile. De aceea poate fi mai mare decât în pagina „Stoc”, care arată numai bonurile din magazine.</dd>
-          <dt>Depozit / Magazine / Pe drum</dt><dd>stocul de acum: depozitele centrale, restul gestiunilor şi marfa pe drum. „Magazine” arată tot stocul din magazine, şi pe cel care stă nevândut. Se scad din necesar, în afară de marfa care stă nevândută.</dd>
-          <dt>„stau nevândute în …”</dt><dd>semnul de sub denumire: câte bucăţi stau într-un magazin care n-a vândut produsul în 8 săptămâni şi în ce magazine. Aceste bucăţi au fost scoase din socoteală.</dd>
-          <dt>Magazine în lipsă</dt><dd>în câte magazine produsul lipseşte sau se termină.</dd>
-          <dt>Se vinde până atunci / Rămâne</dt><dd>numai la o perioadă din viitor: cât se vinde de azi până începe perioada şi ce rămâne atunci din stocul de acum.</dd>
-          <dt>Propus</dt><dd>cantitatea socotită de program. „De ce”, la capătul rândului, arată socoteala în cuvinte.</dd>
+          <dt>STOC ACUM</dt><dd>stocul de azi. „Depozit” = depozitele centrale adunate; apoi Showroom-ul şi fiecare magazin. <span>Roşu</span> = magazinul a avut produsul (măcar o zi, din aprilie 2024 încoace), dar acum nu mai are stoc. <span>Galben</span> = marfa stagnează acolo. <span>Albastru, cu „—”</span> = magazinul n-a avut niciodată produsul. Fără culoare = are stoc. La „Depozit”, roşu = depozitul nu are stoc, albastru cu „—” = depozitul n-a avut niciodată produsul (în istoricul nostru, din aprilie 2024; marfa mai veche din magazine poate să fi trecut totuşi prin depozit).</dd>
+          <dt>VÂNDUT ÎN PERIOADĂ</dt><dd>bucăţile vândute în perioada din trecut. „Depozit” = ce s-a vândut cu factură sau cu aviz (en gros), din depozit sau din Showroom; apoi Showroom-ul şi fiecare magazin, cu bonurile lor.</dd>
+          <dt>Semnul de sub „vândut”</dt><dd><code>–</code> = a avut marfă tot timpul; <code>5 z fără</code> = a stat 5 zile fără marfă; <code>⛔ 11 z fără</code> = a avut marfă mai puţin de 7 zile, nu se poate socoti (vezi „?” la Propus); <strong>niciodată</strong> = n-a avut niciodată produsul. <code>!</code> lângă cifra depozitului = comandă en gros mare, făcută o dată (vezi „Atenţie”). Ţine mouse-ul deasupra ca să vezi propoziţia întreagă.</dd>
+          <dt>Stocul roşu sau galben</dt><dd>cu mouse-ul pe el vezi şi data ultimei vânzări din acel loc.</dd>
+          <dt>Comand de la tastatură</dt><dd>după ce scrii cantitatea, Enter, săgeata în jos sau Page Down te duce la căsuţa de dedesubt; săgeata în sus sau Page Up, la cea de deasupra.</dd>
+          <dt>„44 ?” la Propus</dt><dd>cel puţin un loc n-a avut marfă destule zile în perioadă (sub 7), aşa că nu ştim cât ar fi vândut: nu e cuprins în propus, acolo hotărăşti tu. Cu mouse-ul pe propus vezi locurile fără marfă şi pe cele care n-au avut niciodată produsul. Necesarul (calculul) îl vezi la click pe rând.</dd>
+          <dt>Pe drum</dt><dd>marfa plecată spre magazine şi încă neprimită; se scade din propunere.</dd>
+          <dt>Propus</dt><dd>cantitatea socotită de program.</dd>
+          <dt>Comand</dt><dd>cantitatea din comandă; porneşte de la „Propus” şi o schimbi tu. Cifra îngroşată = ai schimbat-o.</dd>
+          <dt>„Se pot muta”</dt><dd>în Excel, foaia „Detalii pe magazine”: un magazin are în plus, altul are lipsă. E numai informaţie; mutările vor avea pagina lor.</dd>
           <dt>Stările comenzii</dt><dd><strong>ciornă</strong> = se lucrează la ea; <strong>finală</strong> = gata de trimis; <strong>trimisă</strong> = ai trimis-o furnizorului; <strong>anulată</strong> = s-a renunţat la ea.</dd>
         </dl>`,
       filtre: `
         <ul>
+          <li><strong>„Arată / ascunde magazinele”</strong>: lasă numai codul, denumirea, cele două coloane „Depozit”, pe drum, propus şi comand; pagina ţine minte alegerea.</li>
+          <li><strong>„Arată”</strong>: Propuse, Toate, Cu locuri fără marfă în perioadă, Cu marfă de mutat, Cu marfă care stagnează, Cu o comandă en gros mare (o singură zi). <strong>„Ordonează”</strong>: după propus sau după denumire. <strong>„Caută”</strong>: după nume, cod sau cod de bare. Familia (opţional) restrânge la o familie.</li>
+          <li><strong>Click pe un rând</strong>: socoteala pentru depozit şi magazin cu magazin, până la „propus”. Al doilea click o închide.</li>
+          <li><strong>„Descarcă în Excel”</strong>: aceleaşi rânduri ca în pagină (după „Arată” şi „Ordonează”), în trei foi: <strong>Comandă</strong> (forma simplă, cu stocul pe fiecare loc), <strong>FINAL</strong> (cod de bare, denumire, cantitate — se umple singură cu ce scrii la „Comand” în foaia Comandă) şi <strong>Detalii pe magazine</strong> (tot calculul). Dacă Excel deschide fişierul în „Vizualizare protejată”, apasă „Activare editare”, altfel foaia FINAL pare goală.</li>
+          <li><strong>„Descarcă Excel pentru furnizor”</strong> (după „Finalizează”): numai cod de bare, denumire şi cantitate.</li>
           <li>În listă: filtrul pe stare şi „numai ale mele”.</li>
-          <li>La propunere: „Arată” alege între Propuse, Toate, Stagnează, După anul trecut şi Cu marfă nevândută în magazine; „Caută” găseşte după nume, cod sau cod de bare. Familia (opţional) restrânge propunerea la o familie.</li>
-          <li>În comandă: „Caută în rânduri” ascunde rândurile care nu se potrivesc. Click pe denumire arată stocul pe fiecare gestiune.</li>
-          <li>„Descarcă Excel pentru furnizor” (numai după „Finalizează”): fişierul pentru furnizor, cu cod de bare, denumire şi cantitate.</li>
-          <li>„Descarcă foaia de lucru”: toate coloanele, pentru tine.</li>
         </ul>`,
       atentie: `
         <ul>
-          <li><strong>„stau nevândute în …”</strong>: marfa există în firmă, dar nu acolo unde se vinde. Înainte să comanzi, gândeşte-te dacă poate fi mutată la magazinele care o vând; dacă se mută, scade tu cantitatea din comandă. Pagina pentru mutarea mărfii între magazine va veni mai târziu.</li>
-          <li><strong>„Ai deja comenzi deschise la acest furnizor”</strong>: marfa deja comandată şi neprimită NU se scade singură din propunere. Deschide comanda veche şi vezi ce ai cerut deja.</li>
-          <li>La o perioadă din viitor, comenzile obişnuite pe care le mai faci între timp NU sunt socotite.</li>
-          <li>Când marfa e în magazine care o vând, dar nu în depozit, poate fi o problemă de împărţire, nu de comandă: uită-te la coloanele „Depozit”, „Magazine” şi „Magazine în lipsă”.</li>
+          <li><strong>Perioada din trecut hotărăşte tot.</strong> Pentru marfa care se vinde mai ales într-o parte a anului, ia aceeaşi perioadă de anul trecut. O perioadă foarte scurtă dă cifre care sar de la o săptămână la alta.</li>
+          <li><strong>„?” = hotărăşti tu</strong>: programul n-a avut din ce socoti pentru acel loc (magazin sau depozit).</li>
+          <li><strong>Vânzările cu factură sau aviz</strong> sunt vânzarea depozitului şi intră în socoteală, în coloana „Depozit” de la vândut.</li>
+          <li><strong>Vânzarea en gros vine din comenzi mari şi rare.</strong> Când o singură zi face cel puţin jumătate din ce a vândut depozitul în perioadă, lângă cifră apare „!” (comandă en gros mare, făcută o dată). Acea zi <strong>nu e în propus</strong>: programul socoteşte fără ea, ca să nu presupună că o comandă mare se repetă. Ţine mouse-ul pe cifră ca să vezi cât ar fi propus cu ea; adaug-o tu dacă acel client comandă din nou. Pentru marfa vândută mai ales en gros, alege o perioadă din trecut mai lungă (12 săptămâni sau aceeaşi perioadă de anul trecut): cifrele sar mai puţin.</li>
+          <li>Depozitul fără marfă în toată perioada şi fără nicio factură se socoteşte zero, fără „?”: dacă ştii că produsul se vinde en gros, pune tu cantitatea.</li>
+          <li>Din perioada pentru care comanzi contează <strong>numai câte zile are</strong>. Dacă începe mai târziu, ce se vinde până atunci NU se scade din stoc; dacă vrei marfă şi până atunci, alege perioada de azi.</li>
+          <li><strong>„Se pot muta”</strong> e numai informaţie: dacă muţi marfa între magazine, scade tu din comandă.</li>
+          <li><strong>„Ai deja comenzi deschise la acest furnizor”</strong>: marfa deja comandată şi neprimită NU se scade singură din propunere.</li>
           <li>Baxul (câte bucăţi are un ambalaj) îl rotunjeşti tu, de mână.</li>
-          <li>La vârfuri cu dată care se mută de la an la an (Paştele, începutul şcolii), alege o perioadă ceva mai largă, ca vârful de anul trecut să intre sigur în socoteală.</li>
-          <li>O factură mare către o firmă poate umfla „acum” sau „anul trecut”: cifrele se văd pe rând, corectează cantitatea de mână.</li>
-          <li>„Comanda a fost schimbată între timp de altcineva”: pagina o încarcă din nou; fă din nou ultima schimbare.</li>
-          <li>Dacă pleci de pe comandă cu schimbări nesalvate, ele se salvează singure.</li>
-          <li>„Rânduri fără cod de bare”: furnizorul nu va recunoaşte acele rânduri; scrie-i denumirea sau caută codul.</li>
+          <li>Pentru luna care încă nu s-a închis, zilele fără marfă pot fi cu câteva zile mai multe decât în realitate; după închiderea lunii se îndreaptă singure.</li>
+          <li>Comenzile făcute înainte de această pagină se deschid cu tabelul vechi şi cifrele de atunci.</li>
+          <li>Cifrele sunt la ziua datelor (scrisă sus). „Cifrele pe magazine se pregătesc” = aşteaptă câteva minute şi încearcă din nou.</li>
+          <li>Dacă pleci de pe comandă cu schimbări nesalvate, ele se salvează singure. „Comanda a fost schimbată între timp de altcineva”: pagina o încarcă din nou; fă din nou ultima schimbare.</li>
         </ul>`,
       intrebari: `
         <dl>
-          <dt>De ce îmi propune să comand, dacă firma are marfă pe stoc?</dt><dd>Pentru că o parte din marfă stă într-un magazin care nu o vinde (vezi semnul „stau nevândute în …”). Dacă o poţi muta la magazinele care o vând, comandă mai puţin.</dd>
-          <dt>Pleacă e-mailul singur?</dt><dd>Nu. Deocamdată descarci Excelul, îl trimiţi tu furnizorului şi apeşi „Am trimis-o”. „Pregăteşte e-mailul” pune doar o ciornă, pe care o aprobă un administrator.</dd>
-          <dt>Cât de proaspete sunt cifrele?</dt><dd>Sunt „la ziua datelor” (scrisă sus), nu la minut.</dd>
+          <dt>De ce apare „?” la propus?</dt><dd>Un magazin (sau depozitul) a avut marfă mai puţin de 7 zile în perioada din trecut, deci nu se ştie cât vinde. Click pe rând arată care; pune tu cantitatea pentru el.</dd>
+          <dt>De ce îmi propune să comand, dacă un magazin are marfă în plus?</dt><dd>Marfa în plus a unui magazin nu se scade singură, pentru că nu se mută singură. Dacă o muţi (vezi „Arată: Cu marfă de mutat”), comandă mai puţin.</dd>
+          <dt>De ce Showroom-ul are „–” deşi stocul lui e zero?</dt><dd>Showroom-ul ia marfa şi direct din depozit: cât depozitul are marfă, Showroom-ul o poate vinde.</dd>
+          <dt>De ce a crescut cantitatea propusă?</dt><dd>Acum intră în socoteală şi vânzarea en gros a depozitului (facturi şi avize). Click pe rând arată cât vine de la depozit şi cât de la magazine.</dd>
+          <dt>Ce fac la un rând cu „!”?</dt><dd>Verifici dacă acel client mai comandă în perioada pentru care faci necesarul. Dacă da, adaugă tu acea comandă (cât ar fi propus cu ea vezi când ţii mouse-ul pe cifră); dacă nu, laşi propunerea aşa.</dd>
+          <dt>Pleacă e-mailul singur?</dt><dd>Nu. Descarci Excelul, îl trimiţi tu furnizorului şi apeşi „Am trimis-o”. „Pregăteşte e-mailul” pune doar o ciornă, pe care o aprobă un administrator.</dd>
           <dt>Pot schimba comanda altcuiva?</dt><dd>O vezi, dar o schimbă numai cel care a făcut-o sau un administrator.</dd>
           <dt>Am greşit după „Finalizează”.</dt><dd>Apasă „Redeschide”: comanda devine din nou ciornă.</dd>
         </dl>`,

@@ -1,4 +1,4 @@
-// Pagina „Comenzi la furnizori” (PLAN.md, secțiunea CM, pașii CM-8 … CM-10).
+// Pagina „Comenzi la furnizori” (PLAN.md, secțiunea CM, pașii CM-8 … CM-10, CM-32 … CM-33).
 // Încărcată de app.js abia la deschiderea paginii. Toate cererile trec prin acțiuni (window.Actiuni.executa),
 // niciodată direct la tabele. Folosește ajutoarele din app.js: stare, escapeHtml, fmtNr, fmtDataOra, routeaza,
 // descarcaFisier, descarcaCsv, incarcaInventarTeam, initSelecteCautabile.
@@ -57,7 +57,7 @@
         + '<div class="mesaj">Pagina de comenzi e numai pentru oamenii care fac comenzi la furnizori.</div>';
       return;
     }
-    await incarcaScript('comenzi/comenzi-logica.js?v=20261218e', 'ComenziLogica');
+    await incarcaScript('comenzi/comenzi-logica.js?v=20261220n', 'ComenziLogica');
     if (g !== generatie) return;
     if (filtre.id) return vedereComanda(g, filtre.id);
     if (filtre.nou) return vedereNoua(g, filtre);
@@ -112,7 +112,7 @@
     const rows = z.randuri.map(c => `<tr class="clickabil" data-id="${c.id}">
         <td>${c.id}</td><td>${h(c.furnizor)}</td><td>${h(L().lung(c.cerut_de_la))} – ${h(L().lung(c.cerut_pana_la))}</td>
         <td><span class="cmd-stare cmd-stare-${h(c.stare)}">${h(STARE[c.stare] || c.stare)}</span></td>
-        <td>${h(c.creat_de_nume)}${c.a_mea ? ' (eu)' : ''}</td><td>${h(fmtDataOra(c.creat_la))}</td>
+        <td>${h(c.creat_de_nume)}</td><td>${h(fmtDataOra(c.creat_la))}</td>
         <td class="num">${n0(c.nr_randuri)}</td><td class="num">${n0(c.bucati)}</td><td class="num">${lei(c.valoare)}</td></tr>`).join('');
     continut.innerHTML = `<h2 class="titlu-pagina">Comenzi la furnizori</h2>
       <div class="cmd-bara">
@@ -150,127 +150,300 @@
     return furnizoriCache;
   }
 
+  // ----------------------------------------------------------------- tabelul pe magazine (CM-32, CM-33, CM-45)
+  // randuri: din comanda_propunere (socoteala 2) sau din poza rândurilor unei comenzi noi.
+  // opt = { cuComand, cuMagazine, zileA, zileB, trecut: {de_la, pana_la}, editabila, acum: {cod: q}, nuIn: Set de coduri care nu sunt în comandă }
+  // K79: STOC ACUM și VÂNDUT ÎN PERIOADĂ au aceleași 8 coloane (Depozit, Showroom, cele 6 magazine); cu magazinele ascunse rămân cele două „Depozit”.
+  // Eugen, 20.12: în pagină numele întregi ale locurilor (nu prescurtările) — vin din bază (ar_cmd_locuri_nume)
+  const cuNume = locuri => (locuri || []).map(l => Object.assign({}, l, { scurt: l.nume || l.scurt }));
+  function tabelMagazine(randuri, locuri, opt) {
+    const loc = cuNume(locuri);
+    const mg = !!opt.cuMagazine;
+    const nl = mg ? loc.length : 0;
+    const tr = opt.trecut || {};
+    const perTxt = tr.de_la && tr.pana_la ? ` (${h(L().scurt(tr.de_la))} – ${h(L().scurt(tr.pana_la))})` : '';
+    const cap = `<tr><th rowspan="2" class="cmd-c-cod">Cod</th><th rowspan="2" class="cmd-c-den">Denumire</th>`
+      + `<th colspan="${nl + 1}" class="cmd-grup">${mg ? 'STOC ACUM' : 'STOC'}</th><th colspan="${nl + 1}" class="cmd-grup">${mg ? 'VÂNDUT ÎN PERIOADĂ' + perTxt : 'VÂNDUT'}</th>`
+      + `<th rowspan="2" class="cmd-grup">Pe drum</th><th rowspan="2">Propus</th>${opt.cuComand ? `<th rowspan="2">Comand</th>` : ''}</tr>`
+      + `<tr><th class="cmd-grup cmd-dep">Depozit</th>${mg ? loc.map(l => `<th>${h(l.scurt)}</th>`).join('') : ''}`
+      + `<th class="cmd-grup cmd-dep">Depozit</th>${mg ? loc.map(l => `<th>${h(l.scurt)}</th>`).join('') : ''}</tr>`;
+    const subSemn = z => [z.semn, z.sub].filter(Boolean).join(' ');
+    // Eugen, 20.12: pe stocul roșu și galben — și data ultimei vânzări din acel loc
+    // depozitul: vânzarea en gros și ultima ieșire spre magazine (Eugen, 20.12)
+    const ultimaVzDep = r => !('ultima_vz_depozit' in r) ? ''
+      : (r.ultima_vz_depozit ? ' · ultima vânzare en gros ' + L().lung(String(r.ultima_vz_depozit).slice(0, 10)) : ' · nicio vânzare en gros (din aprilie 2024)')
+        + (r.ultima_iesire_depozit ? ' · ultimul transfer din depozit ' + L().lung(String(r.ultima_iesire_depozit).slice(0, 10))
+          : ('ultima_iesire_depozit' in r ? ' · niciun transfer din depozit (din aprilie 2024)' : ''));
+    const ultimaVz = (d, are) => are === false ? '' : d ? ' · ultima vânzare ' + L().lung(String(d).slice(0, 10)) : ' · n-a vândut niciodată produsul (din aprilie 2024)';
+
+    const unRand = r => {
+      const mag = Array.isArray(r.magazine) ? r.magazine : [];
+      const dep = r.depozit && typeof r.depozit === 'object' ? r.depozit : null;
+      const pe = cod => mag.find(m => String(m.loc) === String(cod)) || {};
+      const stoc = l => {
+        const m = pe(l.loc), s = Number(m.stoc) || 0;
+        // n-a avut niciodată produsul (și nu are stoc): „—” pe albastru, ca să nu semene cu „are stoc”
+        if (m.date === 'nu_tine' && s === 0) return `<td class="cmd-nicio" title="${h(l.scurt + ' n-a avut niciodată produsul (din aprilie 2024)')}">—</td>`;
+        const cls = [s <= 0 && m.date && m.date !== 'nu_tine' ? 'cmd-rosu' : '', m.stagneaza ? 'cmd-galben' : ''].filter(Boolean).join(' ');
+        const t = (m.stagneaza ? `${l.scurt}: marfa stagnează aici` : (cls ? `${l.scurt} nu are stoc` : ''))
+          + (cls ? ultimaVz(r.ultima_vz_loc && r.ultima_vz_loc[String(l.loc)], !!r.ultima_vz_loc) : '');
+        return `<td${cls ? ` class="${cls}"` : ''}${t ? ` title="${h(t)}"` : ''}>${n0(s)}</td>`;
+      };
+      const vandut = l => {
+        const m = pe(l.loc);
+        const z = L().semnZile(Object.assign({ scurt: l.scurt }, m), opt.zileA, loc);
+        if (m.date === 'nu_tine') return `<td title="${h(z.titlu)}"><span class="cmd-zf">niciodată</span></td>`;
+        return `<td title="${h(z.titlu)}">${n0(m.vandut)}<div class="cmd-zf">${h(subSemn(z))}</div></td>`;
+      };
+      // K79, K86: vânzarea depozitului (facturi și avize), cu „!” la factura mare
+      const vandutDep = () => {
+        if (!dep) return '<td class="cmd-grup cmd-dep"></td>';
+        const z = L().semnZile(Object.assign({ scurt: 'Depozitul' }, dep), opt.zileA, loc);
+        if (dep.date === 'nu_tine') return `<td class="cmd-grup cmd-dep" title="${h(z.titlu)}"><span class="cmd-zf">niciodată</span></td>`;
+        // fără vânzări en gros, propoziția spune deja tot (Eugen, 20.12)
+        let titlu = z.titlu;
+        const mare = !!dep.factura_mare;
+        if (mare) {
+          titlu = `Comandă en gros mare: ${n0(dep.zi_mare)} din ${n0(dep.vandut)} buc. s-au vândut într-o singură zi. `
+            + (dep.zi_mare_inclusa === false ? `NU e în propus. Dacă clientul comandă din nou, propus ar fi ${n0(dep.propus_altfel)}.` : `E în propus. Dacă nu se repetă, propus ar fi ${n0(dep.propus_altfel)}.`);
+        }
+        return `<td class="cmd-grup cmd-dep${mare ? ' cmd-mare' : ''}" title="${h(titlu)}">${n0(dep.vandut)}${mare ? ' <b>!</b>' : ''}<div class="cmd-zf">${h(subSemn(z))}</div></td>`;
+      };
+      const fd = Number(r.fara_date) || 0;
+      // Eugen, 20.12: fără coloana Necesar; „?” și locurile fără marfă / care n-au avut niciodată produsul stau pe Propus
+      const info = L().infoPropus(r, loc, opt.zileA).join('\n');
+      const nuIn = opt.nuIn && opt.nuIn.has(r.cod_art);
+      const q = opt.acum ? opt.acum[r.cod_art] : r.cantitate;
+      const semne = (r.de_mana ? ' <span class="cmd-semn">adăugat de mână</span>' : '')
+        + (r.alt_furnizor ? ' <span class="cmd-semn">alt furnizor</span>' : '')
+        + (nuIn ? ' <span class="cmd-semn">nu e în comandă</span>' : '')
+        + L().mesajeRand(r, loc).map(t => `<div class="cmd-semn cmd-semn-rand">${h(t)}</div>`).join('');
+      return `<tr class="cmd-rand" data-cod="${h(r.cod_art)}">
+        <td class="cmd-c-cod" title="cod intern ${h(r.cod_art)}">${h(r.cod_bare || r.cod_art)}</td>
+        <td class="cmd-c-den"><a href="#/fisa/${encodeURIComponent(r.cod_art)}">${h(r.nume_art || r.denumire || r.cod_art)}</a>${semne}</td>
+        ${(Number(r.stoc_depozit) || 0) <= 0 && r.depozit && r.depozit.date === 'nu_tine'
+            ? '<td class="cmd-grup cmd-dep cmd-nicio" title="Depozitul n-a avut niciodată produsul (din aprilie 2024)">—</td>'
+            : `<td class="cmd-grup cmd-dep${(Number(r.stoc_depozit) || 0) <= 0 ? ' cmd-rosu" title="Depozitul nu are stoc' + h(ultimaVzDep(r)) : ''}">${n0(r.stoc_depozit)}</td>`}${mg ? loc.map(stoc).join('') : ''}
+        ${vandutDep()}${mg ? loc.map(vandut).join('') : ''}
+        <td class="cmd-grup">${n0(r.pe_drum)}</td><td${info ? ` title="${h(info)}"` : ''}><strong>${n0(r.propus)}</strong>${fd ? ' ?' : ''}</td>
+        ${opt.cuComand ? `<td>${opt.editabila
+          ? `<input type="text" inputmode="numeric" class="cmd-cant${(q || 0) !== (nuIn ? 0 : r.propus) ? ' cmd-schimbat' : ''}" size="6" value="${q ? h(q) : ''}">`
+          : n0(q)}</td>` : ''}</tr>`;
+    };
+    // K49: oglinda formulei; pe ecran rămân cifrele bazei
+    let dif = 0;
+    randuri.forEach(r => {
+      if (!Array.isArray(r.magazine) || !r.magazine.length || !(opt.zileA >= 7)) return;
+      try {
+        const d = r.depozit && typeof r.depozit === 'object' ? r.depozit : null;
+        const x = L().socoteste(r.magazine.map(m => ({ loc: m.loc, stoc: m.stoc, pe_drum: m.pe_drum, vandut: m.vandut, zile: m.zile,
+          tine: m.date === 'putine' })), opt.zileA, opt.zileB, r.stoc_depozit, r.pe_drum,
+          d ? { vandut: d.vandut, zile: d.zile, tine: d.date !== 'nu_tine', zi_mare: d.zi_mare, zile_vanzare: d.zile_vanzare,
+            zi_mare_inclusa: d.zi_mare_inclusa } : null);
+        if (x.propus !== Number(r.propus)) dif++;
+      } catch (e) { dif++; }
+    });
+    if (dif) console.error('[comenzi] K49: la ' + dif + ' rânduri socoteala paginii diferă de a bazei');
+    return `<div class="cmd-mag-wrap"><table class="cmd-mag${mg ? '' : ' cmd-mag-scurt'}"><thead>${cap}</thead>
+      <tbody class="cmd-rows">${randuri.map(unRand).join('')}</tbody></table></div>
+      ${dif ? `<p class="cmd-nota cmd-semn-nevandut">La ${dif} ${dif === 1 ? 'rând' : 'rânduri'} socoteala paginii diferă de a bazei — spune unui administrator.</p>` : ''}`;
+  }
+
+  // Click pe rând (nu pe legătură / căsuță): explicația magazin cu magazin, chiar dedesubt; al doilea click o închide.
+  function legaExplicatii(tbody, dupaCod, locuri, zileA, zileB) {
+    tbody.addEventListener('click', e => {
+      if (e.target.closest('a, input, button')) return;
+      const tr = e.target.closest('tr.cmd-rand'); if (!tr) return;
+      const urm = tr.nextElementSibling;
+      if (urm && urm.classList.contains('cmd-explica')) { urm.remove(); return; }
+      const r = dupaCod.get(tr.dataset.cod); if (!r) return;
+      const rand = document.createElement('tr');
+      rand.className = 'cmd-explica';
+      const td = document.createElement('td');
+      td.colSpan = tr.children.length;
+      const ul = document.createElement('ul');
+      const linii = L().explicaRand(r, cuNume(locuri), zileA, zileB);
+      (linii.length ? linii : ['Nu am cifrele pe magazine pentru acest rând.']).forEach(t => {
+        const li = document.createElement('li'); li.textContent = t; ul.appendChild(li);
+      });
+      td.appendChild(ul); rand.appendChild(td); tr.after(rand);
+    });
+  }
+
+  const magazineVizibile = () => { try { return localStorage.getItem('cmd-magazine') !== '0'; } catch (e) { return true; } };
+  const tineMagazine = v => { try { localStorage.setItem('cmd-magazine', v ? '1' : '0'); } catch (e) { /* nimic */ } };
+
+  async function descarcaNecesar(cap, randuri, locuri) {
+    const T = await incarcaInventarTeam();
+    const oct = T.construiesteXlsxFoi(L().foaieNecesar(cap, randuri, locuri));
+    descarcaFisier(L().numeFisierNecesar(cap), new Blob([oct], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  }
+
+  // ----------------------------------------------------------------- comandă nouă (necesarul pe magazine, CM-32)
   async function vedereNoua(g, filtre) {
     const continut = by('continut');
     const dataD = stare.stareDatelor && stare.stareDatelor.data_d;
     continut.innerHTML = '<h2 class="titlu-pagina">Comandă nouă</h2><p class="cmd-nota">Se încarcă furnizorii…</p>';
     const furn = await totiFurnizorii();
     if (g !== generatie) return;
-    const doar = filtre.doar || 'propuse';
     continut.innerHTML = `<h2 class="titlu-pagina">Comandă nouă</h2>
       <p class="cmd-nota"><a href="#/comenzi">← înapoi la comenzi</a> · Date la ${h(L().lung(dataD))}</p>
       <div class="cmd-form">
         <label>Furnizorul<br><select id="cmd-furn" class="select-cautabil"><option value="">— alege —</option>
           ${furn.map(f => `<option${filtre.furnizor === f ? ' selected' : ''}>${h(f)}</option>`).join('')}</select></label>
-        <label>Marfa să ajungă de la<br><input type="date" id="cmd-de" value="${h(filtre.de || '')}"></label>
-        <label>până la<br><input type="date" id="cmd-pana" value="${h(filtre.pana || '')}"></label>
         <label>Familia (opțional)<br><input type="text" id="cmd-fam" size="8" value="${h(filtre.familie || '')}"></label>
-        <button type="button" id="cmd-arata">Arată propunerea</button>
       </div>
-      <p class="cmd-scurtaturi">Repede, de azi: ${[2, 4, 6, 8, 12].map(s => `<button type="button" class="btn-mic" data-sapt="${s}">${s} săpt.</button>`).join(' ')}</p>
+      <div class="cmd-perioade">
+        <fieldset class="cmd-per"><legend>Mă uit la vânzările din</legend>
+          <label>de la<br><input type="date" id="cmd-ade" value="${h(filtre.ade || '')}"></label>
+          <label>până la<br><input type="date" id="cmd-apana" value="${h(filtre.apana || '')}"></label>
+          <div class="cmd-scurtaturi">${[2, 4, 8, 12].map(s => `<button type="button" class="btn-mic" data-trecut="${s}">${s} săpt.</button>`).join(' ')}
+            <button type="button" class="btn-mic" id="cmd-an-trecut">Aceeași perioadă anul trecut</button></div>
+        </fieldset>
+        <fieldset class="cmd-per"><legend>Comand pentru</legend>
+          <label>de la<br><input type="date" id="cmd-de" value="${h(filtre.de || '')}"></label>
+          <label>până la<br><input type="date" id="cmd-pana" value="${h(filtre.pana || '')}"></label>
+          <div class="cmd-scurtaturi">${[2, 4, 6, 8, 12].map(s => `<button type="button" class="btn-mic" data-sapt="${s}">${s} săpt.</button>`).join(' ')} de azi</div>
+        </fieldset>
+        <div><button type="button" id="cmd-arata">Arată propunerea</button></div>
+      </div>
       <div id="cmd-msg"></div><div id="cmd-rez"></div>`;
     if (typeof initSelecteCautabile === 'function') initSelecteCautabile(continut);
     continut.querySelectorAll('[data-sapt]').forEach(b => {
       b.onclick = () => { const s = L().scurtatura(dataD, Number(b.dataset.sapt)); by('cmd-de').value = s.deLa; by('cmd-pana').value = s.panaLa; };
     });
-    const citeste = () => ({ furnizor: by('cmd-furn').value, de: by('cmd-de').value, pana: by('cmd-pana').value,
-      familie: by('cmd-fam').value.trim() });
+    continut.querySelectorAll('[data-trecut]').forEach(b => {
+      b.onclick = () => { const s = L().scurtaturaTrecut(dataD, Number(b.dataset.trecut)); by('cmd-ade').value = s.deLa; by('cmd-apana').value = s.panaLa; };
+    });
+    by('cmd-an-trecut').onclick = () => {
+      if (!by('cmd-de').value || !by('cmd-pana').value) return mesaj('cmd-msg', 'Alege întâi perioada pentru care comanzi.');
+      mesaj('cmd-msg', '');
+      const s = L().anulTrecut(by('cmd-de').value, by('cmd-pana').value);
+      by('cmd-ade').value = s.deLa; by('cmd-apana').value = s.panaLa;
+    };
     by('cmd-arata').onclick = () => {
-      const f = citeste();
+      const f = { furnizor: by('cmd-furn').value, ade: by('cmd-ade').value, apana: by('cmd-apana').value,
+        de: by('cmd-de').value, pana: by('cmd-pana').value, familie: by('cmd-fam').value.trim() };
       if (!f.furnizor) return mesaj('cmd-msg', 'Alege furnizorul.');
-      const v = L().verificaPerioada(dataD, f.de, f.pana);
+      const v = L().verificaPerioade(dataD, f.ade, f.apana, f.de, f.pana);
       if (v.eroare) return mesaj('cmd-msg', v.eroare);
-      const q = new URLSearchParams({ nou: '1', furnizor: f.furnizor, de: f.de, pana: f.pana });
+      const q = new URLSearchParams({ nou: '1', furnizor: f.furnizor, ade: f.ade, apana: f.apana, de: f.de, pana: f.pana });
       if (f.familie) q.set('familie', f.familie);
       mergiLa('#/comenzi?' + q);
     };
-    if (!filtre.furnizor || !filtre.de || !filtre.pana) return;
-    await arataPropunerea(g, filtre, doar, dataD);
+    if (!filtre.furnizor || !filtre.ade || !filtre.apana || !filtre.de || !filtre.pana) return;
+    await arataPropunerea(g, filtre);
   }
 
   function parPropunere(filtre) {
-    const p = { furnizor: filtre.furnizor, perioada_de_la: filtre.de, perioada_pana_la: filtre.pana };
+    const p = { furnizor: filtre.furnizor, trecut_de_la: filtre.ade, trecut_pana_la: filtre.apana,
+      perioada_de_la: filtre.de, perioada_pana_la: filtre.pana };
     if (filtre.familie) p.familie = filtre.familie;
     return p;
   }
 
-  async function arataPropunerea(g, filtre, doar, dataD) {
+  async function arataPropunerea(g, filtre) {
     const rez = by('cmd-rez');
     const btn = by('cmd-arata');
+    const doar = filtre.doar || 'propuse', ordine = filtre.ordine || 'propus';
     rez.innerHTML = '<p class="cmd-nota">Se socotește…</p>';
     btn.disabled = true;
     const deLa = Number(filtre.de_la || 0);
+    const parCu = (extra) => {
+      const par = Object.assign(parPropunere(filtre), { doar, ordine, limita: 200 }, extra);
+      if (filtre.text) par.text = filtre.text;
+      return par;
+    };
     let z;
     try {
-      const par = Object.assign(parPropunere(filtre), { doar, limita: 200, de_la: deLa });
-      if (filtre.text) par.text = filtre.text;
-      z = await act('comanda_propunere', par);
+      z = await act('comanda_propunere', parCu({ de_la: deLa }));
     } catch (e) {
       if (g === generatie) { rez.innerHTML = ''; mesaj('cmd-msg', e.message); btn.disabled = false; }
       return;
     }
     if (g !== generatie) return;
     btn.disabled = false;
-    const p = z.perioada, s = z.sumar, viitor = p.s > 0;
-    const ritm = Math.round(Number(z.mers) * 100);
+    const t = z.trecut, p = z.perioada, s = z.sumar, locuri = z.locuri || [];
     const deschise = z.comenzi_deschise.length
       ? `<div class="mesaj">Ai deja comenzi deschise la acest furnizor: ${z.comenzi_deschise.map(c =>
           `<a href="#/comenzi?id=${c.id}">nr. ${c.id}</a> (${h(STARE[c.stare] || c.stare)}, ${h(L().scurt(c.cerut_de_la))}–${h(L().scurt(c.cerut_pana_la))}, ${n0(c.nr_randuri)} rânduri)`).join('; ')}</div>` : '';
-    const cap = `<tr><th>Cod de bare</th><th>Denumire</th><th class="num">Anul trecut<br>aceeași perioadă</th><th class="num">Acum 2 ani</th>
-      <th class="num" title="Toată firma: bonuri, facturi și avize, pe toate gestiunile. Pagina „Stoc” arată numai bonurile din magazine.">Vândut 8 săpt.*</th><th class="num">Depozit</th><th class="num" title="Tot stocul din magazine, și cel care stă nevândut.">Magazine</th><th class="num">Pe drum</th>
-      <th class="num">Lipsă în<br>magazine</th>${viitor ? '<th class="num">Se vinde până atunci</th><th class="num">Rămâne</th>' : ''}
-      <th class="num">Propus</th><th>De ce</th></tr>`;
-    const rows = z.randuri.map(r => `<tr class="cmd-fel-${h(r.fel)}">
-      <td>${h(r.cod_bare || '')}</td><td><a href="#/fisa/${encodeURIComponent(r.cod_art)}">${h(r.nume_art || r.cod_art)}</a>
-        ${FEL[r.fel] ? ` <span class="cmd-semn">${h(FEL[r.fel])}</span>` : ''}${semnNv(r)}</td>
-      <td class="num">${n0(r.at_w)}</td><td class="num">${n0(r.at2_w)}</td><td class="num">${n0(r.acum8)}</td>
-      <td class="num">${n0(r.stoc_depozit)}</td><td class="num">${n0(r.stoc_magazine)}</td><td class="num">${n0(r.pe_drum)}</td>
-      <td class="num">${n0(r.nr_lipsa)}</td>${viitor ? `<td class="num">${n0(r.pana_atunci)}</td><td class="num">${n0(r.ramas)}</td>` : ''}
-      <td class="num"><strong>${n0(r.propus)}</strong></td><td class="cmd-dece">${h(L().deCe(r, p))}</td></tr>`).join('');
+    const note = [];
+    if (Number(p.incepe_peste_zile) > 7) note.push(`Perioada începe peste ${p.incepe_peste_zile} zile. Programul socotește numai lungimea ei (${L().deZile(p.zile)}); ce se vinde până atunci NU se scade din stoc. Dacă vrei să-ți ajungă marfa și până atunci, alege perioada de azi până la capăt.`);
+    if (z.magazine_in_urma) note.push('Vânzările pe magazine sunt de la socoteala dinainte; se împrospătează în câteva minute.');
+    if (z.regula_stagnare === '8_saptamani') note.push('Perioada din trecut e mai scurtă de 28 de zile: „stagnează” e socotit după ultimele 8 săptămâni.');
+    if (!z.are_email) note.push('Furnizorul nu are încă adresă de e-mail pusă.');
+    let cuMag = magazineVizibile();
+    const opt = () => ({ cuMagazine: cuMag, zileA: t.zile, zileB: p.zile, trecut: t });
+    const dupaCod = new Map(z.randuri.map(r => [r.cod_art, r]));
     rez.innerHTML = `
-      <p class="cmd-perioada">Ai cerut ${h(L().lung(p.cerut_de_la))} – ${h(L().lung(p.cerut_pana_la))}. Socotit pe
-        ${h(L().lung(p.de_la))} – ${h(L().lung(p.pana_la))} (${p.w} săptămâni întregi).
-        Anul trecut: ${h(L().lung(p.an_trecut.de_la))} – ${h(L().lung(p.an_trecut.pana_la))}.
-        ${p.acum_2_ani ? `Acum doi ani: ${h(L().lung(p.acum_2_ani.de_la))} – ${h(L().lung(p.acum_2_ani.pana_la))}.` : 'Acum doi ani: istoricul nu ajunge.'}</p>
-      <p class="cmd-nota">Furnizorul merge acum la ${ritm}% față de anul trecut.${viitor
-        ? ` Perioada începe peste ${p.s} săptămâni: din stocul de acum am scăzut ce se va vinde până atunci.` : ''}
-        ${z.are_email ? '' : ' Furnizorul nu are încă adresă de e-mail pusă.'}</p>
-      ${Number(s.buc_nevandute) > 0 ? '<p class="cmd-nota cmd-semn-nevandut">Marfa care stă nevândută într-un magazin nu a fost scăzută din necesar. Înainte să comanzi, vezi dacă poate fi mutată.</p>' : ''}
+      <p class="cmd-perioada">Vânzări din ${h(L().lung(t.de_la))} – ${h(L().lung(t.pana_la))} (${h(L().deZile(t.zile))})
+        · Comand pentru ${h(L().lung(p.cerut_de_la))} – ${h(L().lung(p.cerut_pana_la))} (${h(L().deZile(p.zile))})
+        · Date la ${h(L().lung(z.data_d))}</p>
+      ${note.map(x => `<p class="cmd-nota">${h(x)}</p>`).join('')}
       <div class="cmd-carduri">
         <div><b>${n0(s.nr_propuse)}</b> propuse din ${n0(s.nr_produse)}</div>
         <div><b>${n0(s.buc_propuse)}</b> bucăți propuse</div>
         <div><b>${lei(s.valoare_propusa)}</b> la cost</div>
-        <div><b>${n0(s.vandut_an_trecut)}</b> vândut anul trecut în perioadă</div>
-        <div><b>${n0(s.vandut_acum_2_ani)}</b> acum doi ani</div>
-        <div><b>${n0(s.nr_stagneaza)}</b> stagnează (nu se propun)</div>
-        <div><b>${n0(s.nr_an_trecut)}</b> după anul trecut</div>
-        ${Number(s.buc_nevandute) > 0 ? `<div><b>${n0(s.buc_nevandute)}</b> buc. stau nevândute în magazine, la ${n0(s.nr_nevandute)} produse (scoase din socoteală)</div>` : ''}
+        <div><b>${n0(s.nr_fara_date)}</b> cu locuri fără marfă în perioadă (?)</div>
+        <div><b>${n0(s.buc_de_mutat)}</b> buc. se pot muta între magazine</div>
+        <div><b>${n0(s.nr_stagneaza)}</b> cu marfă care stagnează</div>
+        <div title="O singură zi face cel puțin jumătate din vânzarea depozitului din perioadă"><b>${n0(s.nr_factura_mare)}</b> cu o comandă en gros mare, făcută o dată (!)</div>
       </div>
       ${deschise}
       <div class="cmd-bara">
         <button type="button" id="cmd-creeaza">Fă comanda din propunere</button>
         <button type="button" id="cmd-goala" class="btn-secundar">Comandă goală</button>
+        <button type="button" id="cmd-xlsx-nec" class="btn-secundar">Descarcă în Excel</button>
+        <button type="button" id="cmd-mag-btn" class="btn-secundar"></button>
+      </div>
+      <div class="cmd-bara">
         <label>Arată: <select id="cmd-doar">
-          ${[['propuse', 'Propuse'], ['toate', 'Toate'], ['stagneaza', 'Stagnează'], ['an_trecut', 'După anul trecut'],
-            ['nevandute', 'Cu marfă nevândută în magazine']].map(([k, v]) =>
-            `<option value="${k}"${doar === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+          ${[['propuse', 'Propuse'], ['toate', 'Toate'], ['fara_date', 'Cu locuri fără marfă în perioadă'], ['de_mutat', 'Cu marfă de mutat'],
+            ['stagneaza', 'Cu marfă care stagnează'], ['factura_mare', 'Cu o comandă en gros mare (o singură zi)']].map(([k, v]) => `<option value="${k}"${doar === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label>Ordonează: <select id="cmd-ordine">
+          ${[['propus', 'după propus'], ['nume', 'după denumire']].map(([k, v]) => `<option value="${k}"${ordine === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>Caută: <input type="text" id="cmd-text" size="16" value="${h(filtre.text || '')}"></label>
       </div>
       <div id="cmd-msg2"></div>
-      ${z.total ? `<div class="tabel-wrap"><table class="tabel cmd-tabel"><thead>${cap}</thead><tbody>${rows}</tbody></table></div>
-        <p class="cmd-nota">${deLa + 1}–${deLa + z.randuri.length} din ${z.total}
+      <div id="cmd-tabel"></div>
+      ${z.total ? `<p class="cmd-nota">${deLa + 1}–${deLa + z.randuri.length} din ${z.total}
           ${deLa > 0 ? '<button type="button" class="btn-mic" id="cmd-inapoi">← Înapoi</button>' : ''}
-          ${deLa + z.randuri.length < z.total ? '<button type="button" class="btn-mic" id="cmd-inainte">Înainte →</button>' : ''}</p>`
-        : '<p class="cmd-nota">Niciun produs de arătat.</p>'}`;
+          ${deLa + z.randuri.length < z.total ? '<button type="button" class="btn-mic" id="cmd-inainte">Înainte →</button>' : ''}
+          · click pe un rând = explicația, magazin cu magazin</p>` : ''}`;
+    const deseneaza = () => {
+      by('cmd-mag-btn').textContent = cuMag ? 'Ascunde magazinele' : 'Arată magazinele';
+      by('cmd-tabel').innerHTML = z.total ? tabelMagazine(z.randuri, locuri, opt()) : '<p class="cmd-nota">Niciun produs de arătat.</p>';
+      const tb = by('cmd-tabel').querySelector('.cmd-rows');
+      if (tb) legaExplicatii(tb, dupaCod, locuri, t.zile, p.zile);
+    };
+    deseneaza();
+    by('cmd-mag-btn').onclick = () => { cuMag = !cuMag; tineMagazine(cuMag); deseneaza(); };
     const cu = (schimb) => {
       const q = new URLSearchParams(Object.assign({}, filtre, schimb));
       for (const [k, v] of [...q]) if (v === '' || v === undefined) q.delete(k);
       mergiLa('#/comenzi?' + q);
     };
     by('cmd-doar').onchange = () => cu({ doar: by('cmd-doar').value, de_la: '' });
+    by('cmd-ordine').onchange = () => cu({ ordine: by('cmd-ordine').value, de_la: '' });
     by('cmd-text').onchange = () => cu({ text: by('cmd-text').value.trim(), de_la: '' });
     if (by('cmd-inainte')) by('cmd-inainte').onclick = () => cu({ de_la: String(deLa + 200) });
     if (by('cmd-inapoi')) by('cmd-inapoi').onclick = () => cu({ de_la: String(Math.max(deLa - 200, 0)) });
+    by('cmd-xlsx-nec').onclick = async () => {
+      const b = by('cmd-xlsx-nec'); b.disabled = true;
+      try {
+        const toate = [];
+        for (let de = 0; ; de += 200) {
+          mesaj('cmd-msg2', `Se încarcă ${toate.length} din ${z.total}…`, 'info');
+          const x = await act('comanda_propunere', parCu({ de_la: de }));
+          if (g !== generatie) return;
+          toate.push(...x.randuri);
+          if (!x.randuri.length || toate.length >= x.total) break;
+        }
+        await descarcaNecesar({ furnizor: z.furnizor, trecut: t, perioada: p, data_d: z.data_d }, toate, locuri);
+        mesaj('cmd-msg2', '');
+      } catch (e) { mesaj('cmd-msg2', e.message); }
+      b.disabled = false;
+    };
     const fa = async (goala) => {
       by('cmd-creeaza').disabled = true; by('cmd-goala').disabled = true;
       mesaj('cmd-msg2', 'Se face comanda…', 'info');
@@ -325,10 +498,16 @@
     const editabila = c.stare === 'ciorna' && aMea;
     const salvate = {};
     z.randuri.forEach(r => { salvate[r.cod_art] = r.cantitate; });
-    lucru = { id: c.id, revizie: c.revizie, salvate, acum: Object.assign({}, salvate), editabila, randuri: z.randuri };
+    lucru = { id: c.id, revizie: c.revizie, salvate, acum: Object.assign({}, salvate), editabila, randuri: z.randuri.slice() };
     window.addEventListener('beforeunload', laInchidere);
-    const viitor = p.incepe_peste > 0;
+    const nou = c.algoritm === 2;                    // CM-33: comanda făcută cu socoteala pe magazine
+    const viitor = !nou && p.incepe_peste > 0;
     const perioada = { s: p.incepe_peste, w: p.saptamani };
+    const locuri = c.locuri || [];
+    const zileA = c.trecut ? c.trecut.zile : null, zileB = c.zile_b;
+    const nuIn = new Set();
+    const dupaCod = new Map(z.randuri.map(r => [r.cod_art, r]));
+    let cuMag = magazineVizibile();
     const unRand = r => `<tr data-cod="${h(r.cod_art)}">
       <td>${h(r.cod_bare || '')}</td><td><span class="cmd-nume" title="Stocul pe gestiuni">${h(r.denumire || r.cod_art)}</span>
         ${r.de_mana ? ' <span class="cmd-semn">adăugat de mână</span>' : ''}${r.alt_furnizor ? ' <span class="cmd-semn">alt furnizor</span>' : ''}
@@ -345,15 +524,21 @@
     if (aMea && c.stare === 'ciorna') butoane = btn('cmd-salveaza', 'Salvează') + ' <span id="cmd-nesalvat" class="cmd-semn" style="display:none">schimbări nesalvate</span> '
       + btn('cmd-finalizeaza', 'Finalizează') + btn('cmd-anuleaza', 'Renunță la comandă', true);
     if (c.stare === 'finala' || c.stare === 'trimisa') butoane += btn('cmd-xlsx', 'Descarcă Excel pentru furnizor');
-    butoane += btn('cmd-csv', 'Descarcă foaia de lucru', true);
+    if (nou) {
+      butoane += btn('cmd-xlsx-nec', 'Descarcă în Excel', true) + btn('cmd-mag-btn', cuMag ? 'Ascunde magazinele' : 'Arată magazinele', true);
+      if (editabila) butoane += btn('cmd-toate', 'Arată și produsele care nu sunt în comandă', true);
+    } else butoane += btn('cmd-csv', 'Descarcă foaia de lucru', true);
     if (aMea && c.stare === 'finala') butoane += btn('cmd-email', 'Pregătește e-mailul', true) + btn('cmd-trimisa', 'Am trimis-o')
       + btn('cmd-redeschide', 'Redeschide', true) + btn('cmd-anuleaza', 'Renunță', true);
     continut.innerHTML = `<h2 class="titlu-pagina">Comanda nr. ${c.id} — ${h(c.furnizor)}</h2>
       <p class="cmd-nota"><a href="#/comenzi">← înapoi la comenzi</a></p>
       <div class="cmd-cap">
         <div><span class="cmd-stare cmd-stare-${h(c.stare)}">${h(STARE[c.stare] || c.stare)}</span>${em}</div>
-        <div>Perioada cerută: ${h(L().lung(p.cerut_de_la))} – ${h(L().lung(p.cerut_pana_la))}; socotit pe ${h(L().lung(p.de_la))} – ${h(L().lung(p.pana_la))}</div>
-        <div>Făcută de ${h(c.creat_de_nume)}${c.a_mea ? ' (eu)' : ''}, ${h(fmtDataOra(c.creat_la))}${c.prin === 'agent' ? ' (prin agent)' : ''}
+        ${nou ? `<div>Vânzări din ${h(L().lung(c.trecut.de_la))} – ${h(L().lung(c.trecut.pana_la))} (${h(L().deZile(zileA))})
+            · Comand pentru ${h(L().lung(p.cerut_de_la))} – ${h(L().lung(p.cerut_pana_la))} (${h(L().deZile(zileB))})</div>`
+          : `<div>Perioada cerută: ${h(L().lung(p.cerut_de_la))} – ${h(L().lung(p.cerut_pana_la))}; socotit pe ${h(L().lung(p.de_la))} – ${h(L().lung(p.pana_la))}</div>
+        <div class="cmd-semn-nevandut">Comandă făcută cu socoteala veche: cifrele sunt cele de atunci.</div>`}
+        <div>Făcută de ${h(c.creat_de_nume)}, ${h(fmtDataOra(c.creat_la))}${c.prin === 'agent' ? ' (prin agent)' : ''}
           ${c.trimis_la ? ` · trimisă ${h(fmtDataOra(c.trimis_la))}` : ''} · date la ${h(L().lung(c.data_d))}</div>
         <div>${c.are_email ? 'Furnizorul are adresă de e-mail.' : 'Furnizorul nu are încă adresă de e-mail.'}</div>
         ${c.nota ? `<div>Notă: ${h(c.nota)}</div>` : ''}
@@ -361,15 +546,23 @@
       <div id="cmd-tot" class="cmd-carduri"></div>
       <div class="cmd-bara">${butoane}</div>
       <div id="cmd-intreb"></div><div id="cmd-msg">${mesajSus ? `<div class="mesaj info">${h(mesajSus)}</div>` : ''}</div>
-      ${editabila ? `<div class="cmd-bara"><label>Adaugă un produs: <input type="text" id="cmd-adauga" size="22" placeholder="cod, cod de bare sau nume"></label>
+      ${editabila && !nou ? `<div class="cmd-bara"><label>Adaugă un produs: <input type="text" id="cmd-adauga" size="22" placeholder="cod, cod de bare sau nume"></label>
         <button type="button" id="cmd-cauta" class="btn-mic">Caută</button></div><div id="cmd-gasite"></div>` : ''}
       <div class="cmd-bara"><label>Caută în rânduri: <input type="text" id="cmd-filtru" size="18"></label></div>
-      <div class="tabel-wrap"><table class="tabel cmd-tabel"><thead><tr><th>Cod de bare</th><th>Denumire</th>
+      ${nou ? '<div id="cmd-tabel"></div><p class="cmd-nota">Click pe un rând = explicația, magazin cu magazin (cifrele de la facerea comenzii).</p>' : `<div class="tabel-wrap"><table class="tabel cmd-tabel"><thead><tr><th>Cod de bare</th><th>Denumire</th>
         <th class="num">Anul trecut<br>aceeași perioadă</th><th class="num">Acum 2 ani</th><th class="num" title="Toată firma: bonuri, facturi și avize, pe toate gestiunile. Pagina „Stoc” arată numai bonurile din magazine.">Vândut 8 săpt.*</th>
         <th class="num">Depozit</th><th class="num" title="Tot stocul din magazine, și cel care stă nevândut.">Magazine</th><th class="num">Pe drum</th>
         ${viitor ? '<th class="num">Se vinde până atunci</th><th class="num">Rămâne</th>' : ''}
         <th class="num">Propus</th><th class="num">Cantitate</th><th>De ce</th></tr></thead>
-        <tbody id="cmd-rows">${z.randuri.map(unRand).join('')}</tbody></table></div>`;
+        <tbody id="cmd-rows">${z.randuri.map(unRand).join('')}</tbody></table></div>`}`;
+    const deseneaza = () => {
+      if (!nou) return;
+      by('cmd-tabel').innerHTML = tabelMagazine(lucru ? lucru.randuri : z.randuri, locuri,
+        { cuComand: true, cuMagazine: cuMag, zileA, zileB, trecut: c.trecut, editabila, acum: editabila && lucru ? lucru.acum : null, nuIn });
+      legaExplicatii(by('cmd-tabel').querySelector('.cmd-rows'), dupaCod, locuri, zileA, zileB);
+    };
+    deseneaza();
+    const corp = () => nou ? by('cmd-tabel') : by('cmd-rows');
 
     const totaluri = () => {
       const rr = lucru ? lucru.randuri.filter(r => (lucru.acum[r.cod_art] || 0) > 0).map(r => Object.assign({}, r, { cantitate: lucru.acum[r.cod_art] })) : z.randuri;
@@ -380,8 +573,8 @@
     };
     totaluri();
 
-    // Clic pe denumire: stocul pe gestiuni, chiar sub rând (fără să plecăm de pe comandă).
-    by('cmd-rows').addEventListener('click', async e => {
+    // Clic pe denumire: stocul pe gestiuni, chiar sub rând (fără să plecăm de pe comandă). Numai la comenzile vechi.
+    if (!nou) by('cmd-rows').addEventListener('click', async e => {
       const el = e.target.closest('.cmd-nume'); if (!el) return;
       const tr = el.closest('tr');
       const urm = tr.nextElementSibling;
@@ -401,21 +594,32 @@
     });
     by('cmd-filtru').oninput = () => {
       const t = by('cmd-filtru').value.trim().toLowerCase();
-      by('cmd-rows').querySelectorAll('tr.cmd-gest').forEach(tr => tr.remove());
-      by('cmd-rows').querySelectorAll('tr').forEach(tr => { tr.style.display = !t || tr.textContent.toLowerCase().includes(t) ? '' : 'none'; });
+      corp().querySelectorAll('tr.cmd-gest, tr.cmd-explica').forEach(tr => tr.remove());
+      corp().querySelectorAll('tbody tr').forEach(tr => { tr.style.display = !t || tr.textContent.toLowerCase().includes(t) ? '' : 'none'; });
     };
     if (editabila) {
-      by('cmd-rows').addEventListener('input', e => {
+      // Eugen, 20.12: după ce scrii cantitatea, Enter / ↓ / Page Down te duce la căsuța de dedesubt (↑ / Page Up — deasupra)
+      corp().addEventListener('keydown', e => {
+        const inp = e.target.closest('.cmd-cant'); if (!inp) return;
+        const jos = ['Enter', 'ArrowDown', 'PageDown'].includes(e.key), sus = ['ArrowUp', 'PageUp'].includes(e.key);
+        if (!jos && !sus) return;
+        const toate = [...corp().querySelectorAll('.cmd-cant')].filter(x => !x.disabled && x.offsetParent !== null);
+        const urm = toate[toate.indexOf(inp) + (jos ? 1 : -1)];
+        e.preventDefault();
+        if (urm) { urm.focus(); urm.select(); }
+      });
+      corp().addEventListener('input', e => {
         const inp = e.target.closest('.cmd-cant'); if (!inp) return;
         const cod = inp.closest('tr').dataset.cod;
-        const q = L().citesteCantitate(inp.value);
+        // în vederea nouă căsuța golită = 0 (scoate cantitatea; altfel ar rămâne ultima cifră scrisă)
+        const q = nou && inp.value.trim() === '' ? 0 : L().citesteCantitate(inp.value);
         inp.classList.toggle('cmd-gresit', q === null);
         if (q === null) return;
         if (q === 0) delete lucru.acum[cod]; else lucru.acum[cod] = q;
-        inp.classList.toggle('cmd-schimbat', q !== (lucru.randuri.find(r => r.cod_art === cod) || {}).propus);
+        inp.classList.toggle('cmd-schimbat', q !== (nuIn.has(cod) ? 0 : (lucru.randuri.find(r => r.cod_art === cod) || {}).propus));
         totaluri();
       });
-      by('cmd-cauta').onclick = async () => {
+      if (by('cmd-cauta')) by('cmd-cauta').onclick = async () => {
         const t = by('cmd-adauga').value.trim();
         if (t.length < 2) return mesaj('cmd-msg', 'Scrie cel puțin 2 semne.');
         try {
@@ -432,7 +636,7 @@
             : '<p class="cmd-nota">Nu am găsit nimic.</p>';
         } catch (e) { mesaj('cmd-msg', e.message); }
       };
-      by('cmd-gasite').addEventListener('click', async e => {
+      if (by('cmd-gasite')) by('cmd-gasite').addEventListener('click', async e => {
         const b = e.target.closest('.cmd-pune'); if (!b) return;
         const q = L().citesteCantitate(b.closest('tr').querySelector('.cmd-q-nou').value);
         if (!q) return mesaj('cmd-msg', 'Scrie cantitatea (un număr întreg mai mare ca 0).');
@@ -488,7 +692,46 @@
           new Blob([oct], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
       } catch (e) { mesaj('cmd-msg', e.message); }
     };
-    by('cmd-csv').onclick = () => {
+    if (by('cmd-mag-btn')) by('cmd-mag-btn').onclick = () => {
+      cuMag = !cuMag; tineMagazine(cuMag); by('cmd-mag-btn').textContent = cuMag ? 'Ascunde magazinele' : 'Arată magazinele';
+      deseneaza(); by('cmd-filtru').oninput();
+    };
+    if (by('cmd-toate')) by('cmd-toate').onclick = async () => {
+      const b = by('cmd-toate'); b.disabled = true;
+      try {
+        // K69: aceeași perioadă din trecut, aceeași lungime, de mâine (ca poza pe care o pune „Salvează”)
+        const dataAcum = stare.stareDatelor && stare.stareDatelor.data_d;
+        const pb = L().perioadaAdusa(dataAcum || c.data_d, zileB);
+        const par = { furnizor: c.furnizor, trecut_de_la: c.trecut.de_la, trecut_pana_la: c.trecut.pana_la,
+          perioada_de_la: pb.deLa, perioada_pana_la: pb.panaLa, doar: 'toate', ordine: 'nume', limita: 200 };
+        if (c.familie) par.familie = c.familie;
+        const toate = [];
+        for (let de = 0; ; de += 200) {
+          mesaj('cmd-msg', `Se încarcă ${toate.length} produse…`, 'info');
+          const x = await act('comanda_propunere', Object.assign({}, par, { de_la: de }));
+          if (g !== generatie || !lucru) return;
+          toate.push(...x.randuri);
+          if (!x.randuri.length || toate.length >= x.total) break;
+        }
+        toate.filter(r => !dupaCod.has(r.cod_art)).forEach(r => { nuIn.add(r.cod_art); dupaCod.set(r.cod_art, r); lucru.randuri.push(r); });
+        const alta = dataAcum && dataAcum !== c.data_d
+          ? ` Produsele aduse acum sunt socotite cu stocul de la ${L().lung(dataAcum)} și pe aceeași lungime a perioadei (${L().deZile(zileB)}); rândurile deja din comandă au cifrele din ziua în care au intrat.` : '';
+        mesaj('cmd-msg', nuIn.size ? `Am adăugat ${nuIn.size} produse care nu sunt în comandă (căsuța goală). Ce primește cantitate intră în comandă la „Salvează”.${alta}`
+          : 'Toate produsele furnizorului sunt deja în comandă.', 'info');
+        b.remove();
+        deseneaza(); by('cmd-filtru').oninput();
+      } catch (e) { mesaj('cmd-msg', e.message); b.disabled = false; }
+    };
+    if (by('cmd-xlsx-nec')) by('cmd-xlsx-nec').onclick = async () => {
+      try {
+        const rr = (lucru ? lucru.randuri : z.randuri)
+          .map(r => Object.assign({}, r, { cantitate: lucru && editabila ? lucru.acum[r.cod_art] : r.cantitate }))
+          .filter(r => !nuIn.has(r.cod_art) || r.cantitate > 0);
+        await descarcaNecesar({ furnizor: c.furnizor, trecut: c.trecut, data_d: c.data_d, data: (c.creat_la || '').slice(0, 10),
+          perioada: { cerut_de_la: p.cerut_de_la, cerut_pana_la: p.cerut_pana_la, zile: zileB } }, rr, locuri);
+      } catch (e) { mesaj('cmd-msg', e.message); }
+    };
+    if (by('cmd-csv')) by('cmd-csv').onclick = () => {
       const f = L().foaieLucru(z.randuri, perioada);
       descarcaCsv('Comanda ' + c.id + ' - foaie de lucru', f.coloane.map((t, i) => ({ titlu: t, val: r => r[i] })), f.randuri);
     };

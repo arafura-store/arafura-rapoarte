@@ -928,3 +928,38 @@ table.rn-lista tr.rn-taiat td:not(:nth-last-child(2)) { text-decoration: line-th
 /* Comenzi: capul tabelului centrat (cerut de Eugen 18.12) */
 #continut .cmd-tabel thead th, #cmd-gasite thead th { text-align: center; vertical-align: middle; }
 #continut .cmd-tabel td.num, #cmd-gasite td.num { text-align: center; }
+
+/* CM-32 / CM-33: necesarul pe magazine — tabelul lat, cu Cod și Denumire lipite la stânga și capul lipit sus */
+.cmd-perioade { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 10px 0; }
+.cmd-per { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px 8px; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.cmd-per legend { font-weight: 600; padding: 0 4px; }
+.cmd-per .cmd-scurtaturi { margin: 0; flex-basis: 100%; }
+.cmd-mag-wrap { overflow: auto; max-height: 78vh; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.cmd-mag { border-collapse: separate; border-spacing: 0; font-size: 12px; min-width: 100%; }
+.cmd-mag th, .cmd-mag td { padding: 3px 4px; text-align: center; vertical-align: middle; border-bottom: 1px solid var(--border); background: var(--card); }
+/* K79: coloanele de cifre pe locuri au aceeași lățime fixă, ca să încapă cele 16 (stoc + vândut) */
+.cmd-mag td:not(.cmd-c-cod):not(.cmd-c-den), .cmd-mag thead tr + tr th { box-sizing: border-box; min-width: 46px; }
+.cmd-mag .cmd-dep { min-width: 54px; }
+.cmd-mag td.cmd-dep:not(.cmd-rosu):not(.cmd-nicio) { background: rgba(127, 127, 127, .10); }
+.cmd-mag th.cmd-dep { background: linear-gradient(rgba(127, 127, 127, .10), rgba(127, 127, 127, .10)), var(--card); }   /* opac: capul e lipicios */
+.cmd-mag td.cmd-mare { box-shadow: inset 0 0 0 2px #f59e0b; }
+.cmd-mag thead { position: sticky; top: 0; z-index: 3; }
+.cmd-mag thead th { font-weight: 600; font-size: 11px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.cmd-mag .cmd-grup { border-left: 2px solid var(--text-dim); }
+.cmd-mag .cmd-c-cod { position: sticky; left: 0; z-index: 1; box-sizing: border-box; width: 100px; min-width: 100px; max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
+.cmd-mag .cmd-c-den { position: sticky; left: 100px; z-index: 1; box-sizing: border-box; width: 230px; min-width: 230px; max-width: 230px; text-align: left; white-space: normal; border-right: 2px solid var(--text-dim); }
+.cmd-mag thead .cmd-c-cod, .cmd-mag thead .cmd-c-den { z-index: 4; }
+.cmd-mag tr.cmd-rand { cursor: pointer; }
+.cmd-mag tr.cmd-rand:hover td { filter: brightness(0.97); }
+/* culori pale, cu text închis (cerute de Eugen): roșu = fără stoc, galben = stagnează, albastru = n-a avut niciodată */
+.cmd-mag td.cmd-rosu { background: #f4b4b4; color: #1b1f23; font-weight: 600; }
+.cmd-mag td.cmd-galben { background: #f6e08a; color: #1b1f23; font-weight: 600; }
+.cmd-zf { font-size: 10px; color: var(--text-dim); white-space: nowrap; }
+.cmd-semn-rand { display: block; margin-top: 2px; width: fit-content; }
+.cmd-mag tr.cmd-explica td { text-align: left; background: rgba(0,0,0,.04); font-size: 12px; }
+.cmd-mag tr.cmd-explica ul { margin: 4px 0 4px 18px; padding: 0; }
+.cmd-mag tr.cmd-explica td { position: static; }
+.cmd-mag .cmd-cant { width: 5em; text-align: center; }
+.cmd-mag.cmd-mag-scurt { min-width: 0; width: auto; }
+.cmd-mag.cmd-mag-scurt th:not(.cmd-c-cod):not(.cmd-c-den), .cmd-mag.cmd-mag-scurt td:not(.cmd-c-cod):not(.cmd-c-den) { min-width: 70px; }
+.cmd-mag td.cmd-nicio { color: #1b1f23; background: #b9d6f7; }
