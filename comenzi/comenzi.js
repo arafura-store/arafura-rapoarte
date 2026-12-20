@@ -57,7 +57,7 @@
         + '<div class="mesaj">Pagina de comenzi e numai pentru oamenii care fac comenzi la furnizori.</div>';
       return;
     }
-    await incarcaScript('comenzi/comenzi-logica.js?v=20261220n', 'ComenziLogica');
+    await incarcaScript('comenzi/comenzi-logica.js?v=20261220o', 'ComenziLogica');
     if (g !== generatie) return;
     if (filtre.id) return vedereComanda(g, filtre.id);
     if (filtre.nou) return vedereNoua(g, filtre);
@@ -174,6 +174,9 @@
       : (r.ultima_vz_depozit ? ' · ultima vânzare en gros ' + L().lung(String(r.ultima_vz_depozit).slice(0, 10)) : ' · nicio vânzare en gros (din aprilie 2024)')
         + (r.ultima_iesire_depozit ? ' · ultimul transfer din depozit ' + L().lung(String(r.ultima_iesire_depozit).slice(0, 10))
           : ('ultima_iesire_depozit' in r ? ' · niciun transfer din depozit (din aprilie 2024)' : ''));
+    // Eugen, 20.12 seara: la marfa care stagnează — de când e marfa în magazin fără întrerupere (nu și la Showroom)
+    const marfaDin = d => !d ? '' : String(d).slice(0, 10) <= '2024-04-01' ? ' · în magazin cel puțin din aprilie 2024'
+      : ' · în magazin din ' + L().lung(String(d).slice(0, 10));
     const ultimaVz = (d, are) => are === false ? '' : d ? ' · ultima vânzare ' + L().lung(String(d).slice(0, 10)) : ' · n-a vândut niciodată produsul (din aprilie 2024)';
 
     const unRand = r => {
@@ -185,7 +188,7 @@
         // n-a avut niciodată produsul (și nu are stoc): „—” pe albastru, ca să nu semene cu „are stoc”
         if (m.date === 'nu_tine' && s === 0) return `<td class="cmd-nicio" title="${h(l.scurt + ' n-a avut niciodată produsul (din aprilie 2024)')}">—</td>`;
         const cls = [s <= 0 && m.date && m.date !== 'nu_tine' ? 'cmd-rosu' : '', m.stagneaza ? 'cmd-galben' : ''].filter(Boolean).join(' ');
-        const t = (m.stagneaza ? `${l.scurt}: marfa stagnează aici` : (cls ? `${l.scurt} nu are stoc` : ''))
+        const t = (m.stagneaza ? `${l.scurt}: marfa stagnează aici` + marfaDin(r.marfa_din_loc && r.marfa_din_loc[String(l.loc)]) : (cls ? `${l.scurt} nu are stoc` : ''))
           + (cls ? ultimaVz(r.ultima_vz_loc && r.ultima_vz_loc[String(l.loc)], !!r.ultima_vz_loc) : '');
         return `<td${cls ? ` class="${cls}"` : ''}${t ? ` title="${h(t)}"` : ''}>${n0(s)}</td>`;
       };
