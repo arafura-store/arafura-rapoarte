@@ -49,7 +49,7 @@ const PAGINI = [
   { cod: 'stagneaza',         titlu: 'Marfă care stagnează' },
   { cod: 'stocuri-negative',  titlu: 'Stocuri negative' },
   { cod: 'reglare-negative',  titlu: 'Reglare negative', doarReglare: true },
-  { cod: 'retururi',          titlu: 'Retururi spre depozit' },
+  { cod: 'retururi',          titlu: 'Retururi spre depozit', doarAdmin: true },
   { cod: 'stoc',              titlu: 'Stoc' },
   { cod: 'comenzi',           titlu: 'Comenzi la furnizori', doarComenzi: true },   // PLAN.md, secțiunea CM
   { cod: 'verificare-stocuri', titlu: 'Magazin vs. depozit' },
@@ -531,12 +531,31 @@ async function incarcaStareDatelor() {
   stare.stareDatelor = data;
 }
 
+// Pagină încuiată pentru utilizatorul curent: numai adminii (Inventar, Activitate, Retururi)
+// sau numai reglatorii și adminii (Reglare negative).
+function paginaBlocata(cod) {
+  const p = PAGINI.find(x => x.cod === cod);
+  if (!p) return false;
+  if (p.doarAdmin && stare.utilizator?.rol !== 'admin') return true;
+  if (p.doarReglare && !stare.dreptReglare?.vede) return true;
+  return false;
+}
+
 function construiesteMeniu() {
   const meniu = document.getElementById('meniu');
   meniu.innerHTML = '';
   for (const p of PAGINI) {
-    if (p.doarAdmin && stare.utilizator?.rol !== 'admin') continue;
-    if (p.doarReglare && !stare.dreptReglare?.vede) continue;     // reglatorii și adminul (decizia 106)
+    // 20.12 (Eugen): paginile încuiate rămân în bară, cu lacăt, dar nu se deschid.
+    if (paginaBlocata(p.cod)) {
+      const b = document.createElement('a');
+      b.href = '#/' + p.cod;
+      b.className = 'blocat';
+      b.title = 'Nu ai acces la această pagină';
+      b.textContent = '🔒 ' + p.titlu;
+      b.dataset.cod = p.cod;
+      meniu.appendChild(b);
+      continue;
+    }
     if (p.doarMesaje && !stare.mesaje?.scrie) continue;           // MS, decizia M9
     if (p.doarComenzi && !stare.dreptComenzi?.vede) continue;     // CM-8: lista de comenzi și adminii
     const a = document.createElement('a');
@@ -645,6 +664,12 @@ async function routeaza() {
   document.getElementById('continut').innerHTML = '<div class="incarca">Se încarcă…</div>';
 
   await logActivitate(ruta, 'view', filtre);
+
+  if (paginaBlocata(ruta)) {
+    document.getElementById('continut').innerHTML =
+      '<div class="mesaj">🔒 Nu ai acces la această pagină. Vorbeşte cu Eugen.</div>';
+    return;
+  }
 
   try {
     switch (ruta) {

@@ -172,6 +172,8 @@ a:hover { text-decoration: underline; }
 }
 .meniu a:hover { background: var(--bg); text-decoration: none; }
 .meniu a.activ { background: var(--accent); color: #fff; }
+.meniu a.blocat { color: var(--muted, #999); cursor: not-allowed; }
+.meniu a.blocat.activ { background: var(--bg); color: var(--muted, #999); }
 
 .user-box {
   display: flex;
