@@ -541,7 +541,7 @@ window.ARAFURA_INSTRUCTIUNI = {
           <li>Necesar = 28 (depozit) + 20 (magazine) = 48 (?); propus = 48 − 4 (depozit) − 0 (pe drum) = 44.</li>
         </ul>
         <p><strong>Showroom-ul</strong> se socoteşte ca un magazin: vânzările lui sunt bonurile date acolo. El ia marfa şi direct din depozit, de aceea „are marfă” şi în zilele în care stocul lui e zero, dar depozitul are.</p>
-        <p><strong>Stagnează</strong> (galben, la stoc) înseamnă că marfa stă într-un magazin fără să se vândă. Când perioada din trecut are cel puţin 28 de zile: magazinul a avut marfă în cel puţin 90% din zile, n-a vândut nimic, iar alte magazine sau depozitul au vândut produsul. Când perioada e mai scurtă: magazinul n-a vândut nimic în ultimele 8 săptămâni, deşi avea marfă.</p>`,
+        <p><strong>Stagnează</strong> (galben, la stoc) înseamnă că marfa stă într-un magazin fără să se vândă: magazinul are stoc, de la <strong>ultima intrare</strong> de marfă în magazin au trecut cel puţin 90 de zile şi de la ultima intrare <strong>nu s-a vândut nimic</strong>. Ţinând mouse-ul pe celulă vezi data ultimei intrări şi data ultimei vânzări.</p>`,
       cifre: `
         <dl>
           <dt>STOC ACUM</dt><dd>stocul de azi. „Depozit” = depozitele centrale adunate; apoi Showroom-ul şi fiecare magazin. <span>Roşu</span> = magazinul a avut produsul (măcar o zi, din aprilie 2024 încoace), dar acum nu mai are stoc. <span>Galben</span> = marfa stagnează acolo. <span>Albastru, cu „—”</span> = magazinul n-a avut niciodată produsul. Fără culoare = are stoc. La „Depozit”, roşu = depozitul nu are stoc, albastru cu „—” = depozitul n-a avut niciodată produsul (în istoricul nostru, din aprilie 2024; marfa mai veche din magazine poate să fi trecut totuşi prin depozit).</dd>

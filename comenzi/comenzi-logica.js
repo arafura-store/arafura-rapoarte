@@ -179,8 +179,7 @@
   // ================================================================ CM-25: necesarul pe magazine (socoteala 2)
   // Pragurile — aceleași ca în bază (ar_cmd_mag_propune, K41).
   const MIN_ZILE = 7;          // sub atâtea zile cu marfă un loc nu se socotește
-  const PRAG_STAGN = 0.9;      // „stagnează”: marfă în cel puțin 90% din zilele perioadei din trecut
-  const ZILE_REGULA = 28;      // de la atâtea zile în sus stagnarea se socotește pe perioada din trecut
+  const ZILE_REGULA = 90;      // „stagnează” (Eugen, 20.12): cel puțin atâtea zile de la ultima intrare în magazin, fără vânzare (fix, deocamdată)
   const PARTE_MARE = 0.5;      // K83: „factură mare” = o singură zi face cel puțin jumătate din vânzarea depozitului
   const MIN_EFECT = 10;        // … și partea ei din nevoie e de cel puțin atâtea bucăți
 
@@ -245,7 +244,8 @@
   }
 
   // Oglinda formulei din bază (K41, K74, K83, K84), fără „de_mutat”.
-  // magazine = [{loc, stoc, pe_drum, vandut, zile, tine, stagn8}]
+  // magazine = [{loc, stoc, pe_drum, vandut, zile, tine, zile_ref, vz_dupa, ultima_intrare}]
+  // zile_ref = zile de la ultima intrare în magazin; vz_dupa = s-a vândut după ultima intrare
   // dep = {vandut, zile, tine, zi_mare, zile_vanzare, zi_mare_inclusa} — vânzarea DEPOZITULUI (facturi și avize); lipsă = fără vânzări
   function socoteste(magazine, zileA, zileB, stocDepozit, peDrum, dep) {
     zileA = Number(zileA); zileB = Number(zileB);
@@ -267,9 +267,9 @@
         o.lipsa = rotunjit(Math.max(nevoie - s, 0), 1); o.surplus = rotunjit(Math.max(s - nevoie, 0), 1);
         lipsa += Math.max(nevoie - s, 0);
       } else if (date === 'putine') faraDate++;
-      o.stagneaza = zileA >= ZILE_REGULA
-        ? (zile >= PRAG_STAGN * zileA && v === 0 && s > 0 && totalV - v > 0)
-        : !!m.stagn8;
+      const zr = m.zile_ref === null || m.zile_ref === undefined ? -1 : Number(m.zile_ref);
+      o.stagneaza = s > 0 && zr >= ZILE_REGULA && !m.vz_dupa;
+      o.ultima_intrare = m.ultima_intrare || null;
       return o;
     });
     // depozitul (K74): stocul lui se scade o singură dată, din „nevoia depozitului + lipsurile magazinelor”
@@ -555,5 +555,5 @@
   return { verificaPerioada, scurtatura, citesteCantitate, schimbari, bucati, totaluri, deCe, nevandute, foiComanda, numeFisier,
     foaieLucru, scurt, lung, plus,
     verificaPerioade, scurtaturaTrecut, anulTrecut, perioadaAdusa, socoteste, semnZile, mesajeRand, textFaraMarfa, infoPropus, explicaRand, foaieNecesar, numeFisierNecesar,
-    deZile, MIN_ZILE, PRAG_STAGN, ZILE_REGULA, PARTE_MARE, MIN_EFECT };
+    deZile, MIN_ZILE, ZILE_REGULA, PARTE_MARE, MIN_EFECT };
 }));

@@ -57,7 +57,7 @@
         + '<div class="mesaj">Pagina de comenzi e numai pentru oamenii care fac comenzi la furnizori.</div>';
       return;
     }
-    await incarcaScript('comenzi/comenzi-logica.js?v=20261220o', 'ComenziLogica');
+    await incarcaScript('comenzi/comenzi-logica.js?v=20261220r', 'ComenziLogica');
     if (g !== generatie) return;
     if (filtre.id) return vedereComanda(g, filtre.id);
     if (filtre.nou) return vedereNoua(g, filtre);
@@ -174,17 +174,11 @@
       : (r.ultima_vz_depozit ? ' · ultima vânzare en gros ' + L().lung(String(r.ultima_vz_depozit).slice(0, 10)) : ' · nicio vânzare en gros (din aprilie 2024)')
         + (r.ultima_iesire_depozit ? ' · ultimul transfer din depozit ' + L().lung(String(r.ultima_iesire_depozit).slice(0, 10))
           : ('ultima_iesire_depozit' in r ? ' · niciun transfer din depozit (din aprilie 2024)' : ''));
-    // Eugen, 20.12 seara: la marfa care stagnează — și de când e marfa în magazin, în ordinea întâmplărilor
-    // (când ultima vânzare e dinaintea intrării: „ultima vânzare …, apoi marfa a reintrat pe …”; nu și la Showroom)
-    const textStagnare = (scurt, d, u, are) => {
-      d = d ? String(d).slice(0, 10) : ''; u = u ? String(u).slice(0, 10) : '';
-      const t = `${scurt}: marfa stagnează aici`;
-      if (!d) return t + ultimaVz(u, are);
-      if (d <= '2024-04-01') return t + ' · marfă în magazin cel puțin din aprilie 2024' + ultimaVz(u, are);
-      if (u && u >= d) return t + ' · marfă în magazin din ' + L().lung(d) + ultimaVz(u, are);
-      if (u) return t + ' · ultima vânzare ' + L().lung(u) + ' · marfa a reintrat în magazin pe ' + L().lung(d) + ' și de atunci nu s-a vândut';
-      return t + ' · marfa a intrat în magazin pe ' + L().lung(d) + ' și nu s-a vândut niciodată (din aprilie 2024)';
-    };
+    // Eugen, 20.12 seara: la marfa care stagnează — ultima intrare în magazin și ultima vânzare (regula: de la ultima intrare, nimic vândut)
+    // (comenzile salvate înainte de regula nouă n-au cheia ultima_intrare: atunci nu scriem nimic despre intrare)
+    const textStagnare = (scurt, m, u, are) => `${scurt}: marfa stagnează aici`
+      + (!('ultima_intrare' in m) ? '' : m.ultima_intrare ? ' · ultima intrare ' + L().lung(String(m.ultima_intrare).slice(0, 10)) : ' · nicio intrare (din aprilie 2024)')
+      + (are === false ? '' : u ? ' · ultima vânzare ' + L().lung(String(u).slice(0, 10)) : ' · n-a vândut niciodată (din aprilie 2024)');
     const ultimaVz = (d, are) => are === false ? '' : d ? ' · ultima vânzare ' + L().lung(String(d).slice(0, 10)) : ' · n-a vândut niciodată produsul (din aprilie 2024)';
 
     const unRand = r => {
@@ -197,7 +191,7 @@
         if (m.date === 'nu_tine' && s === 0) return `<td class="cmd-nicio" title="${h(l.scurt + ' n-a avut niciodată produsul (din aprilie 2024)')}">—</td>`;
         const cls = [s <= 0 && m.date && m.date !== 'nu_tine' ? 'cmd-rosu' : '', m.stagneaza ? 'cmd-galben' : ''].filter(Boolean).join(' ');
         const uv = r.ultima_vz_loc && r.ultima_vz_loc[String(l.loc)];
-        const t = m.stagneaza ? textStagnare(l.scurt, r.marfa_din_loc && r.marfa_din_loc[String(l.loc)], uv, !!r.ultima_vz_loc)
+        const t = m.stagneaza ? textStagnare(l.scurt, m, uv, !!r.ultima_vz_loc)
           : cls ? `${l.scurt} nu are stoc` + ultimaVz(uv, !!r.ultima_vz_loc) : '';
         return `<td${cls ? ` class="${cls}"` : ''}${t ? ` title="${h(t)}"` : ''}>${n0(s)}</td>`;
       };
@@ -382,7 +376,7 @@
     const note = [];
     if (Number(p.incepe_peste_zile) > 7) note.push(`Perioada începe peste ${p.incepe_peste_zile} zile. Programul socotește numai lungimea ei (${L().deZile(p.zile)}); ce se vinde până atunci NU se scade din stoc. Dacă vrei să-ți ajungă marfa și până atunci, alege perioada de azi până la capăt.`);
     if (z.magazine_in_urma) note.push('Vânzările pe magazine sunt de la socoteala dinainte; se împrospătează în câteva minute.');
-    if (z.regula_stagnare === '8_saptamani') note.push('Perioada din trecut e mai scurtă de 28 de zile: „stagnează” e socotit după ultimele 8 săptămâni.');
+    if (z.regula_stagnare === '90_zile') note.push('„Stagnează” = de la ultima intrare în magazin au trecut cel puțin 90 de zile și nu s-a vândut nimic.');
     if (!z.are_email) note.push('Furnizorul nu are încă adresă de e-mail pusă.');
     let cuMag = magazineVizibile();
     const opt = () => ({ cuMagazine: cuMag, zileA: t.zile, zileB: p.zile, trecut: t });

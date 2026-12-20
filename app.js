@@ -495,7 +495,7 @@ function incarcaComenziPagina() {
   if (window.ComenziPagina) return Promise.resolve(window.ComenziPagina);
   return new Promise((ok, nu) => {
     const sc = document.createElement('script');
-    sc.src = 'comenzi/comenzi.js?v=20261220q';
+    sc.src = 'comenzi/comenzi.js?v=20261220r';
     sc.onload = () => window.ComenziPagina ? ok(window.ComenziPagina) : nu(new Error('comenzi.js nu s-a încărcat'));
     sc.onerror = () => { sc.remove(); nu(new Error('nu pot încărca comenzi.js (internet?)')); };
     document.head.appendChild(sc);
