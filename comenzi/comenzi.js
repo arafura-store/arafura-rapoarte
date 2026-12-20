@@ -174,9 +174,17 @@
       : (r.ultima_vz_depozit ? ' · ultima vânzare en gros ' + L().lung(String(r.ultima_vz_depozit).slice(0, 10)) : ' · nicio vânzare en gros (din aprilie 2024)')
         + (r.ultima_iesire_depozit ? ' · ultimul transfer din depozit ' + L().lung(String(r.ultima_iesire_depozit).slice(0, 10))
           : ('ultima_iesire_depozit' in r ? ' · niciun transfer din depozit (din aprilie 2024)' : ''));
-    // Eugen, 20.12 seara: la marfa care stagnează — de când e marfa în magazin fără întrerupere (nu și la Showroom)
-    const marfaDin = d => !d ? '' : String(d).slice(0, 10) <= '2024-04-01' ? ' · în magazin cel puțin din aprilie 2024'
-      : ' · în magazin din ' + L().lung(String(d).slice(0, 10));
+    // Eugen, 20.12 seara: la marfa care stagnează — și de când e marfa în magazin, în ordinea întâmplărilor
+    // (când ultima vânzare e dinaintea intrării: „ultima vânzare …, apoi marfa a reintrat pe …”; nu și la Showroom)
+    const textStagnare = (scurt, d, u, are) => {
+      d = d ? String(d).slice(0, 10) : ''; u = u ? String(u).slice(0, 10) : '';
+      const t = `${scurt}: marfa stagnează aici`;
+      if (!d) return t + ultimaVz(u, are);
+      if (d <= '2024-04-01') return t + ' · marfă în magazin cel puțin din aprilie 2024' + ultimaVz(u, are);
+      if (u && u >= d) return t + ' · marfă în magazin din ' + L().lung(d) + ultimaVz(u, are);
+      if (u) return t + ' · ultima vânzare ' + L().lung(u) + ' · marfa a reintrat în magazin pe ' + L().lung(d) + ' și de atunci nu s-a vândut';
+      return t + ' · marfa a intrat în magazin pe ' + L().lung(d) + ' și nu s-a vândut niciodată (din aprilie 2024)';
+    };
     const ultimaVz = (d, are) => are === false ? '' : d ? ' · ultima vânzare ' + L().lung(String(d).slice(0, 10)) : ' · n-a vândut niciodată produsul (din aprilie 2024)';
 
     const unRand = r => {
@@ -188,8 +196,9 @@
         // n-a avut niciodată produsul (și nu are stoc): „—” pe albastru, ca să nu semene cu „are stoc”
         if (m.date === 'nu_tine' && s === 0) return `<td class="cmd-nicio" title="${h(l.scurt + ' n-a avut niciodată produsul (din aprilie 2024)')}">—</td>`;
         const cls = [s <= 0 && m.date && m.date !== 'nu_tine' ? 'cmd-rosu' : '', m.stagneaza ? 'cmd-galben' : ''].filter(Boolean).join(' ');
-        const t = (m.stagneaza ? `${l.scurt}: marfa stagnează aici` + marfaDin(r.marfa_din_loc && r.marfa_din_loc[String(l.loc)]) : (cls ? `${l.scurt} nu are stoc` : ''))
-          + (cls ? ultimaVz(r.ultima_vz_loc && r.ultima_vz_loc[String(l.loc)], !!r.ultima_vz_loc) : '');
+        const uv = r.ultima_vz_loc && r.ultima_vz_loc[String(l.loc)];
+        const t = m.stagneaza ? textStagnare(l.scurt, r.marfa_din_loc && r.marfa_din_loc[String(l.loc)], uv, !!r.ultima_vz_loc)
+          : cls ? `${l.scurt} nu are stoc` + ultimaVz(uv, !!r.ultima_vz_loc) : '';
         return `<td${cls ? ` class="${cls}"` : ''}${t ? ` title="${h(t)}"` : ''}>${n0(s)}</td>`;
       };
       const vandut = l => {
