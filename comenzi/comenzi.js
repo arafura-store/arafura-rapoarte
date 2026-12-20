@@ -189,9 +189,11 @@
         const m = pe(l.loc), s = Number(m.stoc) || 0;
         // n-a avut niciodată produsul (și nu are stoc): „—” pe albastru, ca să nu semene cu „are stoc”
         if (m.date === 'nu_tine' && s === 0) return `<td class="cmd-nicio" title="${h(l.scurt + ' n-a avut niciodată produsul (din aprilie 2024)')}">—</td>`;
-        const cls = [s <= 0 && m.date && m.date !== 'nu_tine' ? 'cmd-rosu' : '', m.stagneaza ? 'cmd-galben' : ''].filter(Boolean).join(' ');
+        // comenzile salvate înainte de regula nouă (20.12 seara) au „stagnează” după regula veche și n-au ultima_intrare: nu le colorăm
+        const stg = m.stagneaza && 'ultima_intrare' in m;
+        const cls = [s <= 0 && m.date && m.date !== 'nu_tine' ? 'cmd-rosu' : '', stg ? 'cmd-galben' : ''].filter(Boolean).join(' ');
         const uv = r.ultima_vz_loc && r.ultima_vz_loc[String(l.loc)];
-        const t = m.stagneaza ? textStagnare(l.scurt, m, uv, !!r.ultima_vz_loc)
+        const t = stg ? textStagnare(l.scurt, m, uv, !!r.ultima_vz_loc)
           : cls ? `${l.scurt} nu are stoc` + ultimaVz(uv, !!r.ultima_vz_loc) : '';
         return `<td${cls ? ` class="${cls}"` : ''}${t ? ` title="${h(t)}"` : ''}>${n0(s)}</td>`;
       };
