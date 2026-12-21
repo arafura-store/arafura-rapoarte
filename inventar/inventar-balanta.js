@@ -178,8 +178,9 @@
     const zi = dataIso(m[1], m[2], m[3]);
     if (!zi) throw new Refuz('data din nume nu există: „' + nume + '"');
     const magazin = pyStrip(m[4]).toUpperCase();
-    if (!Object.prototype.hasOwnProperty.call(NUME_MAGAZIN, cod)) {
-      throw new Refuz('gestiunea ' + cod + ' nu e permisă la inventar (numai cele 6 magazine și Showroom 40)');
+    const eDepozit = DEPOZITE_VECINE.indexOf(cod) >= 0;   // depozitele 70 și 10: numai balanța pe FIRMA (21.12.2026)
+    if (!eDepozit && !Object.prototype.hasOwnProperty.call(NUME_MAGAZIN, cod)) {
+      throw new Refuz('gestiunea ' + cod + ' nu e permisă la inventar (numai cele 6 magazine, Showroom 40 și depozitele 70, 10)');
     }
     if (magazin === 'FIRMA') return zi;
     if (!Object.prototype.hasOwnProperty.call(MAGAZINE, magazin) || MAGAZINE[magazin] !== cod) {

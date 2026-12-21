@@ -1280,7 +1280,7 @@ function incarcaInventarBalanta() {
   if (window.InventarBalanta) return Promise.resolve(window.InventarBalanta);
   return new Promise((ok, nu) => {
     const sc = document.createElement('script');
-    sc.src = 'inventar/inventar-balanta.js';
+    sc.src = 'inventar/inventar-balanta.js?v=20261221a';
     sc.onload = () => window.InventarBalanta ? ok(window.InventarBalanta) : nu(new Error('inventar-balanta.js nu s-a încărcat'));
     sc.onerror = () => { sc.remove(); nu(new Error('nu pot încărca inventar-balanta.js (internet?)')); };
     document.head.appendChild(sc);
