@@ -1930,6 +1930,8 @@ async function pagInventarSesiune(id) {
     // Capul de tabel pe două rânduri (cerința lui Eugen, 22.12): titlurile din mai multe cuvinte se rup, ca pagina să fie mai îngustă.
     const CAP_RUPT = { 'Cod de bare': 'Cod<br>de bare', 'De ce e suspect': 'De ce<br>e suspect', 'Cod citit': 'Cod<br>citit' };
     const titluCap = t => CAP_RUPT[t] || (/^\S+ \S+$/.test(t) ? t.replace(' ', '<br>') : t);
+    // Eugen 22.12: textele lungi se rup pe rânduri, ca tabelul (cu „Şterge”) să încapă în pagină
+    const COL_LUNGA = { 'Denumire': 'inv-lung', 'Familie': 'inv-mediu', 'Furnizor': 'inv-mediu' };
     const tabel = (randuri, coloane, gol, cheie, atrRand) => randuri.length === 0 ? `<p class="mic">${gol}</p>` : `
       <div class="tabel-wrap"><table class="sort-client" data-inv="${cheie}">
         <thead><tr>${coloane.map(c => c.faraSort ? '<th></th>' : `<th class="sort-sk${c.nr ? ' nr' : ''}" data-sk-type="${c.nr ? 'nr' : 'text'}">${titluCap(c.t)}</th>`).join('')}</tr></thead>
@@ -1937,7 +1939,7 @@ async function pagInventarSesiune(id) {
           const v = c.v(x);
           const sv = c.nr ? Number(v ?? 0) : escapeHtml(v ?? '');
           const af = c.f ? c.f(v, x) : escapeHtml(v ?? '');
-          return `<td class="${c.nr ? 'nr' : ''}${c.cls ? ' ' + c.cls(x) : ''}" data-sv="${sv}">${af}</td>`;
+          return `<td class="${c.nr ? 'nr' : ''}${COL_LUNGA[c.t] ? ' ' + COL_LUNGA[c.t] : ''}${c.cls ? ' ' + c.cls(x) : ''}" data-sv="${sv}">${af}</td>`;
         }).join('')}</tr>`).join('')}</tbody>
       </table></div>`;
 

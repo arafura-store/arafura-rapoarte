@@ -1001,3 +1001,5 @@ table.rn-lista tr.rn-taiat td:not(:nth-last-child(2)) { text-decoration: line-th
 /* Capul tabelelor din sesiunea de inventar: titluri centrate, pe două rânduri (22.12.2026) */
 table[data-inv] thead th, table[data-inv] thead th.nr { text-align: center; vertical-align: middle; white-space: normal; line-height: 1.2; }
 table[data-inv] tbody td, table[data-inv] tbody td.nr { text-align: center; }   /* Eugen 22.12: coloanele centrate sub titlu */
+table[data-inv] td.inv-lung { white-space: normal; min-width: 200px; }
+table[data-inv] td.inv-mediu { white-space: normal; min-width: 110px; }
