@@ -981,3 +981,5 @@ table.rn-lista tr.rn-taiat td:not(:nth-last-child(2)) { text-decoration: line-th
   .inv-et.inv-team-zero { background: #3b2e0f; color: #fcd34d; border-color: #4a3a13; }
   .inv-et.inv-team-nu   { background: #1f2937; color: #d1d5db; border-color: #374151; }
 }
+/* Capul tabelelor din sesiunea de inventar: titluri centrate, pe două rânduri (22.12.2026) */
+table[data-inv] thead th, table[data-inv] thead th.nr { text-align: center; vertical-align: middle; white-space: normal; line-height: 1.2; }

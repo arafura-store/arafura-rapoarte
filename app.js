@@ -1493,9 +1493,12 @@ async function pagInventarSesiune(id) {
     const etTeam = k => `<span class="inv-et ${ET_TEAM[k][0]}">${ET_TEAM[k][1]}</span>`;
     const cat = escapeHtml(s.categorie || '');
 
+    // Capul de tabel pe două rânduri (cerința lui Eugen, 22.12): titlurile din mai multe cuvinte se rup, ca pagina să fie mai îngustă.
+    const CAP_RUPT = { 'Cod de bare': 'Cod<br>de bare', 'De ce e suspect': 'De ce<br>e suspect', 'Cod citit': 'Cod<br>citit' };
+    const titluCap = t => CAP_RUPT[t] || (/^\S+ \S+$/.test(t) ? t.replace(' ', '<br>') : t);
     const tabel = (randuri, coloane, gol, cheie, atrRand) => randuri.length === 0 ? `<p class="mic">${gol}</p>` : `
       <div class="tabel-wrap"><table class="sort-client" data-inv="${cheie}">
-        <thead><tr>${coloane.map(c => c.faraSort ? '<th></th>' : `<th class="sort-sk${c.nr ? ' nr' : ''}" data-sk-type="${c.nr ? 'nr' : 'text'}">${c.t}</th>`).join('')}</tr></thead>
+        <thead><tr>${coloane.map(c => c.faraSort ? '<th></th>' : `<th class="sort-sk${c.nr ? ' nr' : ''}" data-sk-type="${c.nr ? 'nr' : 'text'}">${titluCap(c.t)}</th>`).join('')}</tr></thead>
         <tbody>${randuri.map(x => `<tr${atrRand ? ' ' + atrRand(x) : ''}>${coloane.map(c => {
           const v = c.v(x);
           const sv = c.nr ? Number(v ?? 0) : escapeHtml(v ?? '');
