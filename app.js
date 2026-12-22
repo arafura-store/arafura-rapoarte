@@ -1269,7 +1269,7 @@ function incarcaInventarAdmin() {
   if (window.InventarAdmin) return Promise.resolve(window.InventarAdmin);
   return new Promise((ok, nu) => {
     const sc = document.createElement('script');
-    sc.src = 'inventar/inventar-admin.js?v=20261212g';
+    sc.src = 'inventar/inventar-admin.js?v=20261222a';
     sc.onload = () => { if (window.InventarAdmin) ok(window.InventarAdmin); else { sc.remove(); nu(new Error('inventar-admin.js nu s-a încărcat')); } };
     sc.onerror = () => { sc.remove(); nu(new Error('nu pot încărca inventar-admin.js (internet?)')); };
     document.head.appendChild(sc);
@@ -1405,6 +1405,9 @@ async function pagInventarSesiune(id) {
   let clar = [];
   let clarPanou = null;        // { cod, faza: 'cauta' | 'confirma' | 'nsn', art, rezultate }
   let clarVazute = null;       // codurile nelămurite deja văzute (pentru bipul de cod nou)
+  // IAS (căutare, „Pe plus”, „Șterge”): textul căutării rămâne peste reîmprospătare; panoul de ștergere oprește redesenarea.
+  let cautText = '';
+  let stergePanou = null;      // { lista, cod_art, produs, numarat, nrBrut, motiv, mesaj, lucreaza }
   let reinnoitDeja = false;    // reînnoirea intrării în cont s-a încercat deja (eDeconectat)
   let reinnoireInCurs = false;
   let adminAClicat = false;    // browserul lasă sunet numai după un click în pagină
@@ -1442,6 +1445,7 @@ async function pagInventarSesiune(id) {
         }
         // reînnoit și tot refuzat: nu e o deconectare — se arată eroarea așa cum e (mai jos)
       }
+      stergePanou = null;                        // altfel timerul ar rămâne oprit pe mesajul de eroare
       loc.innerHTML = '<div class="mesaj danger">' + escapeHtml((error.message || '').replace(/^inventar:\s*/, '')) + '</div>';
       return;
     }
@@ -1449,11 +1453,16 @@ async function pagInventarSesiune(id) {
     ultim = d;
     const s = d.sesiune;
     const r = d.randuri || [];
-    const scanate = r.filter(x => x.stare === 'numarat');
-    const nescanate = r.filter(x => x.stare === 'NESCANAT');
+    const cuIAS = !!(IA && IA.imparteRanduri && IA.pePlus && IA.textCautare);
+    const impartit = cuIAS ? IA.imparteRanduri(r)
+      : { scanate: r.filter(x => x.stare === 'numarat'), laZero: [], nescanate: r.filter(x => x.stare === 'NESCANAT') };
+    const { scanate, laZero, nescanate } = impartit;
+    const plus = cuIAS ? IA.pePlus(r) : null;
     const bucNum = scanate.reduce((a, x) => a + Number(x.numarat || 0), 0);
-    const cuDif = scanate.filter(x => Number(x.diferenta) !== 0).length;
+    const cuDif = r.filter(x => x.stare === 'numarat' && Number(x.diferenta) !== 0).length;
     const deschisa = s.stare === 'deschisa';
+    if (!deschisa) stergePanou = null;
+    const poateSterge = deschisa && cuIAS && !!IA.apelStergere;
     const scrollY = window.scrollY;
     // G (decizia 21): codurile aceluiași produs sunt un grup; fără inventar-admin.js fiecare cod e grupul lui.
     const grupuri = IA && IA.grupeazaClarificari ? IA.grupeazaClarificari(clar) : clar.map((x, i) => ({
@@ -1473,10 +1482,10 @@ async function pagInventarSesiune(id) {
     const STARE_CLAR = { nelamurit: 'DE CLARIFICAT', legat: 'legat', nu_se_numara: 'nu se numără', gasit_intre_timp: 'găsit între timp',
       partial: 'LĂMURIT PARȚIAL — apasă «Anulează» și ia-o de la capăt' };
 
-    const tabel = (randuri, coloane, gol, cheie) => randuri.length === 0 ? `<p class="mic">${gol}</p>` : `
+    const tabel = (randuri, coloane, gol, cheie, atrRand) => randuri.length === 0 ? `<p class="mic">${gol}</p>` : `
       <div class="tabel-wrap"><table class="sort-client" data-inv="${cheie}">
-        <thead><tr>${coloane.map(c => `<th class="sort-sk${c.nr ? ' nr' : ''}" data-sk-type="${c.nr ? 'nr' : 'text'}">${c.t}</th>`).join('')}</tr></thead>
-        <tbody>${randuri.map(x => `<tr>${coloane.map(c => {
+        <thead><tr>${coloane.map(c => c.faraSort ? '<th></th>' : `<th class="sort-sk${c.nr ? ' nr' : ''}" data-sk-type="${c.nr ? 'nr' : 'text'}">${c.t}</th>`).join('')}</tr></thead>
+        <tbody>${randuri.map(x => `<tr${atrRand ? ' ' + atrRand(x) : ''}>${coloane.map(c => {
           const v = c.v(x);
           const sv = c.nr ? Number(v ?? 0) : escapeHtml(v ?? '');
           const af = c.f ? c.f(v, x) : escapeHtml(v ?? '');
@@ -1497,6 +1506,11 @@ async function pagInventarSesiune(id) {
       { t: 'Ultima scanare', v: x => x.ultima_scanare, f: v => fmtDataOra(v) },
     ];
 
+    // IAS-6: butonul „Șterge” — ultima coloană (nu mută indexul coloanelor sortate), numai cât sesiunea e deschisă.
+    const cuSterge = (coloane, lista) => poateSterge ? coloane.concat([{ t: '', faraSort: true, v: () => '',
+      f: (v, x) => `<button class="btn-secundar btn-inv-mic" data-sterge="${escapeHtml(x.cod_art)}" data-lista="${lista}">Șterge</button>` }]) : coloane;
+    const atrCaut = cuIAS ? (x => 'data-caut="' + escapeHtml(IA.textCautare(x)) + '"') : undefined;
+
     // Produsele din balanţă necunoscute la noi (decizia 175): scanate intră în fişierul TEAM, nescanate nu.
     const noiScanate = (d.fara_familie || []).filter(x => Number(x.numarat) > 0);
     const noiNescanate = (d.fara_familie || []).filter(x => !(Number(x.numarat) > 0) && Number(x.scriptic) !== 0);
@@ -1514,6 +1528,10 @@ async function pagInventarSesiune(id) {
       pastrat[tb.dataset.inv] = { col: i, dir: i >= 0 ? ths[i].dataset.skDir : '',
                                   sus: w ? w.scrollTop : 0, stanga: w ? w.scrollLeft : 0 };
     });
+    const ciVechi = document.getElementById('inv-caut');
+    let cautFocus = null;
+    if (ciVechi) { cautText = ciVechi.value; if (document.activeElement === ciVechi) cautFocus = [ciVechi.selectionStart, ciVechi.selectionEnd]; }
+    if (stergePanou) { const sm = document.getElementById('inv-sterge-motiv'); if (sm) stergePanou.motiv = sm.value; }
     loc.innerHTML = `
       <div class="inv-antet">
         <div><b>${escapeHtml(numeGestiune(s.cod_depozit))} — ${escapeHtml(s.categorie)}</b> · ziua ${fmtData(s.ziua)}
@@ -1531,6 +1549,7 @@ async function pagInventarSesiune(id) {
         <div><span>Produse numărate</span><b>${fmtInt(scanate.length)}</b></div>
         <div><span>Bucăţi numărate</span><b>${fmtNr(bucNum, 3)}</b></div>
         <div><span>Cu diferenţă</span><b>${fmtInt(cuDif)}</b></div>
+        ${plus ? `<div><span>Pe plus</span><b>${fmtInt(plus.produse)}</b></div>` : ''}
         <div><span>Nescanate cu stoc</span><b>${fmtInt(nescanate.length)}</b></div>
         <div class="${nelamurite.length ? 'inv-cifra-rosie' : ''}"><span>De clarificat</span><b>${fmtInt(nelamurite.length)}</b></div>
         ${(d.necunoscute || []).length ? `<div><span>Coduri necunoscute (numărate, regula veche)</span><b>${fmtInt(d.necunoscute.length)}</b></div>` : ''}
@@ -1578,10 +1597,25 @@ async function pagInventarSesiune(id) {
           { t: 'De ce e suspect', v: x => x.motiv },
         ], '', 'suspecte')}` : (IA ? '' : '<p class="mic">Raportul „Diferențe suspecte” nu s-a putut încărca (internet?).</p>')}
 
-      <h3>Scanate (${fmtInt(scanate.length)})</h3>
-      ${tabel(scanate, colProduse, 'Nimic scanat încă.', 'scanate')}
+      ${cuIAS ? `
+        <div class="inv-caut">
+          <label>Caută în produsele scanate <input id="inv-caut" maxlength="100" placeholder="cod de bare, cod intern sau o bucată din denumire" autocomplete="off" value="${escapeHtml(cautText)}"></label>
+          <button id="inv-caut-goleste" class="btn-secundar btn-inv-mic">Golește</button>
+          <p id="inv-caut-rezumat" class="mic"></p>
+          <div id="inv-sterge-panou"></div>
+        </div>
+        <h3>Pe plus — numărat mai mult decât în program (${fmtInt(plus.produse)} ${plus.produse === 1 ? 'produs' : 'produse'}, +${fmtNr(plus.bucati, 3)} bucăți)<span id="inv-caut-n-plus"></span></h3>
+        <p class="mic">Produsele de aici sunt și în lista „Scanate”. Produsele noi și cele vechi scanate au listele lor, mai jos.${d.orientativ ? ' <b>Provizoriu, fără balanță.</b>' : ''}</p>
+        ${tabel(plus.randuri, cuSterge(colProduse, 'plus'), 'Niciun produs pe plus.', 'plus', atrCaut)}`
+        : '<p class="mic">Căutarea și ștergerea nu s-au putut încărca (internet?).</p>'}
+      <h3>Scanate (${fmtInt(scanate.length)})<span id="inv-caut-n-scanate"></span></h3>
+      ${tabel(scanate, cuSterge(colProduse, 'scanate'), 'Nimic scanat încă.', 'scanate', atrCaut)}
       <h3>Nescanate, cu stoc în program (${fmtInt(nescanate.length)})</h3>
       ${tabel(nescanate, colProduse.slice(0, 8), 'Toate produsele cu stoc au fost scanate.', 'nescanate')}
+      ${laZero.length ? `
+        <h3>Aduse la 0 — scanate, apoi șterse sau corectate la zero (${fmtInt(laZero.length)})</h3>
+        <p class="mic">În fișierul pentru TEAM ies cu 0, la fel ca nescanatele. Dacă produsul e pe raft, numărătorul îl scanează din nou.</p>
+        ${tabel(laZero, colProduse, '', 'la_zero')}` : ''}
       <h3>Coduri necunoscute (${fmtInt((d.necunoscute || []).length)})</h3>
       ${tabel(d.necunoscute || [], [
         { t: 'Cod citit', v: x => x.cod_citit },
@@ -1589,21 +1623,21 @@ async function pagInventarSesiune(id) {
         { t: 'Notă', v: x => x.note },
         { t: 'Ultima scanare', v: x => x.ultima_scanare, f: v => fmtDataOra(v) }], 'Niciun cod necunoscut.', 'necunoscute')}
       <h3>Din altă categorie — nu intră în diferenţe (${fmtInt((d.alta_categorie || []).length)})</h3>
-      ${tabel(d.alta_categorie || [], [
+      ${tabel(d.alta_categorie || [], cuSterge([
         { t: 'Cod de bare', v: x => x.cod_bare }, { t: 'Cod intern', v: x => x.cod_art },
         { t: 'Denumire', v: x => x.nume_art }, { t: 'Familie', v: x => x.familie },
-        { t: 'Bucăţi', v: x => x.cantitate, nr: true, f: v => fmtNr(v, 3) }], 'Nimic.', 'alta')}
+        { t: 'Bucăţi', v: x => x.cantitate, nr: true, f: v => fmtNr(v, 3) }], 'alta'), 'Nimic.', 'alta')}
       ${noiScanate.length ? `
         <h3>Produse noi scanate — intră în fişierul TEAM (${fmtInt(noiScanate.length)})</h3>
-        ${tabel(noiScanate, colNoi, '', 'noi_scanate')}` : ''}
+        ${tabel(noiScanate, cuSterge(colNoi, 'noi_scanate'), '', 'noi_scanate')}` : ''}
       ${(d.vechi || []).length ? `
         <h3>Produse vechi scanate — intră în fişierul TEAM (${fmtInt(d.vechi.length)})</h3>
         <p class="mic">Produse care nu mai sunt în lista curentă, găsite în istoricul firmei (din 04.2024). Intră în fişierul TEAM cu stoc scriptic 0.</p>
-        ${tabel(d.vechi, [
+        ${tabel(d.vechi, cuSterge([
           { t: 'Cod de bare', v: x => x.cod_bare }, { t: 'Cod intern', v: x => x.cod_art },
           { t: 'Denumire', v: x => x.nume_art }, { t: 'UM', v: x => x.um },
           { t: 'Numărat', v: x => x.numarat, nr: true, f: v => fmtNr(v, 3) },
-          { t: 'Ultima mişcare', v: x => x.ultima_miscare, f: v => v ? fmtData(v) : 'fără mişcare din 04.2024' }], '', 'vechi')}` : ''}
+          { t: 'Ultima mişcare', v: x => x.ultima_miscare, f: v => v ? fmtData(v) : 'fără mişcare din 04.2024' }], 'vechi'), '', 'vechi')}` : ''}
       ${noiNescanate.length ? `
         <h3>Produse noi NESCANATE — nu intră în fişierul TEAM (${fmtInt(noiNescanate.length)})</h3>
         <p class="mic">Produse din balanţă pe care baza noastră nu le cunoaşte încă. Dacă s-a respectat regula (nimic trimis la magazin din lunea săptămânii inventarului), lista e goală.</p>
@@ -1621,6 +1655,40 @@ async function pagInventarSesiune(id) {
       if (w) { w.scrollTop = p.sus; w.scrollLeft = p.stanga; }
     });
     window.scrollTo(0, scrollY);
+
+    // IAS-5: căutarea — filtrează pe loc „Pe plus” și „Scanate”; rezumatul spune unde se mai găsește produsul.
+    const aplicaCautare = () => {
+      if (!cuIAS) return;
+      const cuv = IA.cuvinteCautare(cautText);
+      const nGasit = {};
+      for (const cheie of ['plus', 'scanate']) {
+        let k = 0;
+        loc.querySelectorAll(`table[data-inv="${cheie}"] tbody tr[data-caut]`).forEach(tr => {
+          const da = IA.sePotriveste(tr.dataset.caut, cuv); tr.hidden = !da; if (da) k++;
+        });
+        nGasit[cheie] = k;
+        const sp = document.getElementById('inv-caut-n-' + cheie);
+        if (sp) sp.textContent = cuv.length ? ' — găsite ' + fmtInt(k) : '';
+      }
+      const rez = document.getElementById('inv-caut-rezumat');
+      if (!rez) return;
+      if (!cuv.length) { rez.textContent = ''; return; }
+      const alte = [['Nescanate', nescanate], ['Aduse la 0', laZero], ['Din altă categorie', d.alta_categorie || []],
+        ['Produse noi', noiScanate.concat(noiNescanate)], ['Produse vechi', d.vechi || []]]
+        .map(([t, l]) => [t, IA.cautaInRanduri(l, cautText).length]).filter(([, n]) => n > 0);
+      rez.textContent = (nGasit.scanate === 0 ? 'Niciun produs scanat nu se potrivește. ' : '')
+        + (alte.length ? 'Se mai găsește în: ' + alte.map(([t, n]) => t + ' (' + fmtInt(n) + ')').join(', ') + '.' : '');
+    };
+    aplicaCautare();
+    const ci = document.getElementById('inv-caut');
+    if (ci) {
+      ci.addEventListener('input', () => { cautText = ci.value; aplicaCautare(); });
+      ci.addEventListener('keydown', ev => { if (ev.key === 'Enter') ev.preventDefault(); });
+      if (cautFocus) { ci.focus({ preventScroll: true }); try { ci.setSelectionRange(cautFocus[0], cautFocus[1]); } catch (e) { /* nimic */ } }
+    }
+    const cg = document.getElementById('inv-caut-goleste');
+    if (cg) cg.addEventListener('click', () => { cautText = ''; if (ci) { ci.value = ''; ci.focus(); } aplicaCautare(); });
+    if (stergePanou) deseneazaSterge();
 
     const mesaj = t => { const m = document.getElementById('inv-mesaj'); if (m) m.textContent = t; };
     const cuArmare = (btnId, text, fn, inainte) => {
@@ -2140,6 +2208,7 @@ async function pagInventarSesiune(id) {
         if (armat) return;                         // nu redesenăm cât aşteaptă al doilea click
         if (balantaLucreaza()) return;             // nici cât se citeşte / se arată / se trimite balanţa (decizia 188)
         if (clarPanou) return;                     // nici cât e deschis panoul de clarificare (L2)
+        if (stergePanou) return;                   // nici cât e deschis panoul „Șterge” (IAS-6)
         deseneaza();
       }, 10000);
     }
@@ -2155,6 +2224,78 @@ async function pagInventarSesiune(id) {
     } catch (e) { /* fără sunet */ }
   }
   document.getElementById('inv-sesiune').addEventListener('click', () => { adminAClicat = true; });
+
+  // IAS-6: „Șterge” pe un rând = corectură la total 0 (ar_inv_salveaza, fel 'corectie'), după confirmare în panou.
+  function deseneazaSterge() {
+    const el = document.getElementById('inv-sterge-panou');
+    if (!el) return;
+    if (!stergePanou) { el.innerHTML = ''; return; }
+    const p = stergePanou;
+    el.innerHTML = `<div class="mesaj warn">
+        ${p.mesaj ? `<p><b>${escapeHtml(p.mesaj)}</b></p>` : ''}
+        <p><b>Ștergi din numărătoare produsul ${escapeHtml(p.produs)}?</b> Numărat acum: <b>${escapeHtml(p.numarat)}</b> → va fi <b>0</b>.
+        Scanările rămân în istoric; se scrie o corectură pe numele tău. Dacă produsul e totuși pe raft, numărătorul îl scanează din nou.</p>
+        <input id="inv-sterge-motiv" maxlength="150" placeholder="De ce? (nu e obligatoriu)" value="${escapeHtml(p.motiv || '')}">
+        <button id="inv-sterge-da"${p.lucreaza ? ' disabled' : ''}>Da, șterge</button>
+        <button id="inv-sterge-renunta" class="btn-secundar"${p.lucreaza ? ' disabled' : ''}>Renunță</button>
+      </div>`;
+    document.getElementById('inv-sterge-renunta').addEventListener('click', () => { stergePanou = null; deseneazaSterge(); });
+    document.getElementById('inv-sterge-da').addEventListener('click', stergeConfirmat);
+  }
+  async function stergeConfirmat() {
+    const p = stergePanou;
+    if (!p || p.lucreaza) return;
+    const IA = window.InventarAdmin;
+    const motivEl = document.getElementById('inv-sterge-motiv');
+    if (motivEl) p.motiv = motivEl.value;
+    const panou = msg => {
+      if (stergePanou !== p) return;
+      const me = document.getElementById('inv-sterge-motiv'); if (me) p.motiv = me.value;
+      p.lucreaza = false; p.mesaj = msg; deseneazaSterge();
+    };
+    const anunta = t => { const m = document.getElementById('inv-mesaj'); if (m) m.textContent = t; };
+    p.lucreaza = true; p.mesaj = ''; deseneazaSterge();
+    try {
+      const { data: st, error: e1 } = await stare.client.rpc('ar_inv_stare', { p_sesiune: id });
+      if (stergePanou !== p) return;           // panoul a fost închis între timp: nu se șterge nimic
+      if (e1) { panou((e1.message || 'Eroare').replace(/^inventar:\s*/, '')); return; }
+      const rand = IA.gasesteRand(st, p.lista, p.cod_art);
+      const nAcum = rand ? IA.numaratDinRand(rand, p.lista) : 0;
+      if (!rand || !(Math.abs(nAcum) >= 0.0005)) {
+        if (stergePanou === p) stergePanou = null;
+        deseneazaSterge(); await deseneaza(); anunta('Produsul e deja la 0.'); return;
+      }
+      if (Math.abs(nAcum - p.nrBrut) >= 0.0005) {
+        const t = IA.textConfirmareStergere(rand, p.lista);
+        p.numarat = t.numarat; p.nrBrut = nAcum;
+        panou('Între timp s-a mai scanat: acum sunt ' + t.numarat + '. Apasă din nou „Da, șterge” dacă tot vrei să-l ștergi.');
+        return;
+      }
+      const apel = IA.apelStergere({ sesiune: id, cod_art: p.cod_art, id: crypto.randomUUID(), moment: new Date().toISOString(), motiv: p.motiv });
+      const { data, error } = await stare.client.rpc('ar_inv_salveaza', apel);
+      if (error) { panou((error.message || 'Eroare').replace(/^inventar:\s*/, '')); return; }
+      const v = IA.verificaStergere(data, p.lista);
+      if (!v.ok) { panou(v.mesaj); return; }
+      logActivitate('inventar', 'sterge-rand', { id, cod_art: p.cod_art, de_la: p.nrBrut, lista: p.lista });
+      if (stergePanou === p) stergePanou = null;
+      await deseneaza();
+      anunta('Șters: ' + p.produs + ' (era ' + p.numarat + ').');
+    } catch (e) {
+      panou('Nu s-a șters: ' + ((e && e.message) || 'eroare') + '. Mai încearcă o dată.');
+    }
+  }
+  document.getElementById('inv-sesiune').addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('button[data-sterge]');
+    if (!b || !ultim || !window.InventarAdmin) return;
+    const IA = window.InventarAdmin;
+    const lista = b.dataset.lista, cod_art = b.dataset.sterge;
+    const rand = IA.gasesteRand(ultim, lista, cod_art);
+    if (!rand) return;
+    stergePanou = { lista, cod_art, ...IA.textConfirmareStergere(rand, lista), nrBrut: IA.numaratDinRand(rand, lista), motiv: '', mesaj: '', lucreaza: false };
+    deseneazaSterge();
+    const el = document.getElementById('inv-sterge-panou');
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+  });
 
   await deseneaza();
   porneste();

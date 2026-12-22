@@ -163,5 +163,107 @@
     return grupuri;
   }
 
-  return { PRAG_RAPORT, PRAG_DIFERENTA, PRAG_DIN_ZERO, diferenteSuspecte, alegeBalantaDrive, grupeazaClarificari };
+  // ------------------------------------------------------------------ IAS-1: căutarea în produsele scanate (S1–S5)
+  function normText(s) {
+    return String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[şș]/g, 's').replace(/[ţț]/g, 't').replace(/\s+/g, ' ').trim();
+  }
+  function textCautare(rand) {
+    const x = rand || {};
+    return normText([x.cod_bare, x.cod_art, x.nume_art].map(v => (v == null ? '' : String(v))).join(' '));
+  }
+  function cuvinteCautare(q) { return normText(q).split(' ').filter(Boolean); }
+  function sePotriveste(textNormalizat, cuvinte) {
+    const t = String(textNormalizat ?? '');
+    return !cuvinte || cuvinte.length === 0 || cuvinte.every(c => t.includes(c));
+  }
+  function cautaInRanduri(randuri, q) {
+    if (!Array.isArray(randuri)) return [];
+    const cuv = cuvinteCautare(q);
+    return randuri.filter(x => sePotriveste(textCautare(x), cuv));
+  }
+
+  // ------------------------------------------------------------------ IAS-2: împărțirea rândurilor și „Pe plus” (S7, S8, S14)
+  const TOL = 0.0005;
+  function imparteRanduri(randuri) {
+    const scanate = [], laZero = [], nescanate = [];
+    for (const x of Array.isArray(randuri) ? randuri : []) {
+      if (!x) continue;
+      if (x.stare === 'NESCANAT') nescanate.push(x);
+      else if (x.stare === 'numarat') {
+        const n = nr(x.numarat);
+        (n !== null && Math.abs(n) < TOL ? laZero : scanate).push(x);
+      }
+    }
+    return { scanate, laZero, nescanate };
+  }
+  function pePlus(randuri) {
+    const ales = [];
+    for (const x of Array.isArray(randuri) ? randuri : []) {
+      if (!x || x.stare !== 'numarat') continue;
+      const n = nr(x.numarat), s = nr(x.scriptic);
+      if (n === null || s === null) continue;
+      const d = n - s;
+      if (d > TOL) ales.push({ x, d });
+    }
+    ales.sort((a, b) => b.d - a.d);
+    const bucati = Math.round(ales.reduce((a, y) => a + y.d, 0) * 1000) / 1000;
+    return { randuri: ales.map(y => y.x), produse: ales.length, bucati };
+  }
+
+  // ------------------------------------------------------------------ IAS-3: ștergerea unui rând = corectură la total 0 (S9–S13)
+  function apelCorectie(o) {
+    const { sesiune, cod_art, totalNou, id, moment, nota } = o || {};
+    const art = String(cod_art ?? '').trim();
+    if (!art) throw new Error('lipsește codul produsului');
+    if (!id) throw new Error('lipsește identificatorul corecturii');
+    if (typeof totalNou !== 'number' || !Number.isFinite(totalNou) || totalNou < 0 || totalNou > 99999) {
+      throw new Error('totalul nou e în afara limitelor');
+    }
+    return {
+      p_sesiune: sesiune, p_id: id, p_cod_citit: art, p_cod_art: art,
+      p_cantitate: totalNou, p_fel: 'corectie',
+      p_nota: String(nota ?? '').slice(0, 200), p_moment: moment,
+    };
+  }
+  function apelStergere(o) {
+    const { sesiune, cod_art, id, moment, motiv } = o || {};
+    const m = String(motiv ?? '').replace(/\s+/g, ' ').trim();
+    return apelCorectie({ sesiune, cod_art, totalNou: 0, id, moment, nota: m ? 'șters de admin: ' + m : 'șters de admin' });
+  }
+  function felAsteptat(lista) { return lista === 'alta' ? 'alta_categorie' : 'corectie'; }
+  function numaratDinRand(rand, lista) {
+    const v = rand ? (lista === 'alta' ? rand.cantitate : rand.numarat) : null;
+    return Number(v);
+  }
+  function verificaStergere(raspuns, lista) {
+    if (!raspuns || typeof raspuns !== 'object' || !raspuns.stare) {
+      return { ok: false, mesaj: 'Nu s-a șters (răspuns neașteptat). Mai încearcă o dată.' };
+    }
+    if (raspuns.stare === 'sesiune inchisa') return { ok: false, mesaj: 'Sesiunea e închisă — nu s-a șters nimic.' };
+    if (raspuns.stare !== 'ok') return { ok: false, mesaj: 'Nu s-a șters (răspuns neașteptat). Mai încearcă o dată.' };
+    if (raspuns.fel !== felAsteptat(lista)) {
+      return { ok: false, mesaj: 'Nu s-a șters: produsul și-a schimbat categoria între timp. Spune-i lui Eugen.' };
+    }
+    const n = nr(raspuns.numarat);
+    if (n === null || Math.abs(n) >= TOL) return { ok: false, mesaj: 'Nu s-a șters: totalul nu a ajuns la 0. Reîncarcă pagina și verifică.' };
+    return { ok: true };
+  }
+  function textConfirmareStergere(rand, lista) {
+    const x = rand || {};
+    const produs = [x.cod_art, x.nume_art].filter(v => v != null && String(v).trim() !== '').join(' ');
+    const n = numaratDinRand(x, lista);
+    return { produs, numarat: Number.isFinite(n) ? scrie(n) : '' };
+  }
+  function gasesteRand(st, lista, cod_art) {
+    if (!st) return null;
+    const l = lista === 'alta' ? st.alta_categorie : lista === 'noi_scanate' ? st.fara_familie
+      : lista === 'vechi' ? st.vechi : (lista === 'plus' || lista === 'scanate') ? st.randuri : null;
+    if (!Array.isArray(l)) return null;
+    return l.find(x => x && String(x.cod_art) === String(cod_art)) || null;
+  }
+
+  return { PRAG_RAPORT, PRAG_DIFERENTA, PRAG_DIN_ZERO, diferenteSuspecte, alegeBalantaDrive, grupeazaClarificari,
+    normText, textCautare, cuvinteCautare, sePotriveste, cautaInRanduri, imparteRanduri, pePlus,
+    apelCorectie, apelStergere, felAsteptat, numaratDinRand, verificaStergere, textConfirmareStergere, gasesteRand };
 }));

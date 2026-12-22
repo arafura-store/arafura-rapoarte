@@ -965,3 +965,8 @@ table.rn-lista tr.rn-taiat td:not(:nth-last-child(2)) { text-decoration: line-th
 .cmd-mag.cmd-mag-scurt { min-width: 0; width: auto; }
 .cmd-mag.cmd-mag-scurt th:not(.cmd-c-cod):not(.cmd-c-den), .cmd-mag.cmd-mag-scurt td:not(.cmd-c-cod):not(.cmd-c-den) { min-width: 70px; }
 .cmd-mag td.cmd-nicio { color: #1b1f23; background: #b9d6f7; }
+
+/* IAS: căutarea și panoul „Șterge” pe pagina sesiunii de inventar */
+.inv-caut { margin: 14px 0 6px; }
+.inv-caut input#inv-caut { min-width: 340px; }
+#inv-sterge-motiv { min-width: 260px; margin-right: 6px; }
