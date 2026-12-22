@@ -467,7 +467,7 @@ async function dupaLogin() {
     return;
   }
 
-  await Promise.all([incarcaStareDatelor(), incarcaSurse(), incarcaDreptReglare(), incarcaDreptMesaje(), incarcaDreptComenzi()]);
+  await Promise.all([incarcaStareDatelor(), incarcaSurse(), incarcaDreptReglare(), incarcaDreptMesaje(), incarcaLimiteImagini(), incarcaDreptComenzi()]);
   construiesteMeniu();
   puneMesajeSus();
   document.getElementById('ecran-auth').style.display = 'none';
@@ -803,6 +803,250 @@ function poateDialog() {
   return typeof HTMLDialogElement !== 'undefined' && 'showModal' in HTMLDialogElement.prototype;
 }
 
+// ---------------------------------------------------------------- MI: imagini în mesaje (PLAN.md, secțiunea MI)
+// stare.mesajeImagini = limitele din bază; null = funcția nu e în bază → nimic despre imagini pe ecran (I15).
+async function incarcaLimiteImagini() {
+  try {
+    const { data, error } = await stare.client.rpc('ar_msg_img_limite');
+    stare.mesajeImagini = error || !data || !window.MesajeLogica ? null : MesajeLogica.limiteImg(data);
+  } catch (e) { stare.mesajeImagini = null; }
+}
+
+const textEroareMesaj = e => String((e && e.message) || e || '').replace(/^mesaje: /, '');
+const NU_POT_CITI = 'Nu pot citi imaginea asta. Fă o captură de ecran sau salveaz-o ca JPG ori PNG.';
+
+async function citesteImagine(fisier) {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const b = await createImageBitmap(fisier, { imageOrientation: 'from-image' });
+      return { sursa: b, l: b.width, i: b.height, inchide: () => { if (b.close) b.close(); } };
+    } catch (e) { /* încercăm cu <img> */ }
+  }
+  const url = URL.createObjectURL(fisier);
+  try {
+    const im = await new Promise((ok, rau) => { const x = new Image(); x.onload = () => ok(x); x.onerror = rau; x.src = url; });
+    return { sursa: im, l: im.naturalWidth, i: im.naturalHeight, inchide: () => URL.revokeObjectURL(url) };
+  } catch (e) {
+    URL.revokeObjectURL(url);
+    throw new MesajeLogica.Refuz(NU_POT_CITI);
+  }
+}
+
+function jpegDin(sursa, l, i, calitate) {
+  const c = document.createElement('canvas');
+  c.width = l; c.height = i;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';                       // fond alb sub transparență
+  g.fillRect(0, 0, l, i);
+  g.drawImage(sursa, 0, 0, l, i);
+  return new Promise(ok => c.toBlob(ok, 'image/jpeg', calitate));
+}
+
+// MI-6: imaginea micșorată (JPEG) + miniatura, gata de urcat
+async function pregatesteImagine(fisier) {
+  const lim = stare.mesajeImagini || MesajeLogica.IMG;
+  const r = await citesteImagine(fisier);
+  try {
+    if (!(r.l > 0 && r.i > 0)) throw new MesajeLogica.Refuz(NU_POT_CITI);
+    let mare = null, dim = null;
+    for (const t of MesajeLogica.trepte(lim)) {
+      dim = MesajeLogica.dimensiuni(r.l, r.i, t.latura);
+      const b = await jpegDin(r.sursa, dim.latime, dim.inaltime, t.calitate);
+      if (!b || b.type !== 'image/jpeg') throw new MesajeLogica.Refuz(NU_POT_CITI);
+      if (b.size <= lim.octeti_tinta) { mare = b; break; }
+    }
+    if (!mare) throw new MesajeLogica.Refuz('Imaginea e prea mare. Taie din ea sau fă o captură mai mică.');
+    const dm = MesajeLogica.dimensiuni(r.l, r.i, lim.latura_mica);
+    let mica = await jpegDin(r.sursa, dm.latime, dm.inaltime, 0.7);
+    if (mica && mica.size > lim.octeti_mica_max) mica = await jpegDin(r.sursa, dm.latime, dm.inaltime, 0.5);
+    if (!mica || mica.type !== 'image/jpeg' || mica.size > lim.octeti_mica_max) throw new MesajeLogica.Refuz(NU_POT_CITI);
+    return { mare, mica, latime: dim.latime, inaltime: dim.inaltime };
+  } finally { r.inchide(); }
+}
+
+async function urcaImagine(p) {
+  const b64 = async b => MesajeLogica.b64DinOcteti(new Uint8Array(await b.arrayBuffer()));
+  const { data, error } = await stare.client.rpc('ar_msg_imagine_pune',
+    { p_mare: await b64(p.mare), p_mica: await b64(p.mica), p_latime: p.latime, p_inaltime: p.inaltime });
+  if (error) throw new Error(textEroareMesaj(error));
+  return data;
+}
+
+// adresa blob: a unei imagini din bază (mica = miniatura); ținută într-un Map cât e deschisă pagina
+function adresaImagine(id, mica) {
+  if (!stare.mesajeImgAdrese) stare.mesajeImgAdrese = new Map();
+  const harta = stare.mesajeImgAdrese, k = id + (mica ? 'm' : 'M');
+  let p = harta.get(k);
+  if (!p) {
+    p = (async () => {
+      const { data, error } = await stare.client.rpc('ar_msg_imagine', { p_id: Number(id), p_mica: !!mica });
+      if (error) throw new Error(textEroareMesaj(error));
+      const u8 = MesajeLogica.octetiDinB64(data);
+      if (!MesajeLogica.esteJpeg(u8)) throw new Error('imaginea nu e bună');
+      return URL.createObjectURL(new Blob([u8], { type: 'image/jpeg' }));
+    })();
+    harta.set(k, p);
+    p.catch(() => { if (harta.get(k) === p) harta.delete(k); });   // se poate reîncerca
+  }
+  return p;
+}
+
+// fișierele-imagine din Ctrl+V; dacă în clipboard e și text (de ex. o celulă din Excel), se lipește textul
+function imaginiDinClipboard(cd) {
+  if (!cd) return [];
+  if (Array.from(cd.types || []).includes('text/plain')) return [];
+  let f = Array.from(cd.files || []);
+  if (!f.length) f = Array.from(cd.items || []).filter(x => x.kind === 'file').map(x => x.getAsFile()).filter(Boolean);
+  return f.some(x => MesajeLogica.esteImagine(x.type)) ? f : [];
+}
+
+// ciorna de imagini: [{ cheie, mare, mica, latime, inaltime, adresa (blob: al miniaturii), idBaza }]
+// (cele păstrate din răspuns au numai idBaza și pastrata: true)
+function deseneazaCiorna(cont, lista, scoate) {
+  cont.textContent = '';
+  for (const x of lista) {
+    const s = document.createElement('span');
+    s.className = 'mesaj-img';
+    const im = document.createElement('img');
+    im.alt = 'Imagine ataşată';
+    if (x.adresa) im.src = x.adresa;
+    else if (x.idBaza) adresaImagine(x.idBaza, true).then(a => { im.src = a; }, () => { s.classList.add('msg-img-rau'); });
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mesaj-img-x';
+    b.title = 'Scoate imaginea';
+    b.setAttribute('aria-label', 'Scoate imaginea');
+    b.textContent = '×';
+    b.addEventListener('click', () => scoate(x));
+    s.append(im, b);
+    cont.appendChild(s);
+  }
+}
+
+function scoateDinCiorna(lista, x) {
+  const k = lista.indexOf(x);
+  if (k >= 0) lista.splice(k, 1);
+  if (x.adresa) URL.revokeObjectURL(x.adresa);
+}
+
+// pregătește fișierele pe rând și le pune în ciornă; scrie(text, reusit) arată starea;
+// ocupat(+1) / ocupat(-1): câte pregătiri sunt pe drum (pot fi mai multe lipiri una după alta)
+async function adaugaInCiorna(lista, fisiere, scrie, redeseneaza, ocupat) {
+  const lim = stare.mesajeImagini;
+  if (!lim) return;
+  const { primite, refuz } = MesajeLogica.cateIncap(lista.length, fisiere, lim);
+  if (!primite.length) { scrie(refuz, false); return; }
+  ocupat(1);
+  let rau = '';
+  try {
+    for (const f of primite) {
+      scrie('Pregătesc imaginea…', true);
+      try {
+        const p = await pregatesteImagine(f);
+        if (lista.length >= lim.pe_mesaj) { rau = 'Cel mult ' + lim.pe_mesaj + ' imagini la un mesaj.'; break; }
+        p.cheie = Date.now() + Math.random();
+        p.adresa = URL.createObjectURL(p.mica);
+        p.idBaza = null;
+        lista.push(p);
+        redeseneaza();
+      } catch (e) { rau = e instanceof MesajeLogica.Refuz ? e.message : NU_POT_CITI; }
+    }
+  } finally { ocupat(-1); }
+  scrie([rau, refuz].filter(Boolean).join(' '), false);
+}
+
+// urcă ce nu e încă în bază, pe rând; întoarce lista de id-uri
+async function urcaCiorna(lista, scrie) {
+  for (let k = 0; k < lista.length; k++) {
+    const x = lista[k];
+    if (x.idBaza) continue;
+    scrie(`Trimit imaginea ${k + 1} din ${lista.length}…`, true);
+    x.idBaza = await urcaImagine(x);
+  }
+  return lista.map(x => x.idBaza);
+}
+
+function golesteCiorna(lista) {
+  for (const x of lista.splice(0)) if (x.adresa) URL.revokeObjectURL(x.adresa);
+}
+
+// MI-8: miniaturile se cer numai când ajung pe ecran
+function incarcaMiniaturi(cont) {
+  if (stare.mesajeObs) { stare.mesajeObs.disconnect(); stare.mesajeObs = null; }
+  if (!cont) return;
+  const butoane = Array.from(cont.querySelectorAll('.msg-img[data-img]'));
+  if (!butoane.length) return;
+  const pune = b => adresaImagine(b.dataset.img, true).then(a => {
+    const im = document.createElement('img');
+    im.alt = 'Imagine din mesaj';
+    im.loading = 'lazy';
+    im.src = a;
+    b.textContent = '';
+    b.appendChild(im);
+  }, () => { b.classList.add('msg-img-rau'); b.textContent = 'nu s-a încărcat'; });
+  if (typeof IntersectionObserver === 'undefined') {
+    butoane.reduce((p, b) => p.then(() => pune(b)), Promise.resolve());
+    return;
+  }
+  const obs = new IntersectionObserver(intrari => intrari.forEach(x => {
+    if (x.isIntersecting) { obs.unobserve(x.target); pune(x.target); }
+  }), { rootMargin: '200px' });
+  butoane.forEach(b => obs.observe(b));
+  stare.mesajeObs = obs;
+}
+
+// MI-8: imaginea mare, într-o fereastră
+function arataImagine(id) {
+  if (!poateDialog()) return;
+  let d = document.getElementById('fereastra-imagine');
+  if (!d) {
+    d = document.createElement('dialog');
+    d.id = 'fereastra-imagine';
+    d.className = 'fereastra-ajutor fereastra-imagine';
+    d.setAttribute('aria-label', 'Imagine');
+    d.innerHTML = `
+      <div class="ajutor-panou">
+        <div class="ajutor-antet"><h2>Imagine</h2><button type="button" class="ajutor-x" aria-label="Închide">×</button></div>
+        <div class="ajutor-corp"><img class="imagine-mare" alt="Imagine din mesaj"><p class="mic imagine-eroare"></p></div>
+        <div class="ajutor-subsol"><button type="button" class="btn-mic imagine-inchide">Închide</button></div>
+      </div>`;
+    d.querySelector('.ajutor-x').addEventListener('click', () => d.close());
+    d.querySelector('.imagine-inchide').addEventListener('click', () => d.close());
+    let jos = null;
+    d.addEventListener('mousedown', e => { jos = e.target; });
+    d.addEventListener('click', e => { if (e.target === d && jos === d) d.close(); jos = null; });
+    document.body.appendChild(d);
+  }
+  const im = d.querySelector('.imagine-mare'), er = d.querySelector('.imagine-eroare');
+  const tok = {};
+  d._tok = tok;
+  let gata = false;
+  er.textContent = '';
+  im.removeAttribute('src');
+  adresaImagine(id, true).then(a => { if (d._tok === tok && !gata) im.src = a; }, () => {});
+  adresaImagine(id, false).then(a => { if (d._tok === tok) { gata = true; im.src = a; } },
+    () => { if (d._tok === tok) er.textContent = 'Imaginea nu s-a încărcat. Încearcă din nou.'; });
+  if (!d.open) d.showModal();
+}
+
+// la „Ieşire”: nimic din imagini nu rămâne pentru omul următor
+function golesteImaginiMesaje() {
+  if (stare.mesajeObs) { stare.mesajeObs.disconnect(); stare.mesajeObs = null; }
+  if (stare.mesajeImgAdrese) {
+    stare.mesajeImgAdrese.forEach(p => p.then(a => URL.revokeObjectURL(a), () => {}));
+    stare.mesajeImgAdrese = null;
+  }
+  if (stare.mesajImagini) golesteCiorna(stare.mesajImagini);
+  stare.mesajImagini = [];                             // tablou nou: o pregătire rămasă pe drum nu ajunge la omul următor
+  stare.mesajImgPregatesc = 0;
+  stare.mesajImgTrimit = false;
+  for (const k of Object.keys(stare.mesajeRaspunsImg || {})) golesteCiorna(stare.mesajeRaspunsImg[k].lista);
+  stare.mesajeRaspunsImg = {};
+  stare.mesajeImagini = null;
+  const d = document.getElementById('fereastra-imagine');
+  if (d && d.open) d.close();
+}
+
 // butonul de sus (M9) și banda „Ai N răspunsuri” (M6)
 function puneMesajeSus() {
   const b = document.getElementById('btn-mesaj'), banda = document.getElementById('banda-mesaje');
@@ -838,6 +1082,12 @@ function fereastraMesaj() {
         <p><label><input type="radio" name="mesaj-fel" value="problema" checked> Problemă</label>
            <label><input type="radio" name="mesaj-fel" value="imbunatatire"> Îmbunătăţire</label></p>
         <textarea class="mesaj-text" maxlength="4000" rows="7" placeholder="Ce nu merge sau ce ai vrea altfel?"></textarea>
+        <div class="mesaj-imagini-zona" hidden>
+          <div class="mesaj-imagini"></div>
+          <button type="button" class="btn-mic mesaj-adauga-img">Adaugă o imagine</button>
+          <input type="file" class="mesaj-fisier" accept="image/*" multiple hidden>
+          <p class="mic mesaj-img-sfat"></p>
+        </div>
         <p class="eroare mesaj-eroare"></p>
       </div>
       <div class="ajutor-subsol">
@@ -851,8 +1101,53 @@ function fereastraMesaj() {
   d.addEventListener('mousedown', e => { jos = e.target; });
   d.addEventListener('click', e => { if (e.target === d && jos === d) d.close(); jos = null; });
   d.querySelector('.mesaj-trimite').addEventListener('click', () => trimiteMesaj(d));
+  // MI-7: imagini lipite, trase sau alese
+  const zona = d.querySelector('.mesaj-imagini-zona'), fis = d.querySelector('.mesaj-fisier');
+  const adauga = f => {
+    if (stare.mesajImgTrimit) return;                  // cât se trimite nu se mai primesc imagini
+    return adaugaInCiorna(stare.mesajImagini, f, (t, ok) => scrieInMesaj(d, t, ok), () => deseneazaCiornaMesaj(d),
+      n => { stare.mesajImgPregatesc = Math.max(0, (stare.mesajImgPregatesc || 0) + n); butoaneMesaj(d); });
+  };
+  d.addEventListener('paste', e => {
+    if (!stare.mesajeImagini) return;
+    const f = imaginiDinClipboard(e.clipboardData);
+    if (!f.length) return;
+    e.preventDefault();
+    adauga(f);
+  });
+  d.querySelector('.mesaj-adauga-img').addEventListener('click', () => fis.click());
+  fis.addEventListener('change', () => { const f = Array.from(fis.files || []); fis.value = ''; if (stare.mesajeImagini) adauga(f); });
+  d.addEventListener('dragover', e => { e.preventDefault(); if (stare.mesajeImagini) zona.classList.add('trage'); });
+  d.addEventListener('dragleave', e => { if (e.target === zona || e.target === d) zona.classList.remove('trage'); });
+  d.addEventListener('drop', e => {
+    e.preventDefault();                       // browserul să nu deschidă fișierul în locul paginii
+    zona.classList.remove('trage');
+    if (stare.mesajeImagini && e.dataTransfer) adauga(Array.from(e.dataTransfer.files || []));
+  });
   document.body.appendChild(d);
   return d;
+}
+
+function scrieInMesaj(d, text, reusit) {
+  const er = d.querySelector('.mesaj-eroare');
+  er.classList.toggle('reusit', !!reusit && !!text);
+  er.textContent = text || '';
+}
+
+function butoaneMesaj(d) {
+  const lim = stare.mesajeImagini;
+  d.querySelector('.mesaj-trimite').disabled = !!stare.mesajImgTrimit || (stare.mesajImgPregatesc || 0) > 0;
+  d.querySelector('.mesaj-adauga-img').disabled = !lim || !!stare.mesajImgTrimit || (stare.mesajImagini || []).length >= lim.pe_mesaj;
+}
+
+function deseneazaCiornaMesaj(d) {
+  if (!stare.mesajImagini) stare.mesajImagini = [];
+  deseneazaCiorna(d.querySelector('.mesaj-imagini'), stare.mesajImagini, x => {
+    if (stare.mesajImgTrimit) return;
+    scoateDinCiorna(stare.mesajImagini, x);
+    deseneazaCiornaMesaj(d);
+  });
+  butoaneMesaj(d);
 }
 
 function deschideMesaj() {
@@ -863,7 +1158,11 @@ function deschideMesaj() {
   clearTimeout(stare.mesajCeas);
   d.querySelector('.mesaj-eroare').textContent = '';
   d.querySelector('.mesaj-eroare').classList.remove('reusit');
-  d.querySelector('.mesaj-trimite').disabled = false;
+  const lim = stare.mesajeImagini;
+  d.querySelector('.mesaj-imagini-zona').hidden = !lim;
+  if (lim) d.querySelector('.mesaj-img-sfat').textContent =
+    `Poţi lipi o captură de ecran cu Ctrl+V sau poţi trage aici o imagine. Cel mult ${lim.pe_mesaj}. Imaginile se şterg singure după ${lim.zile_pastrare} zile.`;
+  deseneazaCiornaMesaj(d);
   d.showModal();
   d.querySelector('.mesaj-text').focus();
 }
@@ -874,17 +1173,38 @@ async function trimiteMesaj(d) {
   let text;
   try { text = MesajeLogica.curataText(ta.value); } catch (e) { er.textContent = e.message; return; }
   const fel = d.querySelector('input[name="mesaj-fel"]:checked')?.value || 'problema';
+  if (stare.mesajImgTrimit || (stare.mesajImgPregatesc || 0) > 0) return;
+  const imgs = stare.mesajeImagini && stare.mesajImagini ? stare.mesajImagini.slice() : [];   // copia: numai acestea pleacă
+  const pagina = d.dataset.pagina || MesajeLogica.paginaDinHash(location.hash);
+  stare.mesajImgTrimit = true;
   bt.disabled = true;
+  if (stare.mesajeImagini) butoaneMesaj(d);
   let data, error;
-  try {
-    ({ data, error } = await stare.client.rpc('ar_msg_scrie',
-      { p_fel: fel, p_continut: text, p_pagina: d.dataset.pagina || MesajeLogica.paginaDinHash(location.hash) }));
-  } catch (e) { error = e; }
-  if (error) { er.textContent = error.message || String(error); bt.disabled = false; return; }
+  if (!imgs.length) {
+    try {
+      ({ data, error } = await stare.client.rpc('ar_msg_scrie', { p_fel: fel, p_continut: text, p_pagina: pagina }));
+    } catch (e) { error = e; }
+  } else {
+    try {
+      const ids = await urcaCiorna(imgs, (t, ok) => scrieInMesaj(d, t, ok));
+      ({ data, error } = await stare.client.rpc('ar_msg_scrie_img', { p_fel: fel, p_continut: text, p_pagina: pagina, p_imagini: ids }));
+    } catch (e) { error = e; }
+    if (error && /imaginile nu mai sunt/.test(textEroareMesaj(error))) imgs.forEach(x => { x.idBaza = null; });
+  }
+  stare.mesajImgTrimit = false;
+  if (error) {
+    scrieInMesaj(d, imgs.length ? textEroareMesaj(error) : (error.message || String(error)), false);
+    if (stare.mesajeImagini) butoaneMesaj(d); else bt.disabled = false;
+    return;
+  }
   ta.value = '';
+  const nImg = imgs.length;
+  for (const x of imgs) scoateDinCiorna(stare.mesajImagini || [], x);
+  if (stare.mesajeImagini) deseneazaCiornaMesaj(d);
+  bt.disabled = true;
   er.classList.add('reusit');
   er.textContent = 'Mesajul a fost trimis. Îl găseşti la «Mesaje».';
-  logActivitate('mesaje', 'scrie', { id: data, fel });
+  logActivitate('mesaje', 'scrie', { id: data, fel, imagini: nImg });
   await incarcaDreptMesaje();
   construiesteMeniu();
   marcheazaMeniu((location.hash || '#/pe-scurt').replace(/^#\//, '').split(/[?/]/)[0]);
@@ -894,6 +1214,10 @@ async function trimiteMesaj(d) {
 
 // Redesenează „Mesaje” numai dacă omul e încă acolo, fără să piardă răspunsurile începute și nesalvate.
 async function redeseneazaMesaje(salvat) {
+  if (salvat != null && stare.mesajeRaspunsImg && stare.mesajeRaspunsImg[salvat]) {
+    golesteCiorna(stare.mesajeRaspunsImg[salvat].lista);
+    delete stare.mesajeRaspunsImg[salvat];
+  }
   if (!(location.hash || '').startsWith('#/mesaje')) return;
   const ciorne = {};
   document.querySelectorAll('#msg-lista .msg').forEach(a => {
@@ -913,14 +1237,94 @@ async function redeseneazaMesaje(salvat) {
   });
 }
 
+// MI-9: imaginile din răspuns (numai cine vede tot); starea trăiește în stare.mesajeRaspunsImg[id]
+function puneImaginiRaspuns(msgLista, lista) {
+  if (!stare.mesajeRaspunsImg) stare.mesajeRaspunsImg = {};
+  const dupaId = id => lista.find(m => String(m.id) === String(id));
+  const stareDe = id => {
+    let r = stare.mesajeRaspunsImg[id];
+    if (!r || (!r.atins && !r.pregatesc && !r.trimit)) {
+      const m = dupaId(id);
+      r = { lista: (m && m.imagini || []).filter(x => x.loc === 'raspuns').map(x => ({ cheie: 'b' + x.id, idBaza: x.id, pastrata: true })),
+        atins: false, pregatesc: 0, trimit: false };
+      stare.mesajeRaspunsImg[id] = r;
+    }
+    return r;
+  };
+  const deseneaza = art => {
+    const z = art.querySelector('.msg-raspuns-imagini');
+    if (!z) return;
+    const r = stareDe(art.dataset.id);
+    deseneazaCiorna(z, r.lista, x => {
+      if (r.trimit) return;
+      scoateDinCiorna(r.lista, x);
+      r.atins = true;
+      deseneaza(art);
+    });
+    const ba = art.querySelector('.msg-adauga-img');
+    if (ba) ba.disabled = r.trimit || r.lista.length >= stare.mesajeImagini.pe_mesaj;
+    const bs = art.querySelector('.msg-salveaza');
+    if (bs) bs.disabled = r.trimit || r.pregatesc > 0;
+  };
+  const adauga = (art, f) => {
+    const r = stareDe(art.dataset.id), er = art.querySelector('.msg-eroare');
+    if (r.trimit) return;
+    r.atins = true;                                    // starea nu se mai reface din bază cât se lucrează pe ea
+    return adaugaInCiorna(r.lista, f, t => { er.textContent = t || ''; }, () => deseneaza(art),
+      n => { r.pregatesc = Math.max(0, r.pregatesc + n); deseneaza(art); });
+  };
+  msgLista.querySelectorAll('.msg').forEach(deseneaza);
+  stare.mesajeRaspunsDeseneaza = deseneaza;
+  let fis = document.getElementById('msg-fisier');
+  if (!fis) {
+    fis = document.createElement('input');
+    fis.type = 'file'; fis.id = 'msg-fisier'; fis.accept = 'image/*'; fis.multiple = true; fis.hidden = true;
+    document.body.appendChild(fis);
+  }
+  let tinta = null;
+  fis.onchange = () => {
+    const f = Array.from(fis.files || []);
+    fis.value = '';
+    if (tinta && tinta.isConnected && stare.mesajeImagini) adauga(tinta, f);
+  };
+  msgLista.addEventListener('click', e => {
+    const b = e.target.closest('.msg-adauga-img');
+    if (!b) return;
+    tinta = b.closest('.msg');
+    fis.click();
+  });
+  msgLista.addEventListener('paste', e => {
+    const t = e.target.closest && e.target.closest('.msg-raspuns-text');
+    if (!t || !stare.mesajeImagini) return;
+    const f = imaginiDinClipboard(e.clipboardData);
+    if (!f.length) return;
+    e.preventDefault();
+    adauga(t.closest('.msg'), f);
+  });
+  msgLista.addEventListener('dragover', e => { if (e.target.closest && e.target.closest('.msg-unelte')) e.preventDefault(); });
+  msgLista.addEventListener('drop', e => {
+    const u = e.target.closest && e.target.closest('.msg-unelte');
+    if (!u) return;
+    e.preventDefault();
+    if (stare.mesajeImagini && e.dataTransfer) adauga(u.closest('.msg'), Array.from(e.dataTransfer.files || []));
+  });
+}
+
 async function pagMesaje() {
   const continut = document.getElementById('continut');
   const tot = !!stare.mesaje?.vede_tot;
-  const { data, error } = await stare.client.rpc('ar_msg_lista');
+  const cuImg = !!stare.mesajeImagini;
+  const [{ data, error }, rImg] = await Promise.all([stare.client.rpc('ar_msg_lista'),
+    cuImg ? Promise.resolve(stare.client.rpc('ar_msg_imagini_lista')).catch(() => ({ data: [] })) : Promise.resolve({ data: [] })]);
   if (error) throw new Error(error.message || String(error));
   if (!(location.hash || '').startsWith('#/mesaje')) return;     // omul a plecat între timp
   const lista = Array.isArray(data) ? data : [];
-  const unelte = { fmtDataOra, titluPagina: pag => MesajeLogica.titluPagina(pag, PAGINI) };
+  if (cuImg) {
+    const pe = {};
+    (rImg && !rImg.error && Array.isArray(rImg.data) ? rImg.data : []).forEach(x => { (pe[x.mesaj_id] = pe[x.mesaj_id] || []).push(x); });
+    lista.forEach(m => { m.imagini = pe[m.id] || []; });
+  }
+  const unelte = { fmtDataOra, titluPagina: pag => MesajeLogica.titluPagina(pag, PAGINI), imagini: cuImg };
   const ascunde = !!stare.mesajeAscundeInchise;
   continut.innerHTML = `<h2 class="titlu-pagina">${tot ? 'Mesaje' : 'Mesajele mele'}</h2>
     ${lista.length ? `<p class="msg-nota"><label><input type="checkbox" id="msg-ascunde"${ascunde ? ' checked' : ''}> Ascunde-le pe cele închise (rezolvat / nu facem)</label></p>` : ''}
@@ -934,16 +1338,46 @@ async function pagMesaje() {
   };
   aplicaAscunde();
   const cb = document.getElementById('msg-ascunde');
-  if (cb) cb.addEventListener('change', () => { stare.mesajeAscundeInchise = cb.checked; aplicaAscunde(); });
+  if (cb) cb.addEventListener('change', () => { stare.mesajeAscundeInchise = cb.checked; aplicaAscunde(); incarcaMiniaturi(document.getElementById('msg-lista')); });
+  const msgLista = document.getElementById('msg-lista');
+  incarcaMiniaturi(msgLista);
+  msgLista.addEventListener('click', e => {                         // MI-8: clic pe miniatură = mare
+    const bi = e.target.closest('.msg-img[data-img]');
+    if (bi) arataImagine(bi.dataset.img);
+  });
+  if (tot && cuImg) puneImaginiRaspuns(msgLista, lista);
   if (tot) {
-    document.getElementById('msg-lista').addEventListener('click', async e => {
+    msgLista.addEventListener('click', async e => {
       const b = e.target.closest('.msg-salveaza');
       if (!b) return;
       const art = b.closest('.msg'), er = art.querySelector('.msg-eroare');
+      const ri = stare.mesajeRaspunsImg && stare.mesajeRaspunsImg[art.dataset.id];
+      if (ri && (ri.trimit || ri.pregatesc > 0)) return;
       er.textContent = '';
       b.disabled = true;
-      const { error: e2 } = await stare.client.rpc('ar_msg_raspunde', { p_id: Number(art.dataset.id),
-        p_stare: art.querySelector('.msg-stare').value, p_raspuns: art.querySelector('.msg-raspuns-text').value });
+      const p = { p_id: Number(art.dataset.id), p_stare: art.querySelector('.msg-stare').value,
+        p_raspuns: art.querySelector('.msg-raspuns-text').value };
+      let e2;
+      if (ri && ri.atins && stare.mesajeImagini) {                // MI-9: răspuns cu imagini
+        ri.trimit = true;
+        try {
+          const ids = await urcaCiorna(ri.lista, t => { er.textContent = t; });
+          ({ error: e2 } = await stare.client.rpc('ar_msg_raspunde_img', { ...p, p_imagini: ids }));
+        } catch (x) { e2 = x; }
+        ri.trimit = false;
+        if (e2) {
+          if (/imaginile nu mai sunt/.test(textEroareMesaj(e2))) {   // o imagine păstrată a dispărut (14 zile): o scoatem
+            for (const x of ri.lista.filter(y => y.pastrata)) scoateDinCiorna(ri.lista, x);
+            ri.lista.forEach(x => { x.idBaza = null; });
+            if (stare.mesajeRaspunsDeseneaza) stare.mesajeRaspunsDeseneaza(art);
+          }
+          er.textContent = textEroareMesaj(e2); b.disabled = false; return;
+        }
+      } else {
+        if (ri) ri.trimit = true;
+        try { ({ error: e2 } = await stare.client.rpc('ar_msg_raspunde', p)); } catch (x) { e2 = x; }
+        if (ri) ri.trimit = false;
+      }
       if (e2) { er.textContent = e2.message || String(e2); b.disabled = false; return; }
       await incarcaDreptMesaje();
       construiesteMeniu();
@@ -4633,6 +5067,7 @@ async function init() {
     { const d = document.getElementById('fereastra-mesaj');     // revizorul: ciorna nu rămâne pentru omul următor
       if (d) { if (d.open) d.close(); d.querySelector('.mesaj-text').value = ''; d.querySelector('.mesaj-eroare').textContent = '';
         d.querySelector('input[value="problema"]').checked = true; } }
+    golesteImaginiMesaje();
     stare.mesajeAscundeInchise = false;
     clearTimeout(stare.mesajCeas);
     stare.mesaje = null;

@@ -605,7 +605,9 @@ window.ARAFURA_INSTRUCTIUNI = {
         <ol>
           <li>Pe pagina unde ai văzut problema apeşi „Scrie o problemă sau o idee”.</li>
           <li>Alegi <strong>Problemă</strong> (ceva nu merge) sau <strong>Îmbunătăţire</strong> (ai vrea altfel) şi scrii, cu vorbele tale, ce ai văzut sau ce ai vrea. Pagina, numele tău şi ora se reţin singure.</li>
+          <li>Poţi pune şi imagini (cel mult 3): faci o captură de ecran (tastele <strong>Windows + Shift + S</strong>, apoi alegi cu mausul bucata), dai clic în căsuţă şi apeşi <strong>Ctrl + V</strong>. Merge şi cu o imagine copiată de pe calculator, trasă cu mausul în căsuţă sau aleasă cu „Adaugă o imagine”.</li>
           <li>Apeşi „Trimite”. Mesajul apare aici, la „Mesaje”.</li>
+          <li>În pagina „Mesaje” imaginile apar mici; dai clic pe una ca s-o vezi mare.</li>
           <li>Când primeşti răspuns, sus apare o bandă „Ai N răspunsuri la mesajele tale”, iar în meniu „Mesaje (N)”. Deschizi pagina şi citeşti răspunsul, marcat „răspuns nou”.</li>
         </ol>`,
       cifre: `
@@ -618,10 +620,15 @@ window.ARAFURA_INSTRUCTIUNI = {
           <li>Un mesaj trimis nu se mai schimbă şi nu se şterge. Dacă ai uitat ceva, scrii un mesaj nou.</li>
           <li>Dacă trimiterea nu merge (de ex. fără internet), textul rămâne în căsuţă; încearcă din nou.</li>
           <li>Cel mult 4000 de semne într-un mesaj şi cel mult 30 de mesaje pe zi.</li>
+          <li>Imaginile se micşorează singure înainte de trimitere. După trimitere nu se mai pot scoate sau schimba (ca şi textul).</li>
+          <li><strong>Imaginile se şterg singure după 14 zile</strong>, ca să nu se umple baza. Textul mesajului rămâne.</li>
+          <li>Textul rămâne obligatoriu: scrie măcar două vorbe lângă imagine.</li>
         </ul>`,
       intrebari: `
         <dl>
           <dt>Cine vede ce scriu?</dt><dd>Tu şi cel care răspunde la mesaje. Colegii nu văd mesajele tale.</dd>
+          <dt>Cine vede imaginile?</dt><dd>Tu şi cel care răspunde la mesaje — ca şi textul.</dd>
+          <dt>De ce nu se lipeşte imaginea?</dt><dd>Dă întâi clic în căsuţa de text, apoi Ctrl + V. Dacă e un fişier care nu e imagine (de exemplu un PDF sau un Excel), nu se primeşte: fă o captură de ecran. O celulă copiată din Excel se lipeşte ca text.</dd>
           <dt>Pot răspunde la răspuns?</dt><dd>Scrie un mesaj nou; spune în el la ce mesaj te referi.</dd>
         </dl>`,
     },
