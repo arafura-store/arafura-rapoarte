@@ -1482,6 +1482,17 @@ async function pagInventarSesiune(id) {
     const STARE_CLAR = { nelamurit: 'DE CLARIFICAT', legat: 'legat', nu_se_numara: 'nu se numără', gasit_intre_timp: 'găsit între timp',
       partial: 'LĂMURIT PARȚIAL — apasă «Anulează» și ia-o de la capăt' };
 
+    // Eticheta „intră / nu intră în TEAM” de lângă titlul fiecărei liste (cerința lui Eugen, 22.12).
+    const ET_TEAM = {
+      da:   ['inv-team-da',   '✔ intră în TEAM cu cât s-a numărat'],
+      zero: ['inv-team-zero', '⚠ intră în TEAM cu 0 — stocul lor devine 0'],
+      nu:   ['inv-team-nu',   '✘ NU intră în TEAM'],
+      clar: ['inv-team-nu',   '✘ NU intră în TEAM până nu le lămurești'],
+      vechi:['inv-team-nu',   '✘ NU intră în TEAM — în TEAM rămân cu stocul vechi'],
+    };
+    const etTeam = k => `<span class="inv-et ${ET_TEAM[k][0]}">${ET_TEAM[k][1]}</span>`;
+    const cat = escapeHtml(s.categorie || '');
+
     const tabel = (randuri, coloane, gol, cheie, atrRand) => randuri.length === 0 ? `<p class="mic">${gol}</p>` : `
       <div class="tabel-wrap"><table class="sort-client" data-inv="${cheie}">
         <thead><tr>${coloane.map(c => c.faraSort ? '<th></th>' : `<th class="sort-sk${c.nr ? ' nr' : ''}" data-sk-type="${c.nr ? 'nr' : 'text'}">${c.t}</th>`).join('')}</tr></thead>
@@ -1565,9 +1576,11 @@ async function pagInventarSesiune(id) {
       </div>
       ${d.orientativ ? '<p class="mic">Fișierul pentru TEAM: întâi se încarcă balanța de referință.</p>' : ''}
       <div id="inv-mesaj-team" class="mesaj inv-team" hidden></div>
+      <p class="mic inv-legenda">Lângă titlul fiecărei liste scrie ce se întâmplă cu ea în fișierul pentru TEAM:
+        ${etTeam('da')} ${etTeam('zero')} ${etTeam('nu')}</p>
 
       ${clar.length ? `
-        <h3 class="${nelamurite.length ? 'inv-titlu-rosu' : ''}">Coduri de clarificat (${fmtInt(nelamurite.length)} ${nelamurite.length === 1 ? 'produs' : 'produse'} de lămurit din ${fmtInt(grupuri.length)}; ${nCoduri(clar.length)})</h3>
+        <h3 class="${nelamurite.length ? 'inv-titlu-rosu' : ''}">Coduri de clarificat (${fmtInt(nelamurite.length)} ${nelamurite.length === 1 ? 'produs' : 'produse'} de lămurit din ${fmtInt(grupuri.length)}; ${nCoduri(clar.length)}) ${etTeam('clar')}</h3>
         <p class="mic">Produse ale căror coduri nu există nicăieri (operatorul a încercat până la 3 coduri de pe produs). NU s-au numărat; produsul stă deoparte. Butoanele lucrează pe <b>toate codurile produsului</b>: „Leagă de un produs” = codurile devin produsul ales, la toate inventarele de acum încolo; apoi numărătorul îl scanează din nou. „Nu se numără” = numai la inventarul acesta. Sesiunea nu se poate închide cât e ceva „DE CLARIFICAT”.</p>
         <div class="tabel-wrap"><table class="inv-clar">
           <thead><tr><th>Produs necunoscut</th><th>Cine</th><th>Prima</th><th>Ultima</th><th class="nr">Citiri</th><th>Stare</th><th></th></tr></thead>
@@ -1585,7 +1598,7 @@ async function pagInventarSesiune(id) {
         <div id="inv-clar-panou"></div>` : ''}
 
       ${suspecte.length ? `
-        <h3 class="inv-titlu-rosu">Diferențe suspecte — verifică la raft înainte de închidere (${fmtInt(suspecte.length)})</h3>
+        <h3 class="inv-titlu-rosu">Diferențe mari — verifică-le la raft înainte de închidere (${fmtInt(suspecte.length)}) ${etTeam('da')}</h3>
         <p class="mic">Produse la care numărătoarea diferă foarte mult de program: de 10 ori sau mai mult (și cu cel puțin 5 bucăți), ori 20+ numărate fără stoc în program, ori numărat 0 la 20+ în program. Des e o confuzie de unitate (top / set / cutie numărate ca bucăți sau invers).${d.orientativ ? ' <b>Provizoriu, fără balanță:</b> scripticul e din balanța de luni.' : ''}</p>
         ${tabel(suspecte, [
           { t: 'Cod de bare', v: x => x.cod_bare },
@@ -1604,34 +1617,36 @@ async function pagInventarSesiune(id) {
           <p id="inv-caut-rezumat" class="mic"></p>
           <div id="inv-sterge-panou"></div>
         </div>
-        <h3>Pe plus — numărat mai mult decât în program (${fmtInt(plus.produse)} ${plus.produse === 1 ? 'produs' : 'produse'}, +${fmtNr(plus.bucati, 3)} bucăți)<span id="inv-caut-n-plus"></span></h3>
+        <h3>Pe plus — s-a numărat mai mult decât scrie în program (${fmtInt(plus.produse)} ${plus.produse === 1 ? 'produs' : 'produse'}, +${fmtNr(plus.bucati, 3)} bucăți)<span id="inv-caut-n-plus"></span> ${etTeam('da')}</h3>
         <p class="mic">Produsele de aici sunt și în lista „Scanate”. Produsele noi și cele vechi scanate au listele lor, mai jos.${d.orientativ ? ' <b>Provizoriu, fără balanță.</b>' : ''}</p>
         ${tabel(plus.randuri, cuSterge(colProduse, 'plus'), 'Niciun produs pe plus.', 'plus', atrCaut)}`
         : '<p class="mic">Căutarea și ștergerea nu s-au putut încărca (internet?).</p>'}
-      <h3>Scanate (${fmtInt(scanate.length)})<span id="inv-caut-n-scanate"></span></h3>
+      <h3>Numărate — toate produsele scanate (${fmtInt(scanate.length)})<span id="inv-caut-n-scanate"></span> ${etTeam('da')}</h3>
       ${tabel(scanate, cuSterge(colProduse, 'scanate'), 'Nimic scanat încă.', 'scanate', atrCaut)}
-      <h3>Nescanate, cu stoc în program (${fmtInt(nescanate.length)})</h3>
+      <h3>NEnumărate — au stoc în program, dar nu s-au scanat (${fmtInt(nescanate.length)}) ${etTeam('zero')}</h3>
+      <p class="mic">Dacă le găsești pe raft, numărătorul să le scaneze înainte de închidere; altfel în TEAM ies cu 0.</p>
       ${tabel(nescanate, colProduse.slice(0, 8), 'Toate produsele cu stoc au fost scanate.', 'nescanate')}
       ${laZero.length ? `
-        <h3>Aduse la 0 — scanate, apoi șterse sau corectate la zero (${fmtInt(laZero.length)})</h3>
+        <h3>Aduse la 0 — scanate, apoi șterse sau corectate la zero (${fmtInt(laZero.length)}) ${etTeam('zero')}</h3>
         <p class="mic">În fișierul pentru TEAM ies cu 0, la fel ca nescanatele. Dacă produsul e pe raft, numărătorul îl scanează din nou.</p>
         ${tabel(laZero, colProduse, '', 'la_zero')}` : ''}
-      <h3>Coduri necunoscute (${fmtInt((d.necunoscute || []).length)})</h3>
+      <h3>Coduri necunoscute (regula veche) (${fmtInt((d.necunoscute || []).length)}) ${etTeam('nu')}</h3>
       ${tabel(d.necunoscute || [], [
         { t: 'Cod citit', v: x => x.cod_citit },
         { t: 'Bucăţi', v: x => x.cantitate, nr: true, f: v => fmtNr(v, 3) },
         { t: 'Notă', v: x => x.note },
         { t: 'Ultima scanare', v: x => x.ultima_scanare, f: v => fmtDataOra(v) }], 'Niciun cod necunoscut.', 'necunoscute')}
-      <h3>Din altă categorie — nu intră în diferenţe (${fmtInt((d.alta_categorie || []).length)})</h3>
+      <h3>Scanate, dar nu sunt „${cat}” — din altă categorie (${fmtInt((d.alta_categorie || []).length)}) ${etTeam('nu')}</h3>
+      <p class="mic">Nu fac parte din ce se numără azi; nu schimbă stocul lor. Se numără la inventarul categoriei lor.</p>
       ${tabel(d.alta_categorie || [], cuSterge([
         { t: 'Cod de bare', v: x => x.cod_bare }, { t: 'Cod intern', v: x => x.cod_art },
         { t: 'Denumire', v: x => x.nume_art }, { t: 'Familie', v: x => x.familie },
         { t: 'Bucăţi', v: x => x.cantitate, nr: true, f: v => fmtNr(v, 3) }], 'alta'), 'Nimic.', 'alta')}
       ${noiScanate.length ? `
-        <h3>Produse noi scanate — intră în fişierul TEAM (${fmtInt(noiScanate.length)})</h3>
+        <h3>Numărate, produse noi — sunt în balanță, dar lipsesc din lista noastră (${fmtInt(noiScanate.length)}) ${etTeam('da')}</h3>
         ${tabel(noiScanate, cuSterge(colNoi, 'noi_scanate'), '', 'noi_scanate')}` : ''}
       ${(d.vechi || []).length ? `
-        <h3>Produse vechi scanate — intră în fişierul TEAM (${fmtInt(d.vechi.length)})</h3>
+        <h3>Numărate, produse vechi — din istoricul firmei, în program au 0 (${fmtInt(d.vechi.length)}) ${etTeam('da')}</h3>
         <p class="mic">Produse care nu mai sunt în lista curentă, găsite în istoricul firmei (din 04.2024). Intră în fişierul TEAM cu stoc scriptic 0.</p>
         ${tabel(d.vechi, cuSterge([
           { t: 'Cod de bare', v: x => x.cod_bare }, { t: 'Cod intern', v: x => x.cod_art },
@@ -1639,7 +1654,7 @@ async function pagInventarSesiune(id) {
           { t: 'Numărat', v: x => x.numarat, nr: true, f: v => fmtNr(v, 3) },
           { t: 'Ultima mişcare', v: x => x.ultima_miscare, f: v => v ? fmtData(v) : 'fără mişcare din 04.2024' }], 'vechi'), '', 'vechi')}` : ''}
       ${noiNescanate.length ? `
-        <h3>Produse noi NESCANATE — nu intră în fişierul TEAM (${fmtInt(noiNescanate.length)})</h3>
+        <h3>NEnumărate, produse noi — sunt în balanță, dar lipsesc din lista noastră (${fmtInt(noiNescanate.length)}) ${etTeam('vechi')}</h3>
         <p class="mic">Produse din balanţă pe care baza noastră nu le cunoaşte încă. Dacă s-a respectat regula (nimic trimis la magazin din lunea săptămânii inventarului), lista e goală.</p>
         ${tabel(noiNescanate, colNoi, '', 'noi_nescanate')}` : ''}`;
 

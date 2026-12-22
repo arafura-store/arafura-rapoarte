@@ -970,3 +970,14 @@ table.rn-lista tr.rn-taiat td:not(:nth-last-child(2)) { text-decoration: line-th
 .inv-caut { margin: 14px 0 6px; }
 .inv-caut input#inv-caut { min-width: 340px; }
 #inv-sterge-motiv { min-width: 260px; margin-right: 6px; }
+/* Eticheta „intră / nu intră în TEAM” lângă titlurile listelor din sesiunea de inventar */
+.inv-et { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; margin-left: 6px; vertical-align: middle; border: 1px solid transparent; }
+.inv-et.inv-team-da   { background: #d1fae5; color: #065f46; border-color: #a7f3d0; }
+.inv-et.inv-team-zero { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.inv-et.inv-team-nu   { background: #f3f4f6; color: #374151; border-color: #d1d5db; }
+.inv-legenda .inv-et { margin: 2px 4px 2px 0; }
+@media (prefers-color-scheme: dark) {
+  .inv-et.inv-team-da   { background: #052e1a; color: #86efac; border-color: #0a4529; }
+  .inv-et.inv-team-zero { background: #3b2e0f; color: #fcd34d; border-color: #4a3a13; }
+  .inv-et.inv-team-nu   { background: #1f2937; color: #d1d5db; border-color: #374151; }
+}
