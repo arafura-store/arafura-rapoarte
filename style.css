@@ -930,12 +930,12 @@ table.rn-lista tr.rn-taiat td:not(:nth-last-child(2)) { text-decoration: line-th
 /* CM-58 / CM-60: zilele pentru „stagnează” și pagina „Analiza furnizorului” */
 .cmd-zile input { text-align: center; }
 .cmd-zile .cmd-nota { font-size: 12px; color: var(--muted, #666); margin: 2px 0 0; }
-.an-carduri > div.clickabil { cursor: pointer; }
-.an-carduri > div.clickabil:hover { background: var(--hover, #f3f3f3); }
-.an-sectiune { margin: 18px 0; }
-.an-sectiune h3 { margin: 10px 0 4px; }
-.an-mic { width: auto; margin: 6px 0 10px; }
-.an-mic .an-total td { font-weight: bold; }
+.an-zile { border: 1px solid var(--border, #ccc); border-radius: 6px; padding: 8px 12px; margin: 8px 0; max-width: 760px; }
+.an-zile label { font-weight: 600; }
+.an-zile input { text-align: center; }
+.an-text { max-width: 760px; line-height: 1.5; }
+.an-text ol { padding-left: 22px; }
+.an-text li { margin: 10px 0; }
 .cmd-cap { display: grid; gap: 4px; margin: 8px 0; }
 .cmd-stare { display: inline-block; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--border); font-size: .9em; }
 .cmd-stare-finala { border-color: var(--warn); }

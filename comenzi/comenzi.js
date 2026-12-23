@@ -61,8 +61,8 @@
     if (g !== generatie) return;
     // CM-58 (K100): analiza furnizorului = o vedere a acestei rute, cu fișierele ei, încărcate numai acum
     if (filtre.analiza) {
-      await incarcaScript('comenzi/analiza-logica.js?v=20261223a', 'AnalizaLogica');
-      await incarcaScript('comenzi/analiza.js?v=20261223a', 'ComenziAnaliza');
+      await incarcaScript('comenzi/analiza-logica.js?v=20261223d', 'AnalizaLogica');
+      await incarcaScript('comenzi/analiza.js?v=20261223c', 'ComenziAnaliza');
       if (g !== generatie) return;
       return window.ComenziAnaliza.pagina(filtre, { act, totiFurnizorii, mesaj, mergiLa, esteActual: () => g === generatie,
         zileStgTinute, tineZileStg });
