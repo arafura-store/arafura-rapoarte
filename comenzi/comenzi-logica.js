@@ -179,7 +179,9 @@
   // ================================================================ CM-25: necesarul pe magazine (socoteala 2)
   // Pragurile — aceleași ca în bază (ar_cmd_mag_propune, K41).
   const MIN_ZILE = 7;          // sub atâtea zile cu marfă un loc nu se socotește
-  const ZILE_REGULA = 90;      // „stagnează” (Eugen, 20.12): cel puțin atâtea zile de la ultima intrare în magazin, fără vânzare (fix, deocamdată)
+  // „stagnează” cu zilele alese de om (Eugen, 23.12; K89, K90) — aceleași limite ca în bază (ar_cmd_zile)
+  const ZILE_STG_IMPLICIT = 90, ZILE_STG_MIN = 30, ZILE_STG_MAX = 365;
+  const ZILE_VZ_IMPLICIT = 60, ZILE_VZ_MIN = 14, ZILE_VZ_MAX = 365;    // analiza: vânzări și lipsuri
   const PARTE_MARE = 0.5;      // K83: „factură mare” = o singură zi face cel puțin jumătate din vânzarea depozitului
   const MIN_EFECT = 10;        // … și partea ei din nevoie e de cel puțin atâtea bucăți
 
@@ -195,6 +197,39 @@
     const k = Math.abs(Math.round(n)) % 100;
     if (Math.abs(n) === 1) return n + ' zi';
     return n + ((k >= 20 || (k === 0 && n !== 0)) ? ' de zile' : ' zile');
+  }
+  // CM-50: numărul de zile scris de om → { zile } sau { eroare }. Numai cifre (spațiile de la capete nu contează).
+  const MESAJ_ZILE = {
+    stagnare: 'Numărul de zile pentru „stagnează” trebuie să fie un număr întreg între 30 și 365. Sub 30 de zile marfa abia a ajuns în magazin.',
+    vanzari: 'Numărul de zile pentru vânzări și lipsuri trebuie să fie un număr întreg între 14 și 365.',
+  };
+  function citesteZile(text, minim, maxim, ce) {
+    const eroare = MESAJ_ZILE[ce] || ('Numărul de zile trebuie să fie un număr întreg între ' + minim + ' și ' + maxim + '.');
+    const t = text === null || text === undefined ? '' : String(text).trim();
+    if (!/^[0-9]{1,4}$/.test(t)) return { eroare };
+    const n = Number(t);
+    if (n < minim || n > maxim) return { eroare };
+    return { zile: n };
+  }
+  // textul din celula galbenă: m = locul din rând; zile = N-ul cu care s-a socotit (lipsă = fără „în ultimele N zile”);
+  // ultimaVz / areVz = ultima vânzare în loc (areVz false = nu știm, nu scriem nimic despre vânzare)
+  function textStagnare(nume, m, zile, ultimaVz, areVz) {
+    m = m || {};
+    const uv = areVz === false ? '' : ultimaVz ? ' · ultima vânzare ' + lung(String(ultimaVz).slice(0, 10)) : ' · n-a vândut niciodată (din aprilie 2024)';
+    if (m.marfa_din) {                    // regula nouă (K89)
+      return nume + ': marfa stagnează aici' + (zile ? ' — nicio vânzare în ultimele ' + deZile(Number(zile)) : '')
+        + ' · în magazin din ' + lung(String(m.marfa_din).slice(0, 10))
+        + (m.ultima_intrare ? ' · ultima intrare ' + lung(String(m.ultima_intrare).slice(0, 10)) : ' · nicio intrare (din aprilie 2024)')
+        + uv;
+    }
+    // poză veche (comenzile făcute înainte de 23.12): textul de dinainte, literă cu literă
+    return nume + ': marfa stagnează aici'
+      + (!('ultima_intrare' in m) ? '' : m.ultima_intrare ? ' · ultima intrare ' + lung(String(m.ultima_intrare).slice(0, 10)) : ' · nicio intrare (din aprilie 2024)')
+      + uv;
+  }
+  function notaStagnare(zile) {
+    const n = deZile(Number(zile));
+    return '„Stagnează” = magazinul are marfa de cel puțin ' + n + ' și în ultimele ' + n + ' n-a vândut nimic și n-a primit marfă.';
   }
   function lista(x) {
     if (typeof x === 'string') { try { x = JSON.parse(x); } catch (e) { return []; } }
@@ -244,8 +279,8 @@
   }
 
   // Oglinda formulei din bază (K41, K74, K83, K84), fără „de_mutat”.
-  // magazine = [{loc, stoc, pe_drum, vandut, zile, tine, zile_ref, vz_dupa, ultima_intrare}]
-  // zile_ref = zile de la ultima intrare în magazin; vz_dupa = s-a vândut după ultima intrare
+  // magazine = [{loc, stoc, pe_drum, vandut, zile, tine, stg, marfa_din, ultima_intrare, ultima_vanzare}]
+  // stg = semnul „stagnează” socotit în bază (ar_cmd_stagneaza, cu zilele alese — K89)
   // dep = {vandut, zile, tine, zi_mare, zile_vanzare, zi_mare_inclusa} — vânzarea DEPOZITULUI (facturi și avize); lipsă = fără vânzări
   function socoteste(magazine, zileA, zileB, stocDepozit, peDrum, dep) {
     zileA = Number(zileA); zileB = Number(zileB);
@@ -267,9 +302,9 @@
         o.lipsa = rotunjit(Math.max(nevoie - s, 0), 1); o.surplus = rotunjit(Math.max(s - nevoie, 0), 1);
         lipsa += Math.max(nevoie - s, 0);
       } else if (date === 'putine') faraDate++;
-      const zr = m.zile_ref === null || m.zile_ref === undefined ? -1 : Number(m.zile_ref);
-      o.stagneaza = s > 0 && zr >= ZILE_REGULA && !m.vz_dupa;
+      o.stagneaza = s > 0 && m.stg === true;
       o.ultima_intrare = m.ultima_intrare || null;
+      o.marfa_din = m.marfa_din || null;
       return o;
     });
     // depozitul (K74): stocul lui se scade o singură dată, din „nevoia depozitului + lipsurile magazinelor”
@@ -555,5 +590,7 @@
   return { verificaPerioada, scurtatura, citesteCantitate, schimbari, bucati, totaluri, deCe, nevandute, foiComanda, numeFisier,
     foaieLucru, scurt, lung, plus,
     verificaPerioade, scurtaturaTrecut, anulTrecut, perioadaAdusa, socoteste, semnZile, mesajeRand, textFaraMarfa, infoPropus, explicaRand, foaieNecesar, numeFisierNecesar,
-    deZile, MIN_ZILE, ZILE_REGULA, PARTE_MARE, MIN_EFECT };
+    deZile, MIN_ZILE, PARTE_MARE, MIN_EFECT,
+    citesteZile, textStagnare, notaStagnare,
+    ZILE_STG_IMPLICIT, ZILE_STG_MIN, ZILE_STG_MAX, ZILE_VZ_IMPLICIT, ZILE_VZ_MIN, ZILE_VZ_MAX };
 }));

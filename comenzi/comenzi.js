@@ -57,8 +57,16 @@
         + '<div class="mesaj">Pagina de comenzi e numai pentru oamenii care fac comenzi la furnizori.</div>';
       return;
     }
-    await incarcaScript('comenzi/comenzi-logica.js?v=20261220r', 'ComenziLogica');
+    await incarcaScript('comenzi/comenzi-logica.js?v=20261223a', 'ComenziLogica');
     if (g !== generatie) return;
+    // CM-58 (K100): analiza furnizorului = o vedere a acestei rute, cu fișierele ei, încărcate numai acum
+    if (filtre.analiza) {
+      await incarcaScript('comenzi/analiza-logica.js?v=20261223a', 'AnalizaLogica');
+      await incarcaScript('comenzi/analiza.js?v=20261223a', 'ComenziAnaliza');
+      if (g !== generatie) return;
+      return window.ComenziAnaliza.pagina(filtre, { act, totiFurnizorii, mesaj, mergiLa, esteActual: () => g === generatie,
+        zileStgTinute, tineZileStg });
+    }
     if (filtre.id) return vedereComanda(g, filtre.id);
     if (filtre.nou) return vedereNoua(g, filtre);
     return vedereLista(g, filtre);
@@ -117,6 +125,7 @@
     continut.innerHTML = `<h2 class="titlu-pagina">Comenzi la furnizori</h2>
       <div class="cmd-bara">
         <button type="button" id="cmd-nou">Comandă nouă</button>
+        <button type="button" id="cmd-analiza" class="btn-secundar cmd-analiza-btn">Analiza unui furnizor</button>
         <label>Starea: <select id="cmd-f-stare"><option value="">toate</option>
           ${Object.entries(STARE).map(([k, v]) => `<option value="${k}"${filtre.stare === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
         <label><input type="checkbox" id="cmd-f-mele"${filtre.mele === '1' ? ' checked' : ''}> numai ale mele</label>
@@ -127,6 +136,7 @@
         ${z.total > z.randuri.length ? `<p class="cmd-nota">Se văd ultimele ${z.randuri.length} din ${z.total}.</p>` : ''}`
         : '<p class="cmd-nota">Nicio comandă încă. Apasă „Comandă nouă”.</p>'}`;
     by('cmd-nou').onclick = () => mergiLa('#/comenzi?nou=1');
+    by('cmd-analiza').onclick = () => mergiLa('#/comenzi?analiza=1');
     const filtru = () => {
       const q = new URLSearchParams();
       if (by('cmd-f-stare').value) q.set('stare', by('cmd-f-stare').value);
@@ -176,9 +186,8 @@
           : ('ultima_iesire_depozit' in r ? ' · niciun transfer din depozit (din aprilie 2024)' : ''));
     // Eugen, 20.12 seara: la marfa care stagnează — ultima intrare în magazin și ultima vânzare (regula: de la ultima intrare, nimic vândut)
     // (comenzile salvate înainte de regula nouă n-au cheia ultima_intrare: atunci nu scriem nimic despre intrare)
-    const textStagnare = (scurt, m, u, are) => `${scurt}: marfa stagnează aici`
-      + (!('ultima_intrare' in m) ? '' : m.ultima_intrare ? ' · ultima intrare ' + L().lung(String(m.ultima_intrare).slice(0, 10)) : ' · nicio intrare (din aprilie 2024)')
-      + (are === false ? '' : u ? ' · ultima vânzare ' + L().lung(String(u).slice(0, 10)) : ' · n-a vândut niciodată (din aprilie 2024)');
+    // 23.12 (CM-50): textul stă în logică (testat); cu marfa_din = regula cu zilele alese (opt.zileStg)
+    const textStagnare = (scurt, m, u, are) => L().textStagnare(scurt, m, opt.zileStg, u, are);
     const ultimaVz = (d, are) => are === false ? '' : d ? ' · ultima vânzare ' + L().lung(String(d).slice(0, 10)) : ' · n-a vândut niciodată produsul (din aprilie 2024)';
 
     const unRand = r => {
@@ -280,6 +289,23 @@
 
   const magazineVizibile = () => { try { return localStorage.getItem('cmd-magazine') !== '0'; } catch (e) { return true; } };
   const tineMagazine = v => { try { localStorage.setItem('cmd-magazine', v ? '1' : '0'); } catch (e) { /* nimic */ } };
+  // CM-58 (K94): zilele pentru „stagnează” se țin minte pe calculatorul omului
+  const zileStgTinute = () => {
+    let v = null; try { v = localStorage.getItem('cmd-zile-stagnare'); } catch (e) { /* nimic */ }
+    const z = L().citesteZile(v, L().ZILE_STG_MIN, L().ZILE_STG_MAX, 'stagnare');
+    return z.zile || L().ZILE_STG_IMPLICIT;
+  };
+  const tineZileStg = n => { try { localStorage.setItem('cmd-zile-stagnare', String(n)); } catch (e) { /* nimic */ } };
+  const zileStgDin = filtre => {
+    const z = filtre && filtre.stg ? L().citesteZile(filtre.stg, L().ZILE_STG_MIN, L().ZILE_STG_MAX, 'stagnare') : {};
+    return z.zile || zileStgTinute();
+  };
+  const adresaAnaliza = (furnizor, stg) => {
+    const q = new URLSearchParams({ analiza: '1' });
+    if (furnizor) q.set('furnizor', furnizor);
+    if (stg) q.set('stg', String(stg));
+    return '#/comenzi?' + q;
+  };
 
   async function descarcaNecesar(cap, randuri, locuri) {
     const T = await incarcaInventarTeam();
@@ -300,6 +326,7 @@
         <label>Furnizorul<br><select id="cmd-furn" class="select-cautabil"><option value="">— alege —</option>
           ${furn.map(f => `<option${filtre.furnizor === f ? ' selected' : ''}>${h(f)}</option>`).join('')}</select></label>
         <label>Familia (opțional)<br><input type="text" id="cmd-fam" size="8" value="${h(filtre.familie || '')}"></label>
+        <div><br><button type="button" id="cmd-analiza" class="btn-secundar cmd-analiza-btn">Analiza furnizorului</button></div>
       </div>
       <div class="cmd-perioade">
         <fieldset class="cmd-per"><legend>Mă uit la vânzările din</legend>
@@ -313,6 +340,9 @@
           <label>până la<br><input type="date" id="cmd-pana" value="${h(filtre.pana || '')}"></label>
           <div class="cmd-scurtaturi">${[2, 4, 6, 8, 12].map(s => `<button type="button" class="btn-mic" data-sapt="${s}">${s} săpt.</button>`).join(' ')} de azi</div>
         </fieldset>
+        <div class="cmd-zile"><label>Stagnează dacă nu s-a vândut nimic în ultimele
+          <input type="text" inputmode="numeric" id="cmd-stg" size="4" value="${h(String(zileStgDin(filtre)))}"> zile</label>
+          <div class="cmd-nota">minim 30; marfa sosită în aceste zile nu e socotită stagnantă</div></div>
         <div><button type="button" id="cmd-arata">Arată propunerea</button></div>
       </div>
       <div id="cmd-msg"></div><div id="cmd-rez"></div>`;
@@ -329,13 +359,21 @@
       const s = L().anulTrecut(by('cmd-de').value, by('cmd-pana').value);
       by('cmd-ade').value = s.deLa; by('cmd-apana').value = s.panaLa;
     };
+    by('cmd-analiza').onclick = () => {
+      if (!by('cmd-furn').value) return mesaj('cmd-msg', 'Alege furnizorul.');
+      const zs = L().citesteZile(by('cmd-stg').value, L().ZILE_STG_MIN, L().ZILE_STG_MAX, 'stagnare');
+      mergiLa(adresaAnaliza(by('cmd-furn').value, zs.zile || ''));
+    };
     by('cmd-arata').onclick = () => {
       const f = { furnizor: by('cmd-furn').value, ade: by('cmd-ade').value, apana: by('cmd-apana').value,
         de: by('cmd-de').value, pana: by('cmd-pana').value, familie: by('cmd-fam').value.trim() };
       if (!f.furnizor) return mesaj('cmd-msg', 'Alege furnizorul.');
       const v = L().verificaPerioade(dataD, f.ade, f.apana, f.de, f.pana);
       if (v.eroare) return mesaj('cmd-msg', v.eroare);
-      const q = new URLSearchParams({ nou: '1', furnizor: f.furnizor, ade: f.ade, apana: f.apana, de: f.de, pana: f.pana });
+      const zs = L().citesteZile(by('cmd-stg').value, L().ZILE_STG_MIN, L().ZILE_STG_MAX, 'stagnare');
+      if (zs.eroare) return mesaj('cmd-msg', zs.eroare);
+      tineZileStg(zs.zile);
+      const q = new URLSearchParams({ nou: '1', furnizor: f.furnizor, ade: f.ade, apana: f.apana, de: f.de, pana: f.pana, stg: String(zs.zile) });
       if (f.familie) q.set('familie', f.familie);
       mergiLa('#/comenzi?' + q);
     };
@@ -345,7 +383,7 @@
 
   function parPropunere(filtre) {
     const p = { furnizor: filtre.furnizor, trecut_de_la: filtre.ade, trecut_pana_la: filtre.apana,
-      perioada_de_la: filtre.de, perioada_pana_la: filtre.pana };
+      perioada_de_la: filtre.de, perioada_pana_la: filtre.pana, zile_stagnare: zileStgDin(filtre) };
     if (filtre.familie) p.familie = filtre.familie;
     return p;
   }
@@ -378,10 +416,11 @@
     const note = [];
     if (Number(p.incepe_peste_zile) > 7) note.push(`Perioada începe peste ${p.incepe_peste_zile} zile. Programul socotește numai lungimea ei (${L().deZile(p.zile)}); ce se vinde până atunci NU se scade din stoc. Dacă vrei să-ți ajungă marfa și până atunci, alege perioada de azi până la capăt.`);
     if (z.magazine_in_urma) note.push('Vânzările pe magazine sunt de la socoteala dinainte; se împrospătează în câteva minute.');
-    if (z.regula_stagnare === '90_zile') note.push('„Stagnează” = de la ultima intrare în magazin au trecut cel puțin 90 de zile și nu s-a vândut nimic.');
+    if (z.zile_stagnare) note.push(L().notaStagnare(z.zile_stagnare));
+    else if (z.regula_stagnare === '90_zile') note.push('„Stagnează” = de la ultima intrare în magazin au trecut cel puțin 90 de zile și nu s-a vândut nimic.');
     if (!z.are_email) note.push('Furnizorul nu are încă adresă de e-mail pusă.');
     let cuMag = magazineVizibile();
-    const opt = () => ({ cuMagazine: cuMag, zileA: t.zile, zileB: p.zile, trecut: t });
+    const opt = () => ({ cuMagazine: cuMag, zileA: t.zile, zileB: p.zile, trecut: t, zileStg: z.zile_stagnare });
     const dupaCod = new Map(z.randuri.map(r => [r.cod_art, r]));
     rez.innerHTML = `
       <p class="cmd-perioada">Vânzări din ${h(L().lung(t.de_la))} – ${h(L().lung(t.pana_la))} (${h(L().deZile(t.zile))})
@@ -394,7 +433,9 @@
         <div><b>${lei(s.valoare_propusa)}</b> la cost</div>
         <div><b>${n0(s.nr_fara_date)}</b> cu locuri fără marfă în perioadă (?)</div>
         <div><b>${n0(s.buc_de_mutat)}</b> buc. se pot muta între magazine</div>
-        <div><b>${n0(s.nr_stagneaza)}</b> cu marfă care stagnează</div>
+        ${s.buc_stagneaza !== undefined
+          ? `<div><b>${n0(s.buc_stagneaza)}</b> buc. stagnează în magazine (${n0(s.nr_stagneaza)} produse, ${lei(s.valoare_stagneaza)} la cost)</div>`
+          : `<div><b>${n0(s.nr_stagneaza)}</b> cu marfă care stagnează</div>`}
         <div title="O singură zi face cel puțin jumătate din vânzarea depozitului din perioadă"><b>${n0(s.nr_factura_mare)}</b> cu o comandă en gros mare, făcută o dată (!)</div>
       </div>
       ${deschise}
@@ -539,11 +580,13 @@
     if (aMea && c.stare === 'finala') butoane += btn('cmd-email', 'Pregătește e-mailul', true) + btn('cmd-trimisa', 'Am trimis-o')
       + btn('cmd-redeschide', 'Redeschide', true) + btn('cmd-anuleaza', 'Renunță', true);
     continut.innerHTML = `<h2 class="titlu-pagina">Comanda nr. ${c.id} — ${h(c.furnizor)}</h2>
-      <p class="cmd-nota"><a href="#/comenzi">← înapoi la comenzi</a></p>
+      <p class="cmd-nota"><a href="#/comenzi">← înapoi la comenzi</a>
+        · <a href="${h(adresaAnaliza(c.furnizor, c.zile_stagnare || ''))}">Analiza furnizorului</a></p>
       <div class="cmd-cap">
         <div><span class="cmd-stare cmd-stare-${h(c.stare)}">${h(STARE[c.stare] || c.stare)}</span>${em}</div>
         ${nou ? `<div>Vânzări din ${h(L().lung(c.trecut.de_la))} – ${h(L().lung(c.trecut.pana_la))} (${h(L().deZile(zileA))})
-            · Comand pentru ${h(L().lung(p.cerut_de_la))} – ${h(L().lung(p.cerut_pana_la))} (${h(L().deZile(zileB))})</div>`
+            · Comand pentru ${h(L().lung(p.cerut_de_la))} – ${h(L().lung(p.cerut_pana_la))} (${h(L().deZile(zileB))})</div>
+          ${c.zile_stagnare ? `<div>Stagnează = ${h(L().deZile(Number(c.zile_stagnare)))} (la facerea comenzii)</div>` : ''}`
           : `<div>Perioada cerută: ${h(L().lung(p.cerut_de_la))} – ${h(L().lung(p.cerut_pana_la))}; socotit pe ${h(L().lung(p.de_la))} – ${h(L().lung(p.pana_la))}</div>
         <div class="cmd-semn-nevandut">Comandă făcută cu socoteala veche: cifrele sunt cele de atunci.</div>`}
         <div>Făcută de ${h(c.creat_de_nume)}, ${h(fmtDataOra(c.creat_la))}${c.prin === 'agent' ? ' (prin agent)' : ''}
@@ -566,7 +609,8 @@
     const deseneaza = () => {
       if (!nou) return;
       by('cmd-tabel').innerHTML = tabelMagazine(lucru ? lucru.randuri : z.randuri, locuri,
-        { cuComand: true, cuMagazine: cuMag, zileA, zileB, trecut: c.trecut, editabila, acum: editabila && lucru ? lucru.acum : null, nuIn });
+        { cuComand: true, cuMagazine: cuMag, zileA, zileB, trecut: c.trecut, editabila, acum: editabila && lucru ? lucru.acum : null, nuIn,
+          zileStg: c.zile_stagnare });
       legaExplicatii(by('cmd-tabel').querySelector('.cmd-rows'), dupaCod, locuri, zileA, zileB);
     };
     deseneaza();
@@ -713,6 +757,7 @@
         const par = { furnizor: c.furnizor, trecut_de_la: c.trecut.de_la, trecut_pana_la: c.trecut.pana_la,
           perioada_de_la: pb.deLa, perioada_pana_la: pb.panaLa, doar: 'toate', ordine: 'nume', limita: 200 };
         if (c.familie) par.familie = c.familie;
+        if (c.zile_stagnare) par.zile_stagnare = Number(c.zile_stagnare);      // K95: cu N-ul comenzii
         const toate = [];
         for (let de = 0; ; de += 200) {
           mesaj('cmd-msg', `Se încarcă ${toate.length} produse…`, 'info');

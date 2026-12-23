@@ -927,6 +927,15 @@ table.rn-lista tr.rn-taiat td:not(:nth-last-child(2)) { text-decoration: line-th
 .cmd-nota, .cmd-perioada { margin: 6px 0; }
 .cmd-carduri { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .cmd-carduri > div { border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }
+/* CM-58 / CM-60: zilele pentru „stagnează” și pagina „Analiza furnizorului” */
+.cmd-zile input { text-align: center; }
+.cmd-zile .cmd-nota { font-size: 12px; color: var(--muted, #666); margin: 2px 0 0; }
+.an-carduri > div.clickabil { cursor: pointer; }
+.an-carduri > div.clickabil:hover { background: var(--hover, #f3f3f3); }
+.an-sectiune { margin: 18px 0; }
+.an-sectiune h3 { margin: 10px 0 4px; }
+.an-mic { width: auto; margin: 6px 0 10px; }
+.an-mic .an-total td { font-weight: bold; }
 .cmd-cap { display: grid; gap: 4px; margin: 8px 0; }
 .cmd-stare { display: inline-block; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--border); font-size: .9em; }
 .cmd-stare-finala { border-color: var(--warn); }

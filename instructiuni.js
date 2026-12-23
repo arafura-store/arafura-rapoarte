@@ -515,17 +515,20 @@ window.ARAFURA_INSTRUCTIUNI = {
     'comenzi': {
       laCe: `
         <p>Aici faci comenzile la furnizori. Pagina o văd numai oamenii care fac comenzi (şi administratorii); magazinele nu o văd. Fiecare poate face comandă la orice furnizor şi poate vedea situaţia oricărui furnizor.</p>
-        <p>Pentru fiecare produs al furnizorului vezi, pe un singur rând, <strong>depozitul şi fiecare magazin</strong>: ce stoc are acum, cât a vândut într-o perioadă din trecut aleasă de tine şi câte zile a stat fără marfă în acea perioadă. Din ele programul socoteşte o cantitate propusă. Propunerea e o sugestie: cantitatea o hotărăşti tu.</p>`,
+        <p>Pentru fiecare produs al furnizorului vezi, pe un singur rând, <strong>depozitul şi fiecare magazin</strong>: ce stoc are acum, cât a vândut într-o perioadă din trecut aleasă de tine şi câte zile a stat fără marfă în acea perioadă. Din ele programul socoteşte o cantitate propusă. Propunerea e o sugestie: cantitatea o hotărăşti tu.</p>
+        <p>Cu <strong>„Analiza furnizorului”</strong> vezi, pentru un furnizor, unde stă marfa nevândută, unde lipseşte, ce stoc e pe minus şi în ce magazine n-a ajuns niciodată un produs care se vinde în altă parte.</p>`,
       pasCuPas: `
         <ol>
           <li>Apeşi „Comandă nouă” şi alegi furnizorul.</li>
           <li>Alegi <strong>perioada din trecut la care te uiţi</strong> („Mă uit la vânzările din”). E alegerea cea mai importantă: din vânzările acestei perioade se socoteşte totul. Butoanele „2 / 4 / 8 / 12 săpt.” iau ultimele săptămâni până la ziua datelor. Pentru marfa care se vinde mai ales într-o anumită parte a anului (rechizite la început de şcoală, felicitări de sărbători), apasă „Aceeaşi perioadă anul trecut”.</li>
           <li>Alegi <strong>perioada pentru care comanzi</strong> („Comand pentru”): de la, până la. Butoanele „2 / 4 / 6 / 8 / 12 săpt.” pornesc de azi. Din această perioadă contează numai câte zile are.</li>
+          <li>Scrii după câte zile marfa e socotită „stagnează” (căsuţa „Stagnează dacă nu s-a vândut nimic în ultimele … zile”; de obicei 90, cel puţin 30).</li>
           <li>Apeşi „Arată propunerea”. Te uiţi pe tabel; click pe un rând îţi arată socoteala, pentru depozit şi magazin cu magazin.</li>
           <li>Apeşi „Fă comanda din propunere” (sau „Comandă goală”, dacă vrei să pui totul de mână).</li>
           <li>În comandă schimbi cantităţile din coloana „Comand” (0 scoate rândul). Cu „Arată şi produsele care nu sunt în comandă” apar şi celelalte produse ale furnizorului, cu căsuţa goală: ce primeşte cantitate intră în comandă. Apeşi „Salvează”. Comanda e încă <strong>ciornă</strong>: n-a plecat nicăieri.</li>
           <li>Când e gata, apeşi „Finalizează”, apoi „Descarcă Excel pentru furnizor” şi trimiţi fişierul furnizorului, din e-mailul tău. După ce ai trimis-o, apeşi „Am trimis-o”.</li>
-        </ol>`,
+        </ol>
+        <p><strong>Analiza furnizorului</strong>: butonul „Analiza furnizorului” (lângă furnizor, la „Comandă nouă”) sau „Analiza unui furnizor” (în lista de comenzi). Alegi furnizorul, cele două numere de zile şi apeşi „Arată analiza”.</p>`,
       rationament: `
         <p>Pentru fiecare produs, programul ia pe rând depozitul şi magazinele:</p>
         <ol>
@@ -546,13 +549,28 @@ window.ARAFURA_INSTRUCTIUNI = {
           <li>Necesar = 28 (depozit) + 20 (magazine) = 48 (?); propus = 48 − 4 (depozit) − 0 (pe drum) = 44.</li>
         </ul>
         <p><strong>Showroom-ul</strong> se socoteşte ca un magazin: vânzările lui sunt bonurile date acolo. El ia marfa şi direct din depozit, de aceea „are marfă” şi în zilele în care stocul lui e zero, dar depozitul are.</p>
-        <p><strong>Stagnează</strong> (galben, la stoc) înseamnă că marfa stă într-un magazin fără să se vândă: magazinul are stoc, de la <strong>ultima intrare</strong> de marfă în magazin au trecut cel puţin 90 de zile şi de la ultima intrare <strong>nu s-a vândut nimic</strong>. Ţinând mouse-ul pe celulă vezi data ultimei intrări şi data ultimei vânzări.</p>`,
+        <p><strong>Stagnează</strong> (galben, la stoc) înseamnă că marfa stă într-un magazin fără să se vândă. Numărul de zile îl scrii tu (de obicei 90). Un loc stagnează când: are stoc, a avut marfa <strong>fără întrerupere</strong> toate aceste zile, în aceste zile <strong>n-a vândut nimic</strong> şi <strong>n-a primit marfă</strong>. Ţinând mouse-ul pe celulă vezi de când e marfa în magazin, data ultimei intrări şi data ultimei vânzări.</p>
+        <p><em>Exemplu inventat</em>, cu 90 de zile: magazinul A are produsul de 120 de zile şi în ultimele 90 n-a vândut şi n-a primit nimic: stagnează. Magazinul B a primit marfa acum 10 zile: nu stagnează, chiar dacă n-a vândut încă nimic.</p>
+        <p>Numărul de zile pentru „stagnează” schimbă numai culoarea galbenă şi cifrele de stagnare; <strong>nu schimbă „Propus”</strong>.</p>
+        <p><strong>Analiza furnizorului</strong> are cinci părţi, una sub alta:</p>
+        <ol>
+          <li><strong>Stocuri negative</strong>: gestiunile unde stocul produsului e pe minus.</li>
+          <li><strong>Stagnează</strong>: marfa care stagnează, după regula de mai sus, cu banii blocaţi (stocul × costul de achiziţie), şi un tabel mic pe locuri. Depozitul apare şi el: stagnează când produsul nu s-a vândut nicăieri în firmă în aceste zile.</li>
+          <li><strong>Stagnează aici, se vinde în altă parte</strong>: marfa care stagnează într-un magazin, dar se vinde în altul. E numai informaţie.</li>
+          <li><strong>Lipsuri</strong>: locul n-are stoc, dar a vândut produsul în ultimele zile alese la „vânzări şi lipsuri”; lângă fiecare scrie de unde se poate lua marfa.</li>
+          <li><strong>Niciodată trimise</strong>: magazinul n-a avut niciodată produsul, dar alte magazine îl vând.</li>
+        </ol>
+        <p>Lipsurile din analiză nu sunt aceleaşi cu cele din pagina „Lipsuri”: acolo e regula de 8 săptămâni a magazinelor, numai pentru marfa de rulaj; aici sunt zilele alese de tine, cu Showroom-ul şi depozitul.</p>`,
       cifre: `
         <dl>
           <dt>STOC ACUM</dt><dd>stocul de azi. „Depozit” = depozitele centrale adunate; apoi Showroom-ul şi fiecare magazin. <span>Roşu</span> = magazinul a avut produsul (măcar o zi, din aprilie 2024 încoace), dar acum nu mai are stoc. <span>Galben</span> = marfa stagnează acolo. <span>Albastru, cu „—”</span> = magazinul n-a avut niciodată produsul. Fără culoare = are stoc. La „Depozit”, roşu = depozitul nu are stoc, albastru cu „—” = depozitul n-a avut niciodată produsul (în istoricul nostru, din aprilie 2024; marfa mai veche din magazine poate să fi trecut totuşi prin depozit).</dd>
           <dt>VÂNDUT ÎN PERIOADĂ</dt><dd>bucăţile vândute în perioada din trecut. „Depozit” = ce s-a vândut cu factură sau cu aviz (en gros), din depozit sau din Showroom; apoi Showroom-ul şi fiecare magazin, cu bonurile lor.</dd>
           <dt>Semnul de sub „vândut”</dt><dd><code>–</code> = a avut marfă tot timpul; <code>5 z fără</code> = a stat 5 zile fără marfă; <code>⛔ 11 z fără</code> = a avut marfă mai puţin de 7 zile, nu se poate socoti (vezi „?” la Propus); <strong>niciodată</strong> = n-a avut niciodată produsul. <code>!</code> lângă cifra depozitului = comandă en gros mare, făcută o dată (vezi „Atenţie”). Ţine mouse-ul deasupra ca să vezi propoziţia întreagă.</dd>
           <dt>Stocul roşu sau galben</dt><dd>cu mouse-ul pe el vezi şi data ultimei vânzări din acel loc.</dd>
+          <dt>În magazin din</dt><dd>ziua de la care locul are marfa fără întrerupere.</dd>
+          <dt>Valoare la cost (analiză)</dt><dd>bucăţile × costul de achiziţie: banii blocaţi în marfa care stagnează, sau valoarea stocului pe minus.</dd>
+          <dt>De unde se poate lua (analiză)</dt><dd><strong>pe drum</strong> = marfa e deja pe drum spre acel loc; <strong>din depozit</strong> = depozitul are stoc; <strong>din alt magazin</strong> = alt loc are stoc (scrie care, şi dacă acolo stagnează); <strong>de comandat</strong> = nu e nicăieri.</dd>
+          <dt>Niciodată</dt><dd>din aprilie 2024, de când avem fişele.</dd>
           <dt>Comand de la tastatură</dt><dd>după ce scrii cantitatea, Enter, săgeata în jos sau Page Down te duce la căsuţa de dedesubt; săgeata în sus sau Page Up, la cea de deasupra.</dd>
           <dt>„44 ?” la Propus</dt><dd>cel puţin un loc n-a avut marfă destule zile în perioadă (sub 7), aşa că nu ştim cât ar fi vândut: nu e cuprins în propus, acolo hotărăşti tu. Cu mouse-ul pe propus vezi locurile fără marfă şi pe cele care n-au avut niciodată produsul. Necesarul (calculul) îl vezi la click pe rând.</dd>
           <dt>Pe drum</dt><dd>marfa plecată spre magazine şi încă neprimită; se scade din propunere.</dd>
@@ -569,6 +587,8 @@ window.ARAFURA_INSTRUCTIUNI = {
           <li><strong>„Descarcă în Excel”</strong>: aceleaşi rânduri ca în pagină (după „Arată” şi „Ordonează”), în trei foi: <strong>Comandă</strong> (forma simplă, cu stocul pe fiecare loc), <strong>FINAL</strong> (cod de bare, denumire, cantitate — se umple singură cu ce scrii la „Comand” în foaia Comandă) şi <strong>Detalii pe magazine</strong> (tot calculul). Dacă Excel deschide fişierul în „Vizualizare protejată”, apasă „Activare editare”, altfel foaia FINAL pare goală.</li>
           <li><strong>„Descarcă Excel pentru furnizor”</strong> (după „Finalizează”): numai cod de bare, denumire şi cantitate.</li>
           <li>În listă: filtrul pe stare şi „numai ale mele”.</li>
+          <li><strong>„Stagnează dacă nu s-a vândut nimic în ultimele … zile”</strong>: între 30 şi 365 (de obicei 90). La analiză, <strong>„Vânzări şi lipsuri: mă uit la ultimele … zile”</strong>: între 14 şi 365 (de obicei 60). Numerele se ţin minte pe calculatorul tău.</li>
+          <li><strong>„Descarcă în Excel”</strong> la analiză: toate rândurile, câte o foaie pe fiecare parte, plus foaia „Sumar”. În pagină se văd primele 200 de rânduri din fiecare parte.</li>
         </ul>`,
       atentie: `
         <ul>
@@ -585,6 +605,8 @@ window.ARAFURA_INSTRUCTIUNI = {
           <li>Comenzile făcute înainte de această pagină se deschid cu tabelul vechi şi cifrele de atunci.</li>
           <li>Cifrele sunt la ziua datelor (scrisă sus). „Cifrele pe magazine se pregătesc” = aşteaptă câteva minute şi încearcă din nou.</li>
           <li>Dacă pleci de pe comandă cu schimbări nesalvate, ele se salvează singure. „Comanda a fost schimbată între timp de altcineva”: pagina o încarcă din nou; fă din nou ultima schimbare.</li>
+          <li><strong>Comenzile salvate păstrează culorile din ziua în care au fost făcute</strong>, cu numărul de zile de atunci (scris în capul comenzii).</li>
+          <li><strong>Analiza e numai informaţie</strong>: nu mută şi nu comandă nimic.</li>
         </ul>`,
       intrebari: `
         <dl>
@@ -596,6 +618,9 @@ window.ARAFURA_INSTRUCTIUNI = {
           <dt>Pleacă e-mailul singur?</dt><dd>Nu. Descarci Excelul, îl trimiţi tu furnizorului şi apeşi „Am trimis-o”. „Pregăteşte e-mailul” pune doar o ciornă, pe care o aprobă un administrator.</dd>
           <dt>Pot schimba comanda altcuiva?</dt><dd>O vezi, dar o schimbă numai cel care a făcut-o sau un administrator.</dd>
           <dt>Am greşit după „Finalizează”.</dt><dd>Apasă „Redeschide”: comanda devine din nou ciornă.</dd>
+          <dt>De ce nu mai e galben un produs care ieri era?</dt><dd>Regula „stagnează” cere acum ca marfa să fi stat în magazin toate zilele alese, fără vânzare şi fără marfă primită. Dacă magazinul a primit marfă de curând, sau a avut marfa mai puţine zile, nu mai e galben.</dd>
+          <dt>De ce nu pot scrie mai puţin de 30 de zile?</dt><dd>Sub 30 de zile marfa abia a ajuns în magazin; n-a avut timp să se vândă.</dd>
+          <dt>De ce văd numai 200 de rânduri în analiză?</dt><dd>Ca pagina să se deschidă repede. Toate rândurile sunt în Excel („Descarcă în Excel”).</dd>
         </dl>`,
     },
     'mesaje': {
