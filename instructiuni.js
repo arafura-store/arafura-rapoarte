@@ -613,6 +613,7 @@ window.ARAFURA_INSTRUCTIUNI = {
           <li><strong>Comenzile salvate păstrează culorile din ziua în care au fost făcute</strong>, cu numărul de zile de atunci (scris în capul comenzii).</li>
           <li><strong>Analiza e numai informaţie</strong>: nu mută şi nu comandă nimic.</li>
           <li><strong>Pierderile din analiză sunt o socoteală aproximativă</strong>: arată unde e important, nu suma exactă.</li>
+          <li><strong>În analiză, stocul, negativele şi preţurile sunt cele de azi</strong>, oricâte zile alegi. Zilele schimbă doar ce socotim „stagnează”, „se vinde” şi „lipseşte”, şi sumele care ies din ele.</li>
         </ul>`,
       intrebari: `
         <dl>
