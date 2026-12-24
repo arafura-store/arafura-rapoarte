@@ -556,7 +556,7 @@ window.ARAFURA_INSTRUCTIUNI = {
         <ol>
           <li><strong>Stagnează</strong>: câţi bani stau în marfă care stagnează, după regula de mai sus, şi cât înseamnă faţă de cât vindem într-o lună. Sumele sunt la preţul de achiziţie, fără TVA. Depozitul stagnează când produsul nu s-a vândut nicăieri în firmă.</li>
           <li><strong>De mutat în alt magazin</strong>: marfa care stagnează într-un magazin, dar se vinde în altul (apare numai dacă există).</li>
-          <li><strong>Lipsuri</strong>: produse care se vând regulat (vândute în cel puţin 3 zile diferite şi cu marfă pe raft cel puţin 14 zile, în zilele alese) şi acum sunt la zero, fără marfă pe drum. Cât pierdem pe lună = câte bucăţi vindea magazinul pe zi cât a avut marfă × 30 × preţul de raft, cu TVA. E o socoteală aproximativă. Scrie şi de unde se poate lua marfa: din depozit, din alt magazin sau de comandat.</li>
+          <li><strong>Lipsuri</strong>: produse care se vând regulat (vândute în cel puţin 3 zile diferite şi cu marfă pe raft cel puţin 14 zile, în zilele alese; dacă alegi mai puţin de 28 de zile, ajunge jumătate din ele, de exemplu 7 zile din 14) şi acum sunt la zero, fără marfă pe drum. Cât pierdem pe lună = câte bucăţi vindea magazinul pe zi cât a avut marfă × 30 × preţul de raft, cu TVA. E o socoteală aproximativă. Scrie şi de unde se poate lua marfa: din depozit, din alt magazin sau de comandat.</li>
           <li><strong>Negative</strong>: produsele cu stoc negativ, de reglat înainte de comandă.</li>
           <li><strong>Netrimise niciodată</strong>: produse care se vând în alte magazine, dar în unele n-au ajuns niciodată (apare numai dacă există).</li>
           <li><strong>Ce e de făcut</strong>: paşii, pe scurt.</li>
